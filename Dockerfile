@@ -3,7 +3,7 @@
 # ==========================================
 # Base stage - shared dependencies
 # ==========================================
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 
 # Install dependencies for native modules
 RUN apk add --no-cache libc6-compat openssl
