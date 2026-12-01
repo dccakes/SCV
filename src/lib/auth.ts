@@ -216,7 +216,7 @@ export const auth = betterAuth({
     storage: 'database',
     // E2E runs several seeded-user sign-ins from the same localhost IP in quick succession.
     // Keep the production brute-force limit intact while allowing the full test suite to run.
-    ...(process.env.NODE_ENV === 'test'
+    ...(process.env.OSWP_E2E_TEST === 'true'
       ? { customRules: { '/sign-in/email': { window: 10, max: 20 } } }
       : {}),
   },

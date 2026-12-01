@@ -53,6 +53,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       NODE_ENV: 'test',
+      OSWP_E2E_TEST: 'true',
       PORT: String(PORT),
       HOSTNAME: '0.0.0.0',
     },
