@@ -47,6 +47,27 @@ const wedding = {
 } as unknown as WeddingPageData
 
 describe('Voyage multi-page guest journeys', () => {
+  it('orders mixed legacy and 24-hour times consistently on home and weekend', () => {
+    const data: WeddingPageData = {
+      ...wedding,
+      timeFormat: 'TWELVE_HOUR',
+      events: [
+        { ...event(0), startTime: '1:30 PM', endTime: '15:00' },
+        { ...event(1), date: event(0).date, startTime: '10:00', endTime: '11:30 AM' },
+      ],
+    }
+    const { rerender } = render(<VoyageHome weddingData={data} path='/w/couple' />)
+    const checkSchedule = () => {
+      const schedule = screen.getByRole('region', { name: 'Schedule' })
+      const articles = within(schedule).getAllByRole('article')
+      expect(articles[0]).toHaveTextContent('10:00 AM–11:30 AM')
+      expect(articles[1]).toHaveTextContent('1:30 PM–3:00 PM')
+    }
+    checkSchedule()
+    rerender(<VoyageContentPage page='weekend' weddingData={data} path='/w/couple' />)
+    checkSchedule()
+  })
+
   it('overlays the home navigation on the hero image', () => {
     const { rerender } = render(<VoyageHome weddingData={wedding} path='/w/couple' />)
 

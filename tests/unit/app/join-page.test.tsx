@@ -12,7 +12,8 @@ const mockUseQuery = jest.fn()
 
 jest.mock('next/navigation', () => ({ useParams: () => ({ token: 'tok_123' }) }))
 jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: { coupleNames?: string }) =>
+    values?.coupleNames ?? key,
 }))
 jest.mock('~/trpc/react', () => ({
   api: {
@@ -29,6 +30,17 @@ const queryState = (overrides: Record<string, unknown>) => ({
   error: null,
   refetch: mockRefetch,
   ...overrides,
+})
+
+it.each([
+  ['BRIDE_FIRST', 'Jane & John'],
+  ['GROOM_FIRST', 'John & Jane'],
+])('shows the registration title in %s order', (nameOrder, names) => {
+  mockUseQuery.mockReturnValue(
+    queryState({ data: { nameOrder, groomFirstName: 'John', brideFirstName: 'Jane' } })
+  )
+  render(<JoinPage />)
+  expect(screen.getByText(names)).toBeInTheDocument()
 })
 
 describe('JoinPage when the wedding lookup fails', () => {

@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/com
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { PhoneInput } from '~/components/ui/phone-input'
+import { formatCoupleNames } from '~/lib/couple-names'
 import { optionalPhoneSchema } from '~/lib/phone/phone-validator'
 import { api } from '~/trpc/react'
 
@@ -163,6 +164,8 @@ export default function SelfFillPage() {
     )
   }
 
+  const coupleNames = formatCoupleNames(wedding)
+
   if (isSubmitted) {
     return (
       <div className='flex min-h-screen items-center justify-center bg-background p-4'>
@@ -175,12 +178,7 @@ export default function SelfFillPage() {
             <CardDescription className='text-base'>{successMessage}</CardDescription>
           </CardHeader>
           <CardContent className='text-center text-muted-foreground text-sm'>
-            <p>
-              {t('successNote', {
-                groomFirstName: wedding.groomFirstName,
-                brideFirstName: wedding.brideFirstName,
-              })}
-            </p>
+            <p>{t('successNote', { coupleNames })}</p>
           </CardContent>
         </Card>
       </div>
@@ -191,12 +189,7 @@ export default function SelfFillPage() {
     <div className='flex min-h-screen items-center justify-center bg-background p-4'>
       <Card className='w-full max-w-md'>
         <CardHeader className='text-center'>
-          <CardTitle className='text-2xl text-primary'>
-            {t('title', {
-              groomFirstName: wedding.groomFirstName,
-              brideFirstName: wedding.brideFirstName,
-            })}
-          </CardTitle>
+          <CardTitle className='text-2xl text-primary'>{t('title', { coupleNames })}</CardTitle>
           <CardDescription>{t('subtitle')}</CardDescription>
         </CardHeader>
         <CardContent>

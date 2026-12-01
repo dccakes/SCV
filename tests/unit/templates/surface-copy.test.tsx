@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react'
 
+import { AureliaHome } from '~/templates/aurelia/components/home'
 import { AureliaInvitation } from '~/templates/aurelia/components/invitation'
 import { AureliaSaveTheDate } from '~/templates/aurelia/components/save-the-date'
+import { ClassicHome } from '~/templates/classic/components/home'
+import { ClassicHomeMobile } from '~/templates/classic/components/home-mobile'
 import { ClassicInvitation } from '~/templates/classic/components/invitation'
 import { ClassicSaveTheDate } from '~/templates/classic/components/save-the-date'
 import { VoyageInvitation } from '~/templates/voyage/components/invitation'
@@ -26,6 +29,26 @@ const baseWedding = {
   },
 }
 
+describe.each([
+  ['Classic', ClassicHome],
+  ['Classic mobile', ClassicHomeMobile],
+  ['Aurelia', AureliaHome],
+] as const)('%s home', (_name, Component) => {
+  it('orders the names and initials and formats both ends of the event', () => {
+    const weddingData = {
+      ...baseWedding,
+      groomFirstName: 'Alex',
+      nameOrder: 'GROOM_FIRST',
+      timeFormat: 'TWELVE_HOUR',
+      events: [{ id: '1', name: 'Reception', startTime: '18:30', endTime: '22:00' }],
+    }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Alex\s*&\s*Jane/)
+    expect(screen.getByText('A & J')).toBeInTheDocument()
+    expect(screen.getByText(/6:30 PM [-–] 10:00 PM/)).toBeInTheDocument()
+  })
+})
+
 const saveTheDateComponents = [
   ['Classic', ClassicSaveTheDate],
   ['Aurelia', AureliaSaveTheDate],
@@ -33,6 +56,20 @@ const saveTheDateComponents = [
 ] as const
 
 describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component) => {
+  it('renders couple names in the configured order', () => {
+    const { container } = render(
+      <Component path='/w/x' weddingData={{ ...baseWedding, nameOrder: 'GROOM_FIRST' } as never} />
+    )
+
+    expect(container).toHaveTextContent(/John\s*&\s*Jane/)
+  })
+
+  it('omits the separator when only one name is available', () => {
+    const weddingData = { ...baseWedding, groomFirstName: '' }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Jane$/)
+  })
+
   it('renders the couple-provided wording when present', () => {
     render(
       <Component
@@ -70,6 +107,34 @@ const invitationComponents = [
 ] as const
 
 describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => {
+  it('renders couple names in the configured order', () => {
+    const { container } = render(
+      <Component path='/w/x' weddingData={{ ...baseWedding, nameOrder: 'GROOM_FIRST' } as never} />
+    )
+
+    expect(container).toHaveTextContent(/John Doe.*Jane Smith/)
+  })
+
+  it('omits the second heading and conjunction for a single partner', () => {
+    const weddingData = { ...baseWedding, groomFirstName: '', groomLastName: '' }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Jane Smith')
+    expect(screen.queryByText('and')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['TWELVE_HOUR', '19:30', '7:30 PM'],
+    ['TWENTY_FOUR_HOUR', '7:30 PM', '19:30'],
+  ])('renders the ceremony time in %s format', (timeFormat, startTime, expected) => {
+    const weddingData = {
+      ...baseWedding,
+      timeFormat,
+      events: [{ name: 'Wedding Day', date: new Date('2027-05-30'), startTime }],
+    }
+    const { container } = render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(container).toHaveTextContent(expected)
+  })
+
   it('renders the couple-provided wording when present', () => {
     render(
       <Component

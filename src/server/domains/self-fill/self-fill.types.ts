@@ -5,6 +5,8 @@
  * Allows guests to add themselves to a wedding via a shareable link.
  */
 
+import type { WeddingNameOrder } from '~/lib/couple-names'
+
 /**
  * Wedding data returned for the self-fill form
  */
@@ -14,6 +16,7 @@ export type SelfFillWeddingData = {
   groomLastName: string
   brideFirstName: string
   brideLastName: string
+  nameOrder: WeddingNameOrder
   events: SelfFillEvent[]
 }
 

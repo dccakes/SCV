@@ -57,6 +57,21 @@ describe('rsvp page loader', () => {
     mockNotFound.mockReset()
   })
 
+  it.each([
+    ['BRIDE_FIRST', 'Jane Smith & John Doe — RSVP'],
+    ['GROOM_FIRST', 'John Doe & Jane Smith — RSVP'],
+  ])('uses %s for the RSVP page title', async (nameOrder, title) => {
+    mockFetchWeddingData.mockResolvedValue({
+      groomFirstName: 'John',
+      groomLastName: 'Doe',
+      brideFirstName: 'Jane',
+      brideLastName: 'Smith',
+      nameOrder,
+    })
+    const params = Promise.resolve({ websiteSubUrl: 'john-and-jane' })
+    expect((await generateMetadata({ params })).title).toBe(title)
+  })
+
   it('loads the same suburl for metadata and page rendering', async () => {
     mockFetchWeddingData.mockResolvedValue({
       groomFirstName: 'John',
