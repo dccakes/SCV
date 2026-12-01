@@ -214,6 +214,11 @@ export const auth = betterAuth({
   // Better Auth only enforces rate limits in production by default.
   rateLimit: {
     storage: 'database',
+    // E2E runs several seeded-user sign-ins from the same localhost IP in quick succession.
+    // Keep the production brute-force limit intact while allowing the full test suite to run.
+    ...(process.env.NODE_ENV === 'test'
+      ? { customRules: { '/sign-in/email': { window: 10, max: 20 } } }
+      : {}),
   },
   experimental: {
     joins: true, // Enable joins for 2-3x performance improvement
