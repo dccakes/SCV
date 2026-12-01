@@ -13,8 +13,8 @@ import { authUiCustomOrganizationRoles } from '~/lib/organization-roles'
 const EMAIL_VERIFICATION_PATH = '/auth/email-verification'
 
 // The auth UI navigates to the OTP step without the current query string, which drops
-// the destination supplied by the proxy (`callbackUrl`) or an invitation (`redirectTo`).
-// Carry both through verification so the user still lands where they were headed.
+// `redirectTo` (e.g. an organization invite to accept after sign-up). Carry it over so the
+// user still lands where they were headed once verification succeeds.
 const AUTH_HANDOFF_PARAMS = ['redirectTo', 'callbackUrl'] as const
 
 function withAuthRedirects(path: string): string {
@@ -55,7 +55,16 @@ export function Providers({
       <ThemeProvider attribute='class' defaultTheme='system' enableSystem disableTransitionOnChange>
         <AuthUIProvider
           authClient={authClient}
-          navigate={(path) => router.push(withAuthRedirects(path))}
+          navigate={(path) => {
+            // Better Auth UI sends unverified signups to sign-in because no session token exists.
+            // Route that specific signup outcome to our custom email verification form.
+            if (path.startsWith('/auth/sign-in') && window.location.pathname === '/auth/sign-up') {
+              router.push(withAuthRedirects(EMAIL_VERIFICATION_PATH))
+              return
+            }
+
+            router.push(withAuthRedirects(path))
+          }}
           replace={(path) => router.replace(path)}
           onSessionChange={() => {
             router.refresh()
@@ -63,7 +72,7 @@ export function Providers({
           Link={Link}
           emailOTP
           signUp={signupsEnabled}
-          emailVerification={{ otp: true }}
+          emailVerification={true}
           organization={{
             customRoles: authUiCustomOrganizationRoles,
           }}
