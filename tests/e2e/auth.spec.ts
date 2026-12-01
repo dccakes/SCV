@@ -133,13 +133,17 @@ test.describe('Email verification flow', () => {
       })
     )
 
-    await page.goto('/auth/sign-in')
+    const callbackUrl = '/dashboard?tab=events'
+    await page.goto(`/auth/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`)
     await waitForHydration(page)
 
     await page.getByLabel('Email').fill('unverified@example.com')
     await page.getByLabel('Password').fill('a-strong-password-123')
     await page.getByRole('button', { name: 'Login' }).click()
 
-    await expect(page).toHaveURL(/\/auth\/email-verification\?email=unverified%40example\.com$/)
+    await expect(page).toHaveURL(/\/auth\/email-verification\?/)
+    const verificationUrl = new URL(page.url())
+    expect(verificationUrl.searchParams.get('email')).toBe('unverified@example.com')
+    expect(verificationUrl.searchParams.get('callbackUrl')).toBe(callbackUrl)
   })
 })
