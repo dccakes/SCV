@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { WeddingPageData } from '~/server/domains/website/website.types'
 import { VoyageContentPage } from '~/templates/voyage/components/content-page'
 import { VoyageHome } from '~/templates/voyage/components/home'
+import { VoyageSaveTheDate } from '~/templates/voyage/components/save-the-date'
 
 const event = (index: number) => ({
   id: `event-${index}`,
@@ -262,5 +263,20 @@ describe('Voyage multi-page guest journeys', () => {
     fireEvent.click(toggle)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('uses the first event venue even when a later event is named Wedding Day', () => {
+    const data = {
+      ...wedding,
+      events: [
+        { ...event(0), name: 'Welcome Dinner', venue: 'The First Venue' },
+        { ...event(1), name: 'Wedding Day', venue: 'The Ceremony Hall' },
+      ],
+    } as WeddingPageData
+
+    render(<VoyageSaveTheDate weddingData={data} path='/w/couple' />)
+
+    expect(screen.getByText('The First Venue')).toBeInTheDocument()
+    expect(screen.queryByText('The Ceremony Hall')).not.toBeInTheDocument()
   })
 })

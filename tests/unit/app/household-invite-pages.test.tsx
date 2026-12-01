@@ -47,6 +47,7 @@ const inviteTranslations: Record<string, string> = {
   formalInvitationNote:
     'Formal invitation details will follow. For now, please make sure we have the correct names and mailing address for your household.',
   updateDetails: 'Update our details',
+  sendRsvp: 'Send RSVP',
   viewWebsite: 'View our website',
   couldNotOpen: 'We could not open this invitation.',
   invalidLinkDescription:
@@ -72,6 +73,7 @@ jest.mock('~/components/website/household-invite/invalid-household-invite', () =
 
 const inviteData = {
   weddingId: 'wedding-123',
+  isRsvpEnabled: true,
   expiresAt: new Date('2027-06-18T12:00:00.000Z'),
   wedding: {
     groomFirstName: 'Harry',
@@ -195,6 +197,10 @@ describe('household invite pages', () => {
       'href',
       '/w/harry-and-hermione/save-the-date/update'
     )
+    expect(screen.getByRole('link', { name: /send rsvp/i })).toHaveAttribute(
+      'href',
+      '/w/harry-and-hermione/rsvp'
+    )
     expect(screen.getByRole('link', { name: /view our website/i })).toHaveAttribute(
       'href',
       '/w/harry-and-hermione'
@@ -207,6 +213,21 @@ describe('household invite pages', () => {
     expect(googleLink).toHaveAttribute('href', expect.stringContaining('dates=20270530%2F20270601'))
     expect(screen.getByRole('link', { name: /outlook/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /apple calendar/i })).toBeInTheDocument()
+  })
+
+  it('does not render the RSVP link when RSVP is disabled', async () => {
+    mockCookieGet.mockReturnValue({ value: 'cookie-code' })
+    mockGetInviteData.mockResolvedValue({ ...inviteData, isRsvpEnabled: false })
+    const InvitePage = (await import('~/app/w/[websiteSubUrl]/save-the-date/page')).default
+
+    render(
+      await InvitePage({
+        params: Promise.resolve({ websiteSubUrl: 'harry-and-hermione' }),
+        searchParams: Promise.resolve({}),
+      })
+    )
+
+    expect(screen.queryByRole('link', { name: /send rsvp/i })).not.toBeInTheDocument()
   })
 
   it('themes the invite card with the chosen template and the couple’s Save the Date copy', async () => {
