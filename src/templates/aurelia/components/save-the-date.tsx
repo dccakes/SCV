@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatCoupleNames, getCoupleNameOrder } from '~/app/utils/helpers'
 import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
 import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
 import { AureliaHeaderImage } from '~/templates/aurelia/components/media'
@@ -10,7 +11,8 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
   const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
   const venue = weddingEvent?.venue
   const copy = weddingData.saveTheDate
-  const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
+  const coupleNames = formatCoupleNames(weddingData)
+  const [firstPartner, secondPartner] = getCoupleNameOrder(weddingData)
   const calendarLinks = buildSaveTheDateCalendarLinks({
     title: `${coupleNames} Wedding`,
     description: `Save the date for the wedding of ${coupleNames}! Formal invitation to follow. ${weddingData.website.url}`,
@@ -29,9 +31,9 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
         {copy?.eyebrow ?? 'Save the Date'}
       </p>
       <h1 className={`${headingFont} text-6xl text-foreground italic sm:text-7xl`}>
-        {weddingData.brideFirstName}
+        {firstPartner.firstName}
         <span className='mx-3 font-light text-primary not-italic'>&</span>
-        {weddingData.groomFirstName}
+        {secondPartner.firstName}
       </h1>
       <div className='flex items-center gap-4 text-muted-foreground'>
         <span className='h-px w-12 bg-border' />
