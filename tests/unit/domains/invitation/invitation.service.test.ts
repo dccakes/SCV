@@ -413,18 +413,18 @@ describe('InvitationService', () => {
       mockClearSentForHouseholdEventFn.mockResolvedValue({ count: 2 })
     })
 
-    it('requires the guest_invitation send permission', async () => {
+    it('requires the rsvp edit_response permission, so members can record sends', async () => {
       await invitationService.setHouseholdInvitationSent(actorContext, 'wedding-123', {
         ...input,
         sent: true,
       })
 
       expect(mockRequirePermission).toHaveBeenCalledWith(actorContext, {
-        guest_invitation: ['send'],
+        rsvp: ['edit_response'],
       })
     })
 
-    it('rejects when the actor lacks the send permission', async () => {
+    it('rejects when the actor lacks the rsvp edit_response permission', async () => {
       mockRequirePermission.mockImplementation(() => {
         throw new TRPCError({ code: 'FORBIDDEN' })
       })

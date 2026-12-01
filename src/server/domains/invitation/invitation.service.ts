@@ -149,14 +149,16 @@ export class InvitationService {
   /**
    * Record (or undo) that a household's invitation to an event was sent.
    * The app does not send invitations itself, so this is the only source of
-   * sentAt: the couple marks it once they have actually sent it.
+   * sentAt: the couple marks it once they have actually sent it. Because it is
+   * record-keeping rather than sending, it uses the same permission as editing
+   * an RSVP, so members (not just owners and admins) can record it.
    */
   async setHouseholdInvitationSent(
     ctx: AuthzContext,
     weddingId: string,
     data: SetHouseholdInvitationSentInput
   ): Promise<{ count: number }> {
-    requirePermission(ctx, { guest_invitation: ['send'] })
+    this.requireRsvpPermission(ctx, 'edit_response')
 
     const inScope = await this.invitationRepository.householdAndEventBelongToWedding(
       data.householdId,
