@@ -227,6 +227,50 @@ test.describe('Permissions Matrix Smoke', () => {
     await context.close()
   })
 
+  test('admin can manage the organization but cannot delete it', async ({ browser }) => {
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    const page = await context.newPage()
+
+    await loginAsSeedUser(page, 'prince.harold@swamp.wed')
+    await page.waitForURL('/dashboard', { timeout: 15_000 })
+
+    const allowed = await page.request.post(
+      'http://localhost:3000/api/auth/organization/has-permission',
+      {
+        headers: { Origin: 'http://localhost:3000' },
+        data: {
+          organizationId: 'org-seed-shrek-fiona',
+          permissions: {
+            organization: ['update'],
+            member: ['create', 'update', 'delete'],
+            invitation: ['create', 'cancel'],
+            wedding: ['update'],
+            guest_event: ['add_guest_to_event'],
+          },
+        },
+      }
+    )
+    expect(allowed.status()).toBe(200)
+    await expect(allowed.json()).resolves.toMatchObject({ error: null, success: true })
+
+    const denied = await page.request.post(
+      'http://localhost:3000/api/auth/organization/has-permission',
+      {
+        headers: { Origin: 'http://localhost:3000' },
+        data: {
+          organizationId: 'org-seed-shrek-fiona',
+          permissions: { organization: ['delete'] },
+        },
+      }
+    )
+    expect(denied.status()).toBe(200)
+    await expect(denied.json()).resolves.toMatchObject({ error: null, success: false })
+
+    await context.close()
+  })
+
   test('unauthenticated permission requests are rejected', async ({ browser }) => {
     const context = await browser.newContext({
       storageState: { cookies: [], origins: [] },
