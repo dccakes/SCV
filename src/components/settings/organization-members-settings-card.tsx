@@ -122,10 +122,16 @@ async function authPost<T>(
   body: Record<string, unknown>,
   fallbackMessage: string
 ): Promise<T> {
-  const result = (await authClient.$fetch(path, {
-    body,
-    method: 'POST',
-  })) as AuthFetchResult<T>
+  let result: AuthFetchResult<T>
+
+  try {
+    result = (await authClient.$fetch(path, {
+      body,
+      method: 'POST',
+    })) as AuthFetchResult<T>
+  } catch {
+    throw new Error(fallbackMessage)
+  }
 
   if (result.error) {
     throw new Error(fallbackMessage)
