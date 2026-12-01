@@ -45,13 +45,21 @@ describe('Shrek and Fiona seed fixture', () => {
     const fixture = readFixture()
 
     expect(fixture.users.map((user) => user.email)).toEqual(
-      expect.arrayContaining(['shrek@swamp.wed', 'fiona@swamp.wed', 'queen.lillian@swamp.wed'])
+      expect.arrayContaining([
+        'shrek@swamp.wed',
+        'fiona@swamp.wed',
+        'queen.lillian@swamp.wed',
+        'prince.harold@swamp.wed',
+      ])
     )
     expect(fixture.users.every((user) => user.password === 'password123')).toBe(true)
     expect(fixture.users.find((user) => user.email === 'shrek@swamp.wed')?.role).toBe('owner')
     expect(fixture.users.find((user) => user.email === 'fiona@swamp.wed')?.role).toBe('member')
     expect(fixture.users.find((user) => user.email === 'queen.lillian@swamp.wed')?.role).toBe(
       'viewer'
+    )
+    expect(fixture.users.find((user) => user.email === 'prince.harold@swamp.wed')?.role).toBe(
+      'admin'
     )
 
     expect(fixture.wedding.groomFirstName).toBe('Shrek')
