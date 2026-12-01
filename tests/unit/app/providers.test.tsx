@@ -117,6 +117,16 @@ describe('Providers', () => {
       )
     })
 
+    it('carries callbackUrl over to the email verification step', () => {
+      window.history.pushState({}, '', '/auth/sign-in?callbackUrl=%2Fdashboard%3Ftab%3Devents')
+
+      renderAndGetNavigate()('/auth/email-verification?email=a%40b.com')
+
+      expect(mockPush).toHaveBeenCalledWith(
+        '/auth/email-verification?email=a%40b.com&callbackUrl=%2Fdashboard%3Ftab%3Devents'
+      )
+    })
+
     it('leaves the email verification path alone when there is no redirectTo', () => {
       window.history.pushState({}, '', '/auth/sign-up')
 
