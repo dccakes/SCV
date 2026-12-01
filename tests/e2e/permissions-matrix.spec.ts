@@ -4,7 +4,19 @@ async function loginAsSeedUser(page: import('@playwright/test').Page, email: str
   await page.goto('/auth/sign-in')
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('password123')
+
+  const loginResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/auth/sign-in/email') && response.request().method() === 'POST'
+  )
+
   await page.getByRole('button', { name: 'Login' }).click()
+
+  const response = await loginResponse
+  expect(
+    response.ok(),
+    `Login failed for ${email}: ${response.status()} ${await response.text()}`
+  ).toBeTruthy()
 }
 
 test.describe('Permissions Matrix Smoke', () => {
@@ -76,7 +88,9 @@ test.describe('Permissions Matrix Smoke', () => {
     await context.close()
   })
 
-  test('viewer session is blocked from protected management pages', async ({ browser }) => {
+  test('viewer session is blocked from protected management pages and denied live permissions', async ({
+    browser,
+  }) => {
     test.setTimeout(60_000)
     const context = await browser.newContext({
       storageState: { cookies: [], origins: [] },
@@ -101,6 +115,23 @@ test.describe('Permissions Matrix Smoke', () => {
 
     await page.goto('/settings', { waitUntil: 'domcontentloaded', timeout: 45_000 })
     await expect(page).toHaveURL('/')
+
+    const response = await page.request.post(
+      'http://localhost:3000/api/auth/organization/has-permission',
+      {
+        headers: { Origin: 'http://localhost:3000' },
+        data: {
+          organizationId: 'org-seed-shrek-fiona',
+          permissions: {
+            wedding: ['read'],
+            event: ['read'],
+            guest: ['create'],
+          },
+        },
+      }
+    )
+    expect(response.status()).toBe(200)
+    await expect(response.json()).resolves.toMatchObject({ error: null, success: false })
 
     await context.close()
   })
@@ -192,35 +223,6 @@ test.describe('Permissions Matrix Smoke', () => {
     )
     expect(denied.status()).toBe(200)
     await expect(denied.json()).resolves.toMatchObject({ error: null, success: false })
-
-    await context.close()
-  })
-
-  test('viewer is denied permissions by the live Better Auth endpoint', async ({ browser }) => {
-    const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
-    })
-    const page = await context.newPage()
-
-    await loginAsSeedUser(page, 'queen.lillian@swamp.wed')
-    await page.waitForURL('/', { timeout: 15_000 })
-
-    const response = await page.request.post(
-      'http://localhost:3000/api/auth/organization/has-permission',
-      {
-        headers: { Origin: 'http://localhost:3000' },
-        data: {
-          organizationId: 'org-seed-shrek-fiona',
-          permissions: {
-            wedding: ['read'],
-            event: ['read'],
-            guest: ['create'],
-          },
-        },
-      }
-    )
-    expect(response.status()).toBe(200)
-    await expect(response.json()).resolves.toMatchObject({ error: null, success: false })
 
     await context.close()
   })
