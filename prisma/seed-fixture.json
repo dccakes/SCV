@@ -44,13 +44,7 @@
     "groomLastName": "Ogre",
     "brideFirstName": "Fiona",
     "brideLastName": "Ogre",
-    "enabledAddOns": [
-      "website",
-      "tasks",
-      "gifts",
-      "vendors",
-      "website_builder"
-    ],
+    "enabledAddOns": ["website", "tasks", "gifts", "vendors", "website_builder"],
     "selfFillToken": "5a3c0f1e2b4d6a8c9e0f1a2b3c4d5e6f"
   },
   "organization": {
@@ -161,26 +155,15 @@
           "phone": "+12025550101",
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "family",
-            "bridal-party"
-          ],
+          "tagSlugs": ["family", "bridal-party"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
             {
               "eventSlug": "welcome-feast",
               "rsvp": "Attending",
               "dietaryRestrictions": "No onions"
             },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "breakfast", "rsvp": "Attending", "dietaryRestrictions": null }
           ]
         },
         {
@@ -191,26 +174,11 @@
           "phone": "+12025550102",
           "isPrimaryContact": false,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "family",
-            "vip"
-          ],
+          "tagSlugs": ["family", "vip"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Invited", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -233,26 +201,11 @@
           "phone": null,
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "friends",
-            "out-of-town"
-          ],
+          "tagSlugs": ["friends", "out-of-town"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": "Nut-free"
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Declined",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": "Nut-free" },
+            { "eventSlug": "welcome-feast", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Declined", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -275,25 +228,11 @@
           "phone": null,
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "vip"
-          ],
+          "tagSlugs": ["vip"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Not Invited",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Invited", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Invited", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Not Invited", "dietaryRestrictions": null }
           ]
         },
         {
@@ -304,25 +243,11 @@
           "phone": null,
           "isPrimaryContact": false,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "family"
-          ],
+          "tagSlugs": ["family"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Declined",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Not Invited",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Not Invited",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Declined", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Not Invited", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Not Invited", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -345,26 +270,11 @@
           "phone": "+12025550104",
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "vip",
-            "out-of-town"
-          ],
+          "tagSlugs": ["vip", "out-of-town"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Invited", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -387,25 +297,11 @@
           "phone": "+12025550105",
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "family"
-          ],
+          "tagSlugs": ["family"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Attending", "dietaryRestrictions": null }
           ]
         },
         {
@@ -416,25 +312,11 @@
           "phone": null,
           "isPrimaryContact": false,
           "ageGroup": "TEEN",
-          "tagSlugs": [
-            "kids"
-          ],
+          "tagSlugs": ["kids"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Invited", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Invited", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -457,26 +339,15 @@
           "phone": "+12025550106",
           "isPrimaryContact": true,
           "ageGroup": "TEEN",
-          "tagSlugs": [
-            "bridal-party",
-            "kids"
-          ],
+          "tagSlugs": ["bridal-party", "kids"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": "Peanut-free"
-            },
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": "Peanut-free" },
             {
               "eventSlug": "welcome-feast",
               "rsvp": "Attending",
               "dietaryRestrictions": "Peanut-free"
             },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "breakfast", "rsvp": "Attending", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -499,26 +370,11 @@
           "phone": "+12025550107",
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "vip",
-            "out-of-town"
-          ],
+          "tagSlugs": ["vip", "out-of-town"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Declined",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Not Invited",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Declined", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Not Invited", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -541,26 +397,11 @@
           "phone": "+12025550108",
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "friends",
-            "out-of-town"
-          ],
+          "tagSlugs": ["friends", "out-of-town"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Declined",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Invited", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Declined", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -583,25 +424,11 @@
           "phone": "+12025550109",
           "isPrimaryContact": true,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "family"
-          ],
+          "tagSlugs": ["family"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Attending", "dietaryRestrictions": null }
           ]
         },
         {
@@ -612,25 +439,11 @@
           "phone": null,
           "isPrimaryContact": false,
           "ageGroup": "ADULT",
-          "tagSlugs": [
-            "family"
-          ],
+          "tagSlugs": ["family"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Attending", "dietaryRestrictions": null }
           ]
         },
         {
@@ -641,26 +454,11 @@
           "phone": null,
           "isPrimaryContact": false,
           "ageGroup": "CHILD",
-          "tagSlugs": [
-            "kids",
-            "family"
-          ],
+          "tagSlugs": ["kids", "family"],
           "invitations": [
-            {
-              "eventSlug": "ceremony",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "welcome-feast",
-              "rsvp": "Invited",
-              "dietaryRestrictions": null
-            },
-            {
-              "eventSlug": "breakfast",
-              "rsvp": "Attending",
-              "dietaryRestrictions": null
-            }
+            { "eventSlug": "ceremony", "rsvp": "Attending", "dietaryRestrictions": null },
+            { "eventSlug": "welcome-feast", "rsvp": "Invited", "dietaryRestrictions": null },
+            { "eventSlug": "breakfast", "rsvp": "Attending", "dietaryRestrictions": null }
           ]
         }
       ]
@@ -693,11 +491,7 @@
       "contactEmail": "venue@swamp.wed",
       "contactPhone": "+12025550201",
       "quotes": [
-        {
-          "price": "8500.00",
-          "quoteDate": "2026-01-10",
-          "notes": "Includes ceremony grove"
-        }
+        { "price": "8500.00", "quoteDate": "2026-01-10", "notes": "Includes ceremony grove" }
       ]
     },
     {
@@ -711,13 +505,7 @@
       "contactName": "Lodge Keeper",
       "contactEmail": "lodge@swamp.wed",
       "contactPhone": "+12025550205",
-      "quotes": [
-        {
-          "price": "6400.00",
-          "quoteDate": "2026-01-15",
-          "notes": "Feast hall only"
-        }
-      ]
+      "quotes": [{ "price": "6400.00", "quoteDate": "2026-01-15", "notes": "Feast hall only" }]
     },
     {
       "id": "vendor-seed-catering",
@@ -731,16 +519,8 @@
       "contactEmail": "chef@swamp.wed",
       "contactPhone": "+12025550202",
       "quotes": [
-        {
-          "price": "4200.00",
-          "quoteDate": "2026-01-12",
-          "notes": "Standard buffet"
-        },
-        {
-          "price": "5100.00",
-          "quoteDate": "2026-01-20",
-          "notes": "Premium dessert stations"
-        }
+        { "price": "4200.00", "quoteDate": "2026-01-12", "notes": "Standard buffet" },
+        { "price": "5100.00", "quoteDate": "2026-01-20", "notes": "Premium dessert stations" }
       ]
     },
     {
@@ -754,13 +534,7 @@
       "contactName": "Mirror Mirror",
       "contactEmail": "bookings@swamp.wed",
       "contactPhone": null,
-      "quotes": [
-        {
-          "price": "3000.00",
-          "quoteDate": "2026-01-18",
-          "notes": "Full day coverage"
-        }
-      ]
+      "quotes": [{ "price": "3000.00", "quoteDate": "2026-01-18", "notes": "Full day coverage" }]
     },
     {
       "id": "vendor-seed-music",
@@ -774,11 +548,7 @@
       "contactEmail": "music@swamp.wed",
       "contactPhone": "+12025550204",
       "quotes": [
-        {
-          "price": "1800.00",
-          "quoteDate": "2026-01-22",
-          "notes": "Ceremony and feast set"
-        }
+        { "price": "1800.00", "quoteDate": "2026-01-22", "notes": "Ceremony and feast set" }
       ]
     }
   ],
@@ -799,21 +569,9 @@
         "type": "Option",
         "isRequired": true,
         "options": [
-          {
-            "slug": "meal-veg",
-            "text": "Vegetarian",
-            "description": "Garden platter"
-          },
-          {
-            "slug": "meal-roast",
-            "text": "Roast",
-            "description": "Roasted boar"
-          },
-          {
-            "slug": "meal-fish",
-            "text": "Fish",
-            "description": "River catch"
-          }
+          { "slug": "meal-veg", "text": "Vegetarian", "description": "Garden platter" },
+          { "slug": "meal-roast", "text": "Roast", "description": "Roasted boar" },
+          { "slug": "meal-fish", "text": "Fish", "description": "River catch" }
         ]
       }
     ],
