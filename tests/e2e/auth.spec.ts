@@ -133,7 +133,8 @@ test.describe('Email verification flow', () => {
       })
     )
 
-    await page.goto('/auth/sign-in')
+    const callbackUrl = '/dashboard?tab=events'
+    await page.goto(`/auth/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`)
     await waitForHydration(page)
 
     await page.getByLabel('Email').fill('unverified@example.com')
