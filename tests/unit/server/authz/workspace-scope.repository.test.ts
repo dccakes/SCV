@@ -65,6 +65,42 @@ describe('WorkspaceScopeRepository', () => {
     expect(mockQueryRaw).toHaveBeenCalledTimes(1)
   })
 
+  it('findWorkspaceChoices returns workspace names and configured name order', async () => {
+    const rows = [
+      {
+        organizationId: 'org-bride-first',
+        isPrimaryWedding: true,
+        role: 'owner',
+        weddingId: 'wedding-1',
+        groomFirstName: 'John',
+        groomLastName: 'Doe',
+        brideFirstName: 'Jane',
+        brideLastName: 'Smith',
+        nameOrder: 'BRIDE_FIRST',
+      },
+      {
+        organizationId: 'org-groom-first',
+        isPrimaryWedding: false,
+        role: 'member',
+        weddingId: 'wedding-2',
+        groomFirstName: 'Alex',
+        groomLastName: 'Jones',
+        brideFirstName: 'Taylor',
+        brideLastName: 'Brown',
+        nameOrder: 'GROOM_FIRST',
+      },
+    ]
+    mockQueryRaw.mockResolvedValue(rows)
+
+    const result = await repository.findWorkspaceChoices('user-1')
+
+    expect(result).toEqual(rows)
+    expect(mockQueryRaw).toHaveBeenCalledTimes(1)
+    const sql = mockQueryRaw.mock.calls[0][0].join('')
+    expect(sql).toContain('w."nameOrder" AS "nameOrder"')
+    expect(sql).toContain('w."nameOrder"')
+  })
+
   it('getLastActiveOrganizationId returns the saved organization ID', async () => {
     mockQueryRaw.mockResolvedValue([{ lastActiveOrganizationId: 'org-1' }])
 
