@@ -112,7 +112,7 @@ async function fetchOutstandingInvitesState(): Promise<
     ),
   ])
 
-  const canCreate = !!createPermission.success
+  const canCreate = createPermission.success
   const invitations = canCreate
     ? await authGet<OrganizationInvitation[]>(
         '/organization/list-invitations',
@@ -121,7 +121,7 @@ async function fetchOutstandingInvitesState(): Promise<
     : []
 
   return {
-    canCancel: !!cancelPermission.success,
+    canCancel: cancelPermission.success,
     canCreate,
     invitations,
     organizationId: organization.id,
