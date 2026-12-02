@@ -13,8 +13,13 @@ jest.mock('~/lib/auth-permissions', () => require('~/lib/__mocks__/auth-permissi
 jest.mock('~/server/db', () => ({ db: {} }))
 
 jest.mock('~/server/domains/wedding')
+jest.mock('~/server/application/workspace/workspace-scope', () => ({
+  listMyWorkspaces: jest.fn(),
+  switchWorkspace: jest.fn(),
+}))
 jest.mock('~/server/domains/event')
 
+import { listMyWorkspaces as mockListMyWorkspaces } from '~/server/application/workspace/workspace-scope'
 // We need to mock eventService at the module level
 // @ts-expect-error - Importing mock from mocked module
 import { eventService } from '~/server/domains/event'
@@ -27,6 +32,7 @@ import {
 } from '~/server/domains/wedding'
 import { weddingRouter } from '~/server/domains/wedding/wedding.router'
 
+const mockListMyWorkspacesFn = mockListMyWorkspaces as jest.Mock
 const mockGetByIdFn = mockGetById as jest.Mock
 const mockToggleAddOnFn = mockToggleAddOn as jest.Mock
 const mockUpdateWeddingFn = mockUpdateWedding as jest.Mock
@@ -58,9 +64,80 @@ function makeAuthCaller(
 describe('weddingRouter', () => {
   beforeEach(() => {
     resetWeddingMocks()
+    mockListMyWorkspacesFn.mockReset()
     mockGetWeddingEvents.mockReset()
     mockCreateEvent.mockReset()
     mockUpdateEvent.mockReset()
+  })
+
+  describe('listMyWorkspaces', () => {
+    it('formats workspace names in the configured order and identifies the active workspace', async () => {
+      mockListMyWorkspacesFn.mockResolvedValue([
+        {
+          organizationId: 'org-123',
+          isPrimaryWedding: true,
+          role: 'owner',
+          weddingId: 'wedding-123',
+          groomFirstName: 'John',
+          groomLastName: 'Doe',
+          brideFirstName: 'Jane',
+          brideLastName: 'Smith',
+          nameOrder: 'BRIDE_FIRST',
+        },
+        {
+          organizationId: 'org-456',
+          isPrimaryWedding: false,
+          role: 'member',
+          weddingId: 'wedding-456',
+          groomFirstName: 'Alex',
+          groomLastName: 'Jones',
+          brideFirstName: 'Taylor',
+          brideLastName: 'Brown',
+          nameOrder: 'GROOM_FIRST',
+        },
+      ])
+
+      const caller = makeAuthCaller()
+      const result = await caller.listMyWorkspaces()
+
+      expect(mockListMyWorkspacesFn).toHaveBeenCalledWith('user-123')
+      expect(result).toEqual([
+        expect.objectContaining({
+          displayName: 'Jane Smith & John Doe',
+          isActive: true,
+        }),
+        expect.objectContaining({
+          displayName: 'Alex Jones & Taylor Brown',
+          isActive: false,
+        }),
+      ])
+    })
+
+    it('falls back to Wedding when neither partner has a name', async () => {
+      mockListMyWorkspacesFn.mockResolvedValue([
+        {
+          organizationId: 'org-123',
+          isPrimaryWedding: true,
+          role: 'owner',
+          weddingId: 'wedding-123',
+          groomFirstName: '',
+          groomLastName: '',
+          brideFirstName: '',
+          brideLastName: '',
+          nameOrder: 'BRIDE_FIRST',
+        },
+      ])
+
+      const caller = makeAuthCaller()
+      const result = await caller.listMyWorkspaces()
+
+      expect(result[0]).toEqual(
+        expect.objectContaining({
+          displayName: 'Wedding',
+          isActive: true,
+        })
+      )
+    })
   })
 
   describe('getDetails', () => {
@@ -250,6 +327,21 @@ describe('weddingRouter', () => {
     it('should throw FORBIDDEN for viewer role', async () => {
       const caller = makeAuthCaller('user-123', 'wedding-123', 'viewer')
       await expect(caller.getByUserId()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    })
+
+    it('should require an active wedding', async () => {
+      const caller = makeAuthCaller('user-123', null)
+      await expect(caller.getByUserId()).rejects.toMatchObject({
+        code: 'PRECONDITION_FAILED',
+      })
+    })
+
+    it('should return the active wedding rather than the user primary wedding', async () => {
+      mockGetByIdFn.mockResolvedValue(mockWedding)
+      const caller = makeAuthCaller('user-123', 'active-wedding-456')
+
+      await expect(caller.getByUserId()).resolves.toEqual(mockWedding)
+      expect(mockGetByIdFn).toHaveBeenCalledWith('active-wedding-456')
     })
   })
 
