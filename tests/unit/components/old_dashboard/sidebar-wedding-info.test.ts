@@ -24,7 +24,7 @@ describe('getSidebarWeddingInfo', () => {
     })
 
     expect(info).toEqual({
-      coupleName: undefined,
+      coupleName: 'Holly',
       weddingDate: '17 May 2027',
       weddingLocation: undefined,
     })
