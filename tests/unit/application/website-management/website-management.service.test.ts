@@ -1,4 +1,4 @@
-import { TRPCError } from '@trpc/server'
+import type { WebsiteManagementService } from '~/server/application/website-management/website-management.service'
 
 jest.mock('~/server/authz/permission-checker', () => ({
   requirePermission: jest.fn(),
@@ -9,7 +9,6 @@ jest.mock('~/server/domains/wedding/wedding.repository')
 jest.mock('~/server/domains/event/event.repository')
 jest.mock('~/server/domains/website-section/website-section.repository')
 
-import { WebsiteManagementService } from '~/server/application/website-management/website-management.service'
 import { requirePermission } from '~/server/authz/permission-checker'
 import {
   EventRepository,
@@ -58,14 +57,28 @@ const actorContext = {
 }
 
 describe('WebsiteManagementService', () => {
+  let TRPCErrorClass: typeof import('@trpc/server').TRPCError
+  let WebsiteManagementServiceClass: typeof import('~/server/application/website-management/website-management.service').WebsiteManagementService
   let service: WebsiteManagementService
   const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL
+  const originalBetterAuthSecret = process.env.BETTER_AUTH_SECRET
   const mockVerifyAccessToken = jest.fn()
   const mockIsInviteCodeValidForWedding = jest.fn()
 
-  beforeEach(() => {
+  beforeEach(async () => {
     process.env.NEXT_PUBLIC_APP_URL = 'https://oswp.example'
     process.env.BETTER_AUTH_SECRET = 'test-secret-for-website-management'
+    jest.resetModules()
+    jest.doMock('~/server/authz/permission-checker', () => ({
+      requirePermission: mockRequirePermission,
+    }))
+    const [websiteManagementServiceModule, trpcServerModule] = await Promise.all([
+      import('~/server/application/website-management/website-management.service'),
+      import('@trpc/server'),
+    ])
+    WebsiteManagementServiceClass = websiteManagementServiceModule.WebsiteManagementService
+    TRPCErrorClass = trpcServerModule.TRPCError
+
     resetWebsiteRepoMocks()
     resetWeddingRepoMocks()
     resetEventRepoMocks()
@@ -80,7 +93,7 @@ describe('WebsiteManagementService', () => {
     const eventRepo = new EventRepository({})
     const websiteSectionRepo = new WebsiteSectionRepository({})
 
-    service = new WebsiteManagementService(
+    service = new WebsiteManagementServiceClass(
       websiteRepo,
       weddingRepo,
       eventRepo,
@@ -94,8 +107,11 @@ describe('WebsiteManagementService', () => {
     )
   })
 
-  afterAll(() => {
+  afterEach(() => {
     process.env.NEXT_PUBLIC_APP_URL = originalAppUrl
+    if (originalBetterAuthSecret === undefined) delete process.env.BETTER_AUTH_SECRET
+    else process.env.BETTER_AUTH_SECRET = originalBetterAuthSecret
+    jest.resetModules()
   })
 
   describe('enableWebsite', () => {
@@ -296,7 +312,9 @@ describe('WebsiteManagementService', () => {
     it('throws when website does not exist', async () => {
       mockFindBySubUrlWithQuestionsFn.mockResolvedValue(null)
 
-      await expect(service.fetchWeddingData('missing-site', undefined)).rejects.toThrow(TRPCError)
+      await expect(service.fetchWeddingData('missing-site', undefined)).rejects.toThrow(
+        TRPCErrorClass
+      )
     })
 
     it('throws forbidden when protected website access token is invalid', async () => {
@@ -354,7 +372,7 @@ describe('WebsiteManagementService', () => {
       mockFindWeddingByIdFn.mockResolvedValue(null)
 
       await expect(service.fetchWeddingData('johndoeandjanesmith', undefined)).rejects.toThrow(
-        TRPCError
+        TRPCErrorClass
       )
       await expect(
         service.fetchWeddingData('johndoeandjanesmith', undefined)
