@@ -467,7 +467,9 @@ describe('InvitationService', () => {
 
       expect(result).toEqual({ count: 2 })
       expect(mockMarkSentForHouseholdEventFn).toHaveBeenCalledTimes(1)
-      const [householdId, eventId, sentAt] = mockMarkSentForHouseholdEventFn.mock.calls[0]
+      const [weddingId, householdId, eventId, sentAt] =
+        mockMarkSentForHouseholdEventFn.mock.calls[0]
+      expect(weddingId).toBe('wedding-123')
       expect(householdId).toBe('household-1')
       expect(eventId).toBe('event-123')
       expect(sentAt).toBeInstanceOf(Date)
@@ -484,7 +486,11 @@ describe('InvitationService', () => {
       )
 
       expect(result).toEqual({ count: 2 })
-      expect(mockClearSentForHouseholdEventFn).toHaveBeenCalledWith('household-1', 'event-123')
+      expect(mockClearSentForHouseholdEventFn).toHaveBeenCalledWith(
+        'wedding-123',
+        'household-1',
+        'event-123'
+      )
       expect(mockMarkSentForHouseholdEventFn).not.toHaveBeenCalled()
     })
   })

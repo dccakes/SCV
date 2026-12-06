@@ -19,6 +19,7 @@ jest.mock('server/domains/invitation', () => ({
     createInvitation: jest.fn(),
     updateInvitation: jest.fn(),
     bulkUpdateInvitations: jest.fn(),
+    setHouseholdInvitationSent: jest.fn(),
   },
 }))
 
@@ -30,6 +31,7 @@ const mockCreateInvitation = invitationService.createInvitation as jest.Mock
 const mockListInvitations = eventInsightsService.listInvitations as jest.Mock
 const mockUpdateInvitation = invitationService.updateInvitation as jest.Mock
 const mockBulkUpdateInvitations = invitationService.bulkUpdateInvitations as jest.Mock
+const mockSetHouseholdInvitationSent = invitationService.setHouseholdInvitationSent as jest.Mock
 
 describe('invitationRouter authz context plumbing', () => {
   const activeOrganization = {
@@ -54,6 +56,19 @@ describe('invitationRouter authz context plumbing', () => {
 
   beforeEach(() => {
     jest.resetAllMocks()
+  })
+
+  it('passes authz context and active wedding to setHouseholdSent service call', async () => {
+    mockSetHouseholdInvitationSent.mockResolvedValue({ count: 2 })
+    const input = { householdId: 'household-1', eventId: 'event-1', sent: true }
+
+    await expect(caller.setHouseholdSent(input)).resolves.toEqual({ count: 2 })
+
+    expect(mockSetHouseholdInvitationSent).toHaveBeenCalledWith(
+      { userId: 'user-123', activeOrganization },
+      'wedding-123',
+      input
+    )
   })
 
   it('passes authz context to create mutation service call', async () => {

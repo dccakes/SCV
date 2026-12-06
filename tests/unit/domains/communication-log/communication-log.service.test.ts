@@ -257,6 +257,39 @@ describe('CommunicationLogService', () => {
       expect(result.filter((e) => e.type === 'INVITATION_SENT')).toHaveLength(1)
     })
 
+    it('logs separate INVITATION_SENT entries when one event was marked sent at different times', async () => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+      mockFindByHouseholdId.mockResolvedValue([])
+      mockGiftFindMany.mockResolvedValue([])
+
+      mockInvitationFindMany.mockResolvedValue([
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt: new Date('2026-03-15T10:00:00.000Z'),
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Jane', lastName: 'Doe' },
+        },
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt: new Date('2026-04-02T10:00:00.000Z'),
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Late', lastName: 'Addition' },
+        },
+      ])
+
+      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
+
+      const sent = result.filter((e) => e.type === 'INVITATION_SENT')
+      expect(sent.map((e) => e.date.toISOString())).toEqual([
+        '2026-04-02T10:00:00.000Z',
+        '2026-03-15T10:00:00.000Z',
+      ])
+    })
+
     it('checks guest:view permission', async () => {
       mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
       mockFindByHouseholdId.mockResolvedValue([])

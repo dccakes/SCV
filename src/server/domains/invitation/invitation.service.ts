@@ -174,13 +174,18 @@ export class InvitationService {
 
     if (data.sent) {
       return this.invitationRepository.markSentForHouseholdEvent(
+        weddingId,
         data.householdId,
         data.eventId,
         new Date()
       )
     }
 
-    return this.invitationRepository.clearSentForHouseholdEvent(data.householdId, data.eventId)
+    return this.invitationRepository.clearSentForHouseholdEvent(
+      weddingId,
+      data.householdId,
+      data.eventId
+    )
   }
 
   /**

@@ -303,15 +303,19 @@ export class InvitationRepository {
 
   /**
    * Stamp sentAt on the household's invitations to an event. Skips guests marked
-   * "Not Invited" and keeps any timestamp already recorded.
+   * "Not Invited" and keeps any timestamp already recorded. weddingId is in the
+   * filter as well as the caller's scope check, so a missed check can't reach
+   * another wedding's rows.
    */
   async markSentForHouseholdEvent(
+    weddingId: string,
     householdId: string,
     eventId: string,
     sentAt: Date
   ): Promise<{ count: number }> {
     return this.db.invitation.updateMany({
       where: {
+        weddingId,
         eventId,
         guest: { householdId },
         rsvp: { not: 'Not Invited' },
@@ -325,11 +329,12 @@ export class InvitationRepository {
    * Clear sentAt on all of the household's invitations to an event
    */
   async clearSentForHouseholdEvent(
+    weddingId: string,
     householdId: string,
     eventId: string
   ): Promise<{ count: number }> {
     return this.db.invitation.updateMany({
-      where: { eventId, guest: { householdId } },
+      where: { weddingId, eventId, guest: { householdId } },
       data: { sentAt: null },
     })
   }

@@ -1117,7 +1117,8 @@ describe('GuestsView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
 
-    expect(screen.getByText('Sent Mar 15, 2026')).toBeInTheDocument()
+    // Same formatter the drawer's timeline uses, so this holds in any timezone
+    expect(screen.getByText(`Sent ${sentAt.toLocaleDateString()}`)).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /mark wedding day invitation as sent/i })
     ).not.toBeInTheDocument()
@@ -1125,6 +1126,53 @@ describe('GuestsView', () => {
     fireEvent.click(screen.getByRole('button', { name: /undo wedding day invitation sent/i }))
 
     expect(mockSetHouseholdSentMutate).toHaveBeenCalledWith({
+      householdId: 'household-1',
+      eventId: 'event-1',
+      sent: false,
+    })
+  })
+
+  it('shows a partial send and still offers to mark the rest or undo', () => {
+    mockSetHouseholdSentMutate.mockClear()
+    const sentAt = new Date('2026-03-15T12:00:00.000Z')
+    // Only Alex's event-1 invitation is sent; Jamie was invited later
+    const householdsPartial: HouseholdWithGuests[] = [
+      {
+        ...households[0],
+        guests: households[0].guests.map((guest) => ({
+          ...guest,
+          invitations: guest.invitations.map((invitation) =>
+            invitation.eventId === 'event-1' && guest.id === 1
+              ? { ...invitation, sentAt }
+              : invitation
+          ),
+        })),
+      },
+    ]
+
+    render(
+      <GuestsView
+        events={events}
+        households={householdsPartial}
+        selectedEventId='event-1'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+
+    expect(screen.getByText('Sent to 1 of 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /mark wedding day invitation as sent/i }))
+    expect(mockSetHouseholdSentMutate).toHaveBeenLastCalledWith({
+      householdId: 'household-1',
+      eventId: 'event-1',
+      sent: true,
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /undo wedding day invitation sent/i }))
+    expect(mockSetHouseholdSentMutate).toHaveBeenLastCalledWith({
       householdId: 'household-1',
       eventId: 'event-1',
       sent: false,

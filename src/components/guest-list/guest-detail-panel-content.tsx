@@ -423,12 +423,6 @@ function EventInvitationsSection(props: Readonly<EventInvitationsSectionProps>) 
   )
 }
 
-const sentDateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-})
-
 type InvitationSentControlProps = {
   selectedHousehold: HouseholdWithGuests
   event: Event
@@ -467,18 +461,39 @@ function InvitationSentControl(props: Readonly<InvitationSentControlProps>) {
     invitation.sentAt ? [new Date(invitation.sentAt).getTime()] : []
   )
   const isFullySent = sentTimes.length === invitedInvitations.length
+  const isPartlySent = sentTimes.length > 0 && !isFullySent
   const buttonClassName =
     'rounded-md border border-border/70 px-2 py-1 font-medium text-primary text-xs hover:bg-primary/5 disabled:opacity-50'
 
   const setSent = (sent: boolean) =>
     setHouseholdSent.mutate({ householdId: selectedHousehold.id, eventId: event.id, sent })
 
+  // Three states: nothing sent, everyone invited sent, or some sent (a guest was
+  // added or re-invited after the household was marked). Undo stays available
+  // whenever anything is recorded.
+  let status: string | null = null
   if (isFullySent) {
-    return (
-      <div className='flex shrink-0 items-center gap-2'>
-        <span className='text-foreground/65 text-xs'>
-          Sent {sentDateFormatter.format(new Date(Math.min(...sentTimes)))}
-        </span>
+    // Same format as the timeline entries in this drawer
+    status = `Sent ${new Date(Math.min(...sentTimes)).toLocaleDateString()}`
+  } else if (isPartlySent) {
+    status = `Sent to ${sentTimes.length} of ${invitedInvitations.length}`
+  }
+
+  return (
+    <div className='flex shrink-0 flex-wrap items-center justify-end gap-2'>
+      {status ? <span className='text-foreground/65 text-xs'>{status}</span> : null}
+      {isFullySent ? null : (
+        <button
+          type='button'
+          onClick={() => setSent(true)}
+          disabled={setHouseholdSent.isPending}
+          aria-label={`Mark ${event.name} invitation as sent`}
+          className={buttonClassName}
+        >
+          {isPartlySent ? 'Mark rest sent' : 'Mark sent'}
+        </button>
+      )}
+      {sentTimes.length > 0 ? (
         <button
           type='button'
           onClick={() => setSent(false)}
@@ -488,20 +503,8 @@ function InvitationSentControl(props: Readonly<InvitationSentControlProps>) {
         >
           Undo
         </button>
-      </div>
-    )
-  }
-
-  return (
-    <button
-      type='button'
-      onClick={() => setSent(true)}
-      disabled={setHouseholdSent.isPending}
-      aria-label={`Mark ${event.name} invitation as sent`}
-      className={`shrink-0 ${buttonClassName}`}
-    >
-      Mark sent
-    </button>
+      ) : null}
+    </div>
   )
 }
 
