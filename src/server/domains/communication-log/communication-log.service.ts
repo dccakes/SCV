@@ -11,6 +11,7 @@
 // biome-ignore lint/style/noRestrictedImports: cross-domain read-only aggregation requires direct DB access for derived timeline events
 import type { PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
+import { RSVP_STATUS } from '~/lib/constants/rsvp'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
 import type { CommunicationLogRepository } from '~/server/domains/communication-log/communication-log.repository'
@@ -90,7 +91,9 @@ export class CommunicationLogService {
         }
       }
 
-      if (inv.submittedAt) {
+      // The message shows the current status, so a guest later set back to
+      // 'Not Invited' would read "RSVP'd Not Invited". Skip those.
+      if (inv.submittedAt && inv.rsvp !== RSVP_STATUS.NOT_INVITED) {
         entries.push({
           type: 'RSVP_RECEIVED',
           message: `${guestName} RSVP'd ${inv.rsvp} for ${eventName}`,
