@@ -101,7 +101,7 @@ describe('CommunicationLogService', () => {
         {
           eventId: 'event-1',
           rsvp: 'Attending',
-          invitedAt: new Date('2026-01-01'),
+          sentAt: new Date('2026-01-01'),
           submittedAt: new Date('2026-01-04'),
           event: { name: 'Reception' },
           guest: { firstName: 'John', lastName: 'Smith' },
@@ -138,7 +138,7 @@ describe('CommunicationLogService', () => {
         {
           eventId: 'event-1',
           rsvp: 'Invited',
-          invitedAt: new Date('2026-01-01'),
+          sentAt: new Date('2026-01-01'),
           submittedAt: null,
           event: { name: 'Ceremony' },
           guest: { firstName: 'Jane', lastName: 'Doe' },
@@ -151,55 +151,6 @@ describe('CommunicationLogService', () => {
       expect(result[0].type).toBe('INVITATION_SENT')
     })
 
-    it('collapses INVITATION_SENT to one entry per event, using the earliest date', async () => {
-      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
-      mockFindByHouseholdId.mockResolvedValue([])
-      mockGiftFindMany.mockResolvedValue([])
-
-      mockInvitationFindMany.mockResolvedValue([
-        {
-          eventId: 'event-1',
-          rsvp: 'Invited',
-          invitedAt: new Date('2026-01-03'),
-          submittedAt: null,
-          event: { name: 'Ceremony' },
-          guest: { firstName: 'Jane', lastName: 'Doe' },
-        },
-        {
-          eventId: 'event-1',
-          rsvp: 'Invited',
-          invitedAt: new Date('2026-01-01'),
-          submittedAt: null,
-          event: { name: 'Ceremony' },
-          guest: { firstName: 'John', lastName: 'Doe' },
-        },
-        {
-          eventId: 'event-2',
-          rsvp: 'Invited',
-          invitedAt: new Date('2026-01-02'),
-          submittedAt: null,
-          event: { name: 'Reception' },
-          guest: { firstName: 'Jane', lastName: 'Doe' },
-        },
-        {
-          // Placeholder must not create or affect an entry
-          eventId: 'event-2',
-          rsvp: 'Not Invited',
-          invitedAt: new Date('2025-12-01'),
-          submittedAt: null,
-          event: { name: 'Reception' },
-          guest: { firstName: 'John', lastName: 'Doe' },
-        },
-      ])
-
-      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
-
-      const sent = result.filter((e) => e.type === 'INVITATION_SENT')
-      expect(sent).toHaveLength(2)
-      expect(sent.find((e) => e.eventName === 'Ceremony')?.date).toEqual(new Date('2026-01-01'))
-      expect(sent.find((e) => e.eventName === 'Reception')?.date).toEqual(new Date('2026-01-02'))
-    })
-
     it('omits RSVP_RECEIVED when the guest was later set back to Not Invited', async () => {
       mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
       mockFindByHouseholdId.mockResolvedValue([])
@@ -208,7 +159,7 @@ describe('CommunicationLogService', () => {
         {
           eventId: 'event-1',
           rsvp: 'Not Invited',
-          invitedAt: new Date('2026-01-01'),
+          sentAt: null,
           submittedAt: new Date('2026-01-02'),
           event: { name: 'Ceremony' },
           guest: { firstName: 'Jane', lastName: 'Doe' },
@@ -220,26 +171,6 @@ describe('CommunicationLogService', () => {
       expect(result).toHaveLength(0)
     })
 
-    it('omits INVITATION_SENT for auto-created Not Invited placeholder rows', async () => {
-      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
-      mockFindByHouseholdId.mockResolvedValue([])
-      mockGiftFindMany.mockResolvedValue([])
-      mockInvitationFindMany.mockResolvedValue([
-        {
-          eventId: 'event-1',
-          rsvp: 'Not Invited',
-          invitedAt: new Date('2026-01-01'),
-          submittedAt: null,
-          event: { name: 'Ceremony' },
-          guest: { firstName: 'Jane', lastName: 'Doe' },
-        },
-      ])
-
-      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
-
-      expect(result.some((e) => e.type === 'INVITATION_SENT')).toBe(false)
-    })
-
     it('formats RSVP_RECEIVED message with guest name and status', async () => {
       mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
       mockFindByHouseholdId.mockResolvedValue([])
@@ -249,7 +180,7 @@ describe('CommunicationLogService', () => {
         {
           eventId: 'event-1',
           rsvp: 'Declined',
-          invitedAt: new Date('2026-01-01'),
+          sentAt: new Date('2026-01-01'),
           submittedAt: new Date('2026-01-02'),
           event: { name: 'Reception' },
           guest: { firstName: 'Bob', lastName: 'Jones' },
@@ -264,6 +195,119 @@ describe('CommunicationLogService', () => {
         throw new Error('Expected RSVP_RECEIVED entry to be present')
       }
       expect(rsvpEntry.message).toBe("Bob Jones RSVP'd Declined for Reception")
+    })
+
+    it('omits INVITATION_SENT when the invitation was never marked sent', async () => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+      mockFindByHouseholdId.mockResolvedValue([])
+      mockGiftFindMany.mockResolvedValue([])
+
+      // Status says Invited, but nobody recorded a send
+      mockInvitationFindMany.mockResolvedValue([
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt: null,
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Jane', lastName: 'Doe' },
+        },
+      ])
+
+      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
+
+      expect(result).toEqual([])
+    })
+
+    it('dates INVITATION_SENT by sentAt', async () => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+      mockFindByHouseholdId.mockResolvedValue([])
+      mockGiftFindMany.mockResolvedValue([])
+
+      const sentAt = new Date('2026-03-15T10:00:00.000Z')
+      mockInvitationFindMany.mockResolvedValue([
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt,
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Jane', lastName: 'Doe' },
+        },
+      ])
+
+      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
+
+      expect(result).toHaveLength(1)
+      expect(result[0]).toMatchObject({
+        type: 'INVITATION_SENT',
+        message: 'Invitation sent for Ceremony',
+        date: sentAt,
+        eventId: 'event-1',
+      })
+    })
+
+    it('logs one INVITATION_SENT per event when the household was marked sent together', async () => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+      mockFindByHouseholdId.mockResolvedValue([])
+      mockGiftFindMany.mockResolvedValue([])
+
+      const sentAt = new Date('2026-03-15T10:00:00.000Z')
+      mockInvitationFindMany.mockResolvedValue([
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt,
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Jane', lastName: 'Doe' },
+        },
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt: new Date(sentAt),
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'John', lastName: 'Doe' },
+        },
+      ])
+
+      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
+
+      expect(result.filter((e) => e.type === 'INVITATION_SENT')).toHaveLength(1)
+    })
+
+    it('logs separate INVITATION_SENT entries when one event was marked sent at different times', async () => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+      mockFindByHouseholdId.mockResolvedValue([])
+      mockGiftFindMany.mockResolvedValue([])
+
+      mockInvitationFindMany.mockResolvedValue([
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt: new Date('2026-03-15T10:00:00.000Z'),
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Jane', lastName: 'Doe' },
+        },
+        {
+          eventId: 'event-1',
+          rsvp: 'Invited',
+          sentAt: new Date('2026-04-02T10:00:00.000Z'),
+          submittedAt: null,
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Late', lastName: 'Addition' },
+        },
+      ])
+
+      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
+
+      const sent = result.filter((e) => e.type === 'INVITATION_SENT')
+      expect(sent.map((e) => e.date.toISOString())).toEqual([
+        '2026-04-02T10:00:00.000Z',
+        '2026-03-15T10:00:00.000Z',
+      ])
     })
 
     it('checks guest:view permission', async () => {
