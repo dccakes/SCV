@@ -53,7 +53,7 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 15 + React 19 (App Router, Server Components) |
+| Framework | Next.js 16 + React 19 (App Router, Server Components) |
 | Language | TypeScript (strict mode) |
 | API | tRPC v11 |
 | Database | PostgreSQL via Prisma v7 |
@@ -70,15 +70,15 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 
 ### Prerequisites
 
-- Node.js v18+
-- PostgreSQL (or a [Supabase](https://supabase.com/) free-tier project)
+- Node.js v22 or newer
+- PostgreSQL (or a [Supabase](https://supabase.com/) project)
 - An [Anthropic API key](https://console.anthropic.com/) (optional — only needed for Etta)
 
 ### 1. Clone and install
 
 ```bash
 git clone https://github.com/dccakes/SCV.git
-cd oswp
+cd SCV
 npm install
 ```
 
@@ -91,45 +91,89 @@ cp .env.example .env
 Required variables:
 
 ```bash
-# Database
-DATABASE_URL="postgresql://user:password@host:port/database"
-DIRECT_URL="postgresql://user:password@host:port/database"
-
-# Auth
-BETTER_AUTH_SECRET="your-secret-key"   # openssl rand -base64 32
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
+# Required database and authentication settings
+DATABASE_URL="postgresql://oswp_user:oswp_password@localhost:5433/oswp_db"
+BETTER_AUTH_SECRET="replace-with-a-random-secret" # openssl rand -base64 32
 ```
 
-Optional:
+`DIRECT_URL` is optional. The application database client uses it when set; Prisma migrations use
+`DATABASE_URL`. For an external database, replace the example connection string with that provider's
+URL. The Compose PostgreSQL service maps container port `5432` to host port `5433` by default.
+
+Optional settings are documented in [`.env.example`](.env.example): S3 and Vercel Blob storage,
+GitHub and Google OAuth, Resend email, Etta, Telegram, cron protection, PostHog, and OpenTelemetry.
+`RESEND_API_KEY` is needed for OTP login, password resets, and email verification. Etta and the other
+integrations remain optional when their credentials are unset.
+Set `ALLOW_SIGNUPS=false` to prevent new accounts while allowing existing users to sign in.
+`SKIP_ENV_VALIDATION=true` is for builds or CI jobs that intentionally skip schema validation; do
+not use it to bypass runtime configuration errors.
+
+### Application URL configuration
+
+Public links and metadata use this precedence:
+
+1. `NEXT_PUBLIC_APP_URL`, when set.
+2. `https://` plus `VERCEL_BRANCH_URL`, when the explicit URL is unset.
+3. `http://localhost:3000` as the local fallback.
+
+Better Auth's server base URL uses `BETTER_AUTH_URL` first, then the resolved
+`NEXT_PUBLIC_APP_URL`, then `http://localhost:$PORT` (`PORT` defaults to `3000`). `VERCEL_URL` does
+not become the canonical public URL; it is added as a Better Auth trusted origin. Both Vercel
+hostname variables are supplied without a scheme.
+
+`PORT` sets the application's listening port when running it directly on the host. The Compose
+application listens on internal port `3000`; set `APP_PORT` to change only the host-side port
+mapping.
+
+Set `NEXT_PUBLIC_APP_URL` to the public origin for production. Next.js embeds this value at build
+time, so Docker deployments must set it before building the application image.
+
+### Set up the database
+
+Apply checked-in Prisma migrations before starting an application version that needs them:
 
 ```bash
-# Social login
-GITHUB_CLIENT_ID=""
-GITHUB_CLIENT_SECRET=""
-GOOGLE_CLIENT_ID=""
-GOOGLE_CLIENT_SECRET=""
-
-# File storage (Vercel Blob)
-BLOB_READ_WRITE_TOKEN=""
-
-# Etta AI assistant
-ANTHROPIC_API_KEY=""
+npm run db:migrate:deploy
 ```
 
-### 3. Set up the database
+This command uses `DATABASE_URL`. Do not use `prisma db push` for a deployed schema change.
+Optionally seed sample data with `npx prisma db seed`.
+
+### Docker Compose
+
+Copy `.env.example` to `.env` and set `BETTER_AUTH_SECRET` before starting the application. Compose
+reads `.env` for its PostgreSQL and port settings. Its profiles are:
 
 ```bash
-npx prisma db push
-npx prisma generate
+docker compose up -d                         # PostgreSQL only
+docker compose --profile prod up -d --build  # Application and PostgreSQL
+docker compose --profile admin up -d         # pgAdmin and PostgreSQL
 ```
 
-Optionally seed with sample data:
+PostgreSQL listens on port `5432` inside Compose and maps to host port `5433` by default. A host-run
+application or the migration command uses `localhost:5433`; the application container connects to
+`postgres:5432`. The Compose app listens on container port `3000` and is exposed on host port `3000`
+by default (`APP_PORT` changes only the host-side port). pgAdmin is exposed on `5050`
+(`PGADMIN_PORT` changes that host port). The Compose-only
+overrides `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`, `APP_PORT`,
+`PGADMIN_EMAIL`, `PGADMIN_PASSWORD`, and `PGADMIN_PORT` are listed in `.env.example`; they are not
+application variables from `src/env.js`.
+
+For a first Compose deployment, start PostgreSQL, run migrations from the repository environment,
+then start the application:
 
 ```bash
-npx prisma db seed
+docker compose up -d
+npm run db:migrate:deploy
+docker compose --profile prod up -d --build
 ```
 
-### 4. Start the dev server
+`NEXT_PUBLIC_APP_URL`, `VERCEL_BRANCH_URL`, browser analytics settings, and optional PostHog
+source-map credentials are passed to the Docker build. Compose forwards the supported optional
+runtime application settings in `.env.example` to the container; its database connection remains
+`postgres:5432` unless `DIRECT_URL` is explicitly set.
+
+### Start the dev server
 
 ```bash
 npm run dev
@@ -169,11 +213,13 @@ Vercel runs `npm install`, generates the Prisma client, and builds automatically
 | `npm run dev` | Start development server |
 | `npm run build` | Production build |
 | `npm run test:unit` | Run unit tests (Jest) |
-| `npm run lint` | ESLint check |
+| `npm run lint` | Biome lint check |
 | `npm run lint:fix` | Fix auto-fixable lint errors |
-| `npm run prettier:fix` | Fix formatting |
-| `npx prisma studio` | Open database GUI (port 5555) |
-| `npx prisma migrate dev` | Run a new migration |
+| `npm run format` | Check formatting with Biome |
+| `npm run format:fix` | Apply Biome formatting |
+| `npm run check` | Run Biome lint and formatting checks |
+| `npm run db:migrate:deploy` | Apply checked-in migrations |
+| `npm run db:studio` | Open the Prisma database GUI |
 
 ---
 

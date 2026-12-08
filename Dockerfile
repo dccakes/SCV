@@ -16,7 +16,8 @@ WORKDIR /app
 FROM base AS deps
 
 # Copy package files
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json* .npmrc ./
+COPY prisma ./prisma
 
 # Install dependencies
 RUN npm ci
@@ -40,9 +41,21 @@ RUN npx prisma generate
 # Set environment variables for build
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+ARG NEXT_PUBLIC_APP_URL
+ARG VERCEL_BRANCH_URL
+ARG NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+ARG NEXT_PUBLIC_POSTHOG_HOST
+ARG NEXT_PUBLIC_OTEL_SAMPLE_RATE
+ARG POSTHOG_PROJECT_ID
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV VERCEL_BRANCH_URL=$VERCEL_BRANCH_URL
+ENV NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=$NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+ENV NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST
+ENV NEXT_PUBLIC_OTEL_SAMPLE_RATE=$NEXT_PUBLIC_OTEL_SAMPLE_RATE
+ENV POSTHOG_PROJECT_ID=$POSTHOG_PROJECT_ID
 
 # Build the application
-RUN npm run build
+RUN --mount=type=secret,id=POSTHOG_PERSONAL_API_KEY,env=POSTHOG_PERSONAL_API_KEY,required=false npm run build
 
 # ==========================================
 # Runner stage - production image

@@ -10,7 +10,7 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 
 | Resource | Description |
 |----------|-------------|
-| [Self-Hosting Guide](./self-hosting.md) | Deploy to Vercel, Docker, or Fly.io |
+| [Self-Hosting Guide](./self-hosting.md) | Deploy to Vercel or Docker Compose |
 | [Architecture Overview](./api/architecture.md) | System architecture and design patterns |
 | [Domain Guide](./api/domains/README.md) | Business domain documentation |
 | [Application Services](./api/application-services/README.md) | Cross-domain orchestration services |
@@ -22,7 +22,7 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 
 | Layer | Technology |
 |-------|------------|
-| **Frontend** | Next.js 15 + React 19 (App Router, Server Components), TypeScript |
+| **Frontend** | Next.js 16 + React 19 (App Router, Server Components), TypeScript |
 | **API** | tRPC v11, Zod validation |
 | **Database** | PostgreSQL, Prisma ORM |
 | **Authentication** | Better Auth (self-hosted, open source) |
@@ -185,7 +185,7 @@ src/
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22 or newer
 - PostgreSQL database
 - npm or yarn
 
@@ -204,8 +204,8 @@ cp .env.example .env
 # Generate Prisma client
 npx prisma generate
 
-# Push database schema
-npx prisma db push
+# Apply checked-in database migrations
+npm run db:migrate:deploy
 
 # Start development server
 npm run dev
