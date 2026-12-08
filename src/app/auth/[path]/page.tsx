@@ -1,4 +1,5 @@
 import { AuthView } from '@daveyplate/better-auth-ui'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
 import { OtpSubmitGuard } from '~/components/auth/otp-submit-guard'
@@ -53,6 +54,18 @@ export default async function AuthPage({
         <OtpSubmitGuard>
           <AuthView path={path} />
         </OtpSubmitGuard>
+
+        {isSignInPath ? (
+          <p className='w-full max-w-sm text-center text-muted-foreground text-sm'>
+            Need to verify your email?{' '}
+            <Link
+              href='/auth/email-verification'
+              className='text-primary underline underline-offset-4'
+            >
+              Enter verification code
+            </Link>
+          </p>
+        ) : null}
 
         {isSignInPath && showDemoAccounts ? (
           <section className='rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm'>
