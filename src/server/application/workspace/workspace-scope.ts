@@ -65,12 +65,26 @@ export async function resolveWorkspaceScope(input: {
   userId: string
 }): Promise<WorkspaceScope> {
   const { session, userId } = input
-  const sessionActiveOrganizationId = getSessionActiveOrganizationId(session)
-  const sessionToken = getSessionToken(session)
 
   return workspaceScopeService.resolve({
     userId,
-    sessionToken,
-    sessionActiveOrganizationId,
+    sessionToken: getSessionToken(session),
+    sessionActiveOrganizationId: getSessionActiveOrganizationId(session),
+  })
+}
+
+export async function listMyWorkspaces(userId: string) {
+  return workspaceScopeService.listMyWorkspaces(userId)
+}
+
+export async function switchWorkspace(input: {
+  session: unknown
+  userId: string
+  organizationId: string
+}) {
+  return workspaceScopeService.switchWorkspace({
+    userId: input.userId,
+    sessionToken: getSessionToken(input.session),
+    organizationId: input.organizationId,
   })
 }

@@ -6,7 +6,10 @@
  */
 
 import { TRPCError } from '@trpc/server'
+import { z } from 'zod'
+import { formatCoupleFullNames } from '~/app/utils/helpers'
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc'
+import { listMyWorkspaces, switchWorkspace } from '~/server/application/workspace/workspace-scope'
 import { requireActiveWeddingId } from '~/server/authz/active-wedding'
 import { requirePermission } from '~/server/authz/permission-checker'
 import { readWorkspaceCapabilities } from '~/server/authz/workspace-capabilities'
@@ -106,11 +109,16 @@ export const weddingRouter = createTRPCRouter({
     }),
 
   /**
-   * Get wedding for current user
+   * Get wedding for current user (legacy endpoint; resolves the active workspace).
    */
   getByUserId: protectedProcedure.query(async ({ ctx }) => {
     requirePermission(ctx.authz, { wedding: ['read'] })
-    return weddingService.getByUserId(ctx.auth.userId)
+    const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
+    const wedding = await weddingService.getById(weddingId)
+    if (!wedding) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Wedding not found' })
+    }
+    return wedding
   }),
 
   /**
@@ -132,6 +140,44 @@ export const weddingRouter = createTRPCRouter({
   hasWedding: protectedProcedure.query(({ ctx }) => {
     return ctx.auth.activeWeddingId !== null
   }),
+
+  /**
+   * List every wedding the current user can access.
+   */
+  listMyWorkspaces: protectedProcedure.query(async ({ ctx }) => {
+    const workspaces = await listMyWorkspaces(ctx.auth.userId)
+
+    return workspaces.map((workspace) => ({
+      ...workspace,
+      displayName: formatCoupleFullNames(workspace).join(' & ') || 'Wedding',
+      isActive: workspace.organizationId === ctx.auth.activeOrganization?.organizationId,
+    }))
+  }),
+
+  /**
+   * Switch the current session and saved preference to another wedding.
+   */
+  switchWorkspace: protectedProcedure
+    .input(z.object({ organizationId: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const workspace = await switchWorkspace({
+        session: ctx.auth.session,
+        userId: ctx.auth.userId,
+        organizationId: input.organizationId,
+      })
+
+      if (!workspace) {
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'You do not have access to that wedding.',
+        })
+      }
+
+      return {
+        ...workspace,
+        capabilities: readWorkspaceCapabilities(workspace.activeOrganization?.role),
+      }
+    }),
 
   /**
    * Canonical workspace payload for client-side role/capability display.
