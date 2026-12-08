@@ -7,8 +7,7 @@ import type { TemplateSurfaceProps } from '~/templates/types'
 const headingFont = 'font-[family-name:var(--tpl-heading-font)]'
 
 export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
-  const venue = weddingEvent?.venue
+  const venue = weddingData.events[0]?.venue
   const copy = weddingData.saveTheDate
   const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
   const calendarLinks = buildSaveTheDateCalendarLinks({
@@ -61,6 +60,14 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
       >
         Visit our website
       </Link>
+      {weddingData.website.isRsvpEnabled ? (
+        <Link
+          href={`${path}/rsvp`}
+          className='text-[0.72rem] text-primary uppercase tracking-[0.3em] underline-offset-4 hover:underline'
+        >
+          RSVP
+        </Link>
+      ) : null}
     </main>
   )
 }
