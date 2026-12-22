@@ -1,3 +1,5 @@
+import type { WebsiteService } from '~/server/domains/website/website.service'
+
 /**
  * Tests for Website Domain Service
  */
@@ -24,7 +26,6 @@ import {
   resetMocks as resetWebsiteMocks,
   WebsiteRepository,
 } from '~/server/domains/website/website.repository'
-import { WebsiteService } from '~/server/domains/website/website.service'
 
 const mockFindByWeddingIdFn = mockFindByWeddingId as jest.Mock
 const mockFindBySubUrlFn = mockFindBySubUrl as jest.Mock
@@ -37,6 +38,7 @@ const mockRequirePermission = requirePermission as jest.Mock
 const mockBelongsToWeddingFn = mockBelongsToWedding as jest.Mock
 
 describe('WebsiteService', () => {
+  let WebsiteServiceClass: typeof import('~/server/domains/website/website.service').WebsiteService
   let websiteService: WebsiteService
   const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL
   const actorContext = {
@@ -48,8 +50,15 @@ describe('WebsiteService', () => {
   const mockCreateAccessToken = jest.fn()
   const mockVerifyAccessToken = jest.fn()
 
-  beforeEach(() => {
+  beforeEach(async () => {
     process.env.NEXT_PUBLIC_APP_URL = 'https://oswp.example'
+    jest.resetModules()
+    jest.doMock('~/server/authz/permission-checker', () => ({
+      requirePermission: mockRequirePermission,
+    }))
+    const websiteServiceModule = await import('~/server/domains/website/website.service')
+    WebsiteServiceClass = websiteServiceModule.WebsiteService
+
     resetWebsiteMocks()
     mockHashPassword.mockReset()
     mockVerifyPassword.mockReset()
@@ -65,11 +74,12 @@ describe('WebsiteService', () => {
       createAccessToken: mockCreateAccessToken,
       verifyAccessToken: mockVerifyAccessToken,
     }
-    websiteService = new WebsiteService(mockRepository, mockPasswordService as never)
+    websiteService = new WebsiteServiceClass(mockRepository, mockPasswordService as never)
   })
 
-  afterAll(() => {
+  afterEach(() => {
     process.env.NEXT_PUBLIC_APP_URL = originalAppUrl
+    jest.resetModules()
   })
 
   describe('updateWebsite', () => {

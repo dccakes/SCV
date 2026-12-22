@@ -26,6 +26,7 @@ jest.mock('better-auth/plugins', () => ({
 jest.mock('~/env', () => ({
   env: {
     BETTER_AUTH_SECRET: 'test-secret-for-otp-hashing',
+    BETTER_AUTH_URL: undefined,
     NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
     VERCEL_URL: undefined,
     VERCEL_BRANCH_URL: undefined,
@@ -44,6 +45,7 @@ import { auth, hashOtp } from '~/lib/auth'
 import { sendOtpEmail } from '~/lib/email'
 
 type AuthConfig = {
+  baseURL: string
   emailAndPassword: {
     enabled: boolean
     requireEmailVerification?: boolean
@@ -66,6 +68,33 @@ const { config, api } = auth as unknown as {
 }
 
 describe('auth email verification config', () => {
+  it('uses the public application URL when no Better Auth URL override is configured', () => {
+    expect(config.baseURL).toBe('http://localhost:3000')
+  })
+
+  it('prefers an explicit Better Auth URL over the public application URL', async () => {
+    jest.resetModules()
+    jest.doMock('~/env', () => ({
+      env: {
+        BETTER_AUTH_SECRET: 'test-secret-for-otp-hashing',
+        BETTER_AUTH_URL: 'https://auth.example.com',
+        NEXT_PUBLIC_APP_URL: 'https://wedding.example.com',
+        VERCEL_URL: undefined,
+        VERCEL_BRANCH_URL: undefined,
+      },
+    }))
+
+    try {
+      const { auth: isolatedAuth } = await import('~/lib/auth')
+      const isolatedConfig = (isolatedAuth as unknown as { config: AuthConfig }).config
+
+      expect(isolatedConfig.baseURL).toBe('https://auth.example.com')
+    } finally {
+      jest.dontMock('~/env')
+      jest.resetModules()
+    }
+  })
+
   it('requires a verified email before a session is created', () => {
     expect(config.emailAndPassword.enabled).toBe(true)
     expect(config.emailAndPassword.requireEmailVerification).toBe(true)

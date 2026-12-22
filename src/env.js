@@ -18,6 +18,10 @@ export const env = createEnv({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     // Better Auth secret key
     BETTER_AUTH_SECRET: z.string().min(1),
+    BETTER_AUTH_URL: z.preprocess(
+      (val) => (val === '' ? undefined : val),
+      z.string().url().optional()
+    ),
     // Set to "false" to block all new account creation (email/password, email OTP, and any
     // other path that would create a user). Existing users can still sign in. Defaults to
     // "true". Only the exact strings "true" and "false" are accepted so a typo such as "0" or
@@ -79,11 +83,13 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_URL: z
       .string()
       .optional()
-      .transform(
-        (val) =>
-          val ??
+      .transform((val) => {
+        const configuredUrl = val?.trim()
+        return (
+          configuredUrl ||
           (process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : undefined)
-      )
+        )
+      })
       .pipe(z.string().url().optional()),
     // Optional: PostHog client-side analytics (product + template instrumentation).
     NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: z.string().min(1).optional(),
@@ -113,6 +119,7 @@ export const env = createEnv({
     DIRECT_URL: process.env.DIRECT_URL,
     NODE_ENV: process.env.NODE_ENV,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     ALLOW_SIGNUPS: process.env.ALLOW_SIGNUPS,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME,

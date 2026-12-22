@@ -19,6 +19,7 @@ const config: Config = {
   coverageReporters: ['json', 'json-summary', 'lcov', 'text', 'html'],
   roots: ['<rootDir>/tests/unit'],
   testEnvironment: 'jsdom',
+  setupFiles: ['<rootDir>/tests/unit/env-setup.ts'],
   setupFilesAfterEnv: ['<rootDir>/tests/unit/setup.ts'],
   moduleDirectories: ['node_modules', '<rootDir>/src'],
   moduleNameMapper: {

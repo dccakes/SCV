@@ -5,11 +5,12 @@ import { headers } from 'next/headers'
 import AuthenticatedView from '~/components/home/authenticated-view'
 import NonAuthenticatedView from '~/components/home/non-authenticated-view'
 import { auth } from '~/lib/auth'
+import { getPublicWebsiteBaseUrl } from '~/lib/website/public-url'
 import { resolveWorkspaceScope } from '~/server/application/workspace/workspace-scope'
 import { resolveHomeView } from '~/server/authz/workspace-capabilities'
 import { weddingService } from '~/server/domains/wedding'
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+const siteUrl = getPublicWebsiteBaseUrl()
 
 export const metadata: Metadata = {
   title: {
