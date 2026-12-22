@@ -5,8 +5,7 @@ import { ClassicHeaderImage } from '~/templates/classic/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
 export function ClassicSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
-  const venue = weddingEvent?.venue
+  const venue = weddingData.events[0]?.venue
   const copy = weddingData.saveTheDate
   const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
   const calendarLinks = buildSaveTheDateCalendarLinks({
@@ -51,6 +50,14 @@ export function ClassicSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
             >
               Visit our website
             </Link>
+            {weddingData.website.isRsvpEnabled ? (
+              <Link
+                href={`${path}/rsvp`}
+                className='text-sm tracking-normal underline underline-offset-4 hover:text-primary'
+              >
+                RSVP
+              </Link>
+            ) : null}
           </div>
         </div>
       </article>
