@@ -54,13 +54,13 @@ export const metadata: Metadata = {
     template: '%s | OSWP',
   },
   description:
-    'A modern, self-hosted wedding planning platform with invitations, RSVPs, guest management, and Etta — your AI wedding planner. Free and open source.',
+    'A modern, self-hosted wedding planning platform with invitations, RSVPs, guest management, and Etta — your AI wedding planner. Source-available and free for noncommercial use.',
   keywords: [
     'wedding planning',
     'RSVP management',
     'wedding invitations',
     'guest list management',
-    'open source wedding',
+    'source-available wedding platform',
     'self-hosted wedding platform',
     'wedding website builder',
     'AI wedding planner',
@@ -82,7 +82,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'OSWP — The Open Source Wedding Platform',
     description:
-      'Self-hosted wedding planning with invitations, RSVPs, and Etta — your AI wedding planner. Free and open source.',
+      'Self-hosted wedding planning with invitations, RSVPs, and Etta — your AI wedding planner. Source-available and free for noncommercial use.',
   },
   icons: [{ rel: 'icon', url: '/favicon.ico' }],
   robots: {

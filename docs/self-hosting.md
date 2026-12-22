@@ -2,6 +2,8 @@
 
 OSWP is designed to be self-hosted. You own your data, your schema, and your deployment — no SaaS vendor in between you and your guest list.
 
+Self-hosting is free for your own wedding and any other noncommercial use. Commercial use needs a [commercial license](../COMMERCIAL-LICENSE.md).
+
 This guide covers three paths:
 
 1. [Vercel + Supabase](#vercel--supabase-recommended) — easiest, free for personal use

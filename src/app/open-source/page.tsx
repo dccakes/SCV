@@ -5,9 +5,9 @@ import OpenSourceSection from '~/components/marketing/open-source-section'
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 
 export const metadata: Metadata = {
-  title: 'OSWP Open Source',
+  title: 'OSWP Source and License',
   description:
-    'Explore the OSWP open source mission, contribution workflow, and self-hosting resources.',
+    'Explore the OSWP source code, noncommercial license, contribution workflow, and self-hosting resources.',
   alternates: {
     canonical: `${siteUrl}/open-source`,
   },

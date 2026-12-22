@@ -33,8 +33,7 @@ export default async function BlogPage({
         </p>
         <h1 className='font-display text-5xl tracking-tight'>OSWP Blog</h1>
         <p className='mt-3 max-w-2xl text-muted-foreground'>
-          Product updates, changelog entries, and stories from building the open source wedding
-          platform.
+          Product updates, changelog entries, and stories from building the OSWP wedding platform.
         </p>
       </header>
 

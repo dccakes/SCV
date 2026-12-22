@@ -227,7 +227,7 @@ export default function NonAuthenticatedView() {
               { n: '∞', label: 'Guest capacity' },
               { n: '100%', label: 'Self-hostable' },
               { n: '0', label: 'Vendor lock-in' },
-              { n: 'FSL', label: 'Source license' },
+              { n: '£0', label: 'Noncommercial use' },
             ].map(({ n, label }, i) => (
               <div
                 key={label}
@@ -441,7 +441,7 @@ export default function NonAuthenticatedView() {
             OSWP
           </Link>
           <p className='font-mono text-[0.6rem] text-muted-foreground tracking-[.08em]'>
-            FSL-1.1 License · Made with intention
+            PolyForm Noncommercial License · Made with intention
           </p>
           <ul className='flex gap-6'>
             {[

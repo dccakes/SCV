@@ -281,7 +281,15 @@ We use GitHub Discussions as the default forum for everything that isn't a confi
 
 ## License
 
-By contributing to OSWP, you agree that your contributions will be licensed under the same [PolyForm Noncommercial License](LICENSE) that covers the project.
+OSWP is source-available under the [PolyForm Noncommercial License](LICENSE), and Diego Carvallo also offers separate [commercial licenses](COMMERCIAL-LICENSE.md).
+
+By submitting a contribution, you agree that:
+
+- You wrote it, or otherwise have the right to submit it under these terms.
+- It is licensed to everyone under the same PolyForm Noncommercial License that covers the project.
+- You grant Diego Carvallo a perpetual, worldwide, irrevocable, royalty-free, sublicensable right to use, modify, distribute, and relicense it, including under commercial licenses.
+
+You keep the copyright to your contribution.
 
 ---
 

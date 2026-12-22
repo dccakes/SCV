@@ -6,7 +6,7 @@ export default function Footer() {
       <div className='flex flex-col items-center justify-between gap-4 sm:flex-row'>
         <p className='font-semibold font-serif text-foreground text-sm'>OSWP</p>
         <p className='text-muted-foreground text-xs'>
-          Open Source Wedding Project — Free and open source.
+          Open Source Wedding Project — Free for noncommercial use.
         </p>
       </div>
     </footer>

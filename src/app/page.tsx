@@ -48,7 +48,7 @@ const jsonLd = {
       applicationCategory: 'LifestyleApplication',
       operatingSystem: 'Web',
       isAccessibleForFree: true,
-      license: 'https://fsl.software/FSL-1.1-MIT.template.md',
+      license: 'https://polyformproject.org/licenses/noncommercial/1.0.0',
       featureList: [
         'Smart Invitations',
         'RSVP Management',
@@ -62,7 +62,7 @@ const jsonLd = {
         {
           '@type': 'Offer',
           name: 'Community',
-          description: 'Self-hosted, free forever. Full source code access with no limits.',
+          description: 'Self-hosted and free for noncommercial use. Full source code access.',
           price: '0',
           priceCurrency: 'GBP',
         },

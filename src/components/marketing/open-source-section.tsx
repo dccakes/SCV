@@ -6,7 +6,7 @@ export default function OpenSourceSection({ includeLongForm = false }: OpenSourc
   return (
     <section className='relative overflow-hidden bg-primary px-6 py-24 text-center'>
       <p className='mb-5 font-mono text-[0.63rem] text-white/55 uppercase tracking-[.2em]'>
-        Free &amp; Open Source
+        Free for noncommercial use
       </p>
       <h2 className='font-display font-normal text-[clamp(2rem,4vw,3rem)] text-white'>
         Built with love.
@@ -14,8 +14,9 @@ export default function OpenSourceSection({ includeLongForm = false }: OpenSourc
         Shared with everyone.
       </h2>
       <p className='mx-auto mt-5 max-w-lg font-light font-serif text-[1rem] text-white/70 leading-[1.75]'>
-        OSWP is source-available under FSL-1.1 and built in the open. Star it, fork it, contribute,
-        or self-host for free. No guest limits. No data harvested. Etta included.
+        OSWP is source-available under the PolyForm Noncommercial License and built in the open.
+        Star it, fork it, contribute, or self-host your own wedding for free. No guest limits. No
+        data harvested. Etta included.
       </p>
 
       {includeLongForm ? (

@@ -225,4 +225,9 @@ npm run lint
 
 ## License
 
-This project is licensed under a non-commercial license. See the LICENSE file for details.
+OSWP is source-available under the [PolyForm Noncommercial License 1.0.0](../LICENSE).
+
+- **Free:** self-hosting for your own wedding, plus using, modifying, and sharing it for any noncommercial purpose.
+- **Needs a commercial license:** any commercial use, such as selling it, hosting it for paying customers, or using it to run a wedding planning business. See [COMMERCIAL-LICENSE.md](../COMMERCIAL-LICENSE.md).
+
+OSWP includes code from TheNot by Kenny Zhou, used under the MIT License. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
