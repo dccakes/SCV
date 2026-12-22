@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { formatDateStandard } from '~/app/utils/helpers'
+import { formatDateStandard, formatWeddingTime, getCoupleNameOrder } from '~/app/utils/helpers'
 import { ClassicHeaderImage } from '~/templates/classic/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
@@ -7,6 +7,7 @@ export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfac
   const { website } = weddingData
   const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
   const copy = weddingData.invitation
+  const [firstPartner, secondPartner] = getCoupleNameOrder(weddingData)
 
   return (
     <main className='flex min-h-screen w-full items-center justify-center bg-background px-4 py-12 sm:py-20'>
@@ -18,11 +19,11 @@ export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfac
               {copy?.preface ?? 'Together with their families'}
             </p>
             <h1 className='font-medium text-4xl text-card-foreground tracking-widest sm:text-6xl'>
-              {weddingData.brideFirstName} {weddingData.brideLastName}
+              {firstPartner.firstName} {firstPartner.lastName}
             </h1>
             <p className='text-2xl italic'>and</p>
             <h1 className='font-medium text-4xl text-card-foreground tracking-widest sm:text-6xl'>
-              {weddingData.groomFirstName} {weddingData.groomLastName}
+              {secondPartner.firstName} {secondPartner.lastName}
             </h1>
             <p className='mt-2 text-sm tracking-normal'>
               {copy?.invitationLine ?? 'request the pleasure of your company'}
@@ -44,8 +45,9 @@ export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfac
               )}
               {weddingEvent?.startTime && (
                 <p className='font-thin text-lg'>
-                  {weddingEvent.startTime}
-                  {weddingEvent.endTime && ` - ${weddingEvent.endTime}`}
+                  {formatWeddingTime(weddingEvent.startTime, weddingData.timeFormat)}
+                  {weddingEvent.endTime &&
+                    ` - ${formatWeddingTime(weddingEvent.endTime, weddingData.timeFormat)}`}
                 </p>
               )}
               {weddingEvent?.venue && (

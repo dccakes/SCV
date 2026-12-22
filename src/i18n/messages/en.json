@@ -40,7 +40,7 @@
     "saveDetails": "Save details"
   },
   "rsvp": {
-    "weddingTitle": "{brideFirstName} & {groomFirstName}'s wedding",
+    "weddingTitle": "{coupleNames}'s wedding",
     "groupNote": "Enter your first and last name to find your invitation. If you're responding for you and a guest (or for your family), you'll be able to RSVP for your entire group.",
     "fullNamePlaceholder": "First and last name",
     "notFound": "Oops! We're having trouble finding your invite. Please enter your full first and last name, try another spelling, or contact the couple.",
@@ -55,11 +55,11 @@
     "accepted": "Accepted",
     "decline": "Decline",
     "declined": "Declined",
-    "sendRsvpTitle": "last step! send your rsvp to {brideFirstName} & {groomFirstName}'s wedding",
+    "sendRsvpTitle": "last step! send your rsvp to {coupleNames}'s wedding",
     "sendEmailConfirmation": "Send me an RSVP confirmation by email",
     "emailPlaceholder": "Email",
     "sendRsvp": "SEND RSVP",
-    "confirmationTitle": "all set! here's what we sent {brideFirstName} & {groomFirstName}",
+    "confirmationTitle": "all set! here's what we sent {coupleNames}",
     "backToHomepage": "BACK TO HOMEPAGE",
     "yourRsvpResponse": "Your RSVP Response",
     "updateResponse": "Update Response"

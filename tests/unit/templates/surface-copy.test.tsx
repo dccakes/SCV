@@ -33,6 +33,16 @@ const saveTheDateComponents = [
 ] as const
 
 describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component) => {
+  it('renders couple names in the configured order', () => {
+    const { container } = render(
+      <Component path='/w/x' weddingData={{ ...baseWedding, nameOrder: 'GROOM_FIRST' } as never} />
+    )
+
+    expect(container.textContent?.indexOf('John')).toBeLessThan(
+      container.textContent?.indexOf('Jane') ?? -1
+    )
+  })
+
   it('renders the couple-provided wording when present', () => {
     render(
       <Component
@@ -70,6 +80,16 @@ const invitationComponents = [
 ] as const
 
 describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => {
+  it('renders couple names in the configured order', () => {
+    const { container } = render(
+      <Component path='/w/x' weddingData={{ ...baseWedding, nameOrder: 'GROOM_FIRST' } as never} />
+    )
+
+    expect(container.textContent?.indexOf('John Doe')).toBeLessThan(
+      container.textContent?.indexOf('Jane Smith') ?? -1
+    )
+  })
+
   it('renders the couple-provided wording when present', () => {
     render(
       <Component

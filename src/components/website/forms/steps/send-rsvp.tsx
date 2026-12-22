@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { formatCoupleNames } from '~/app/utils/helpers'
 import type { StepFormProps } from '~/app/utils/shared-types'
 import { useRsvpForm } from '~/components/contexts/rsvp-form-context'
 
@@ -16,10 +17,7 @@ export default function SendRsvp({ goBack, isFetching }: SendRsvpProps) {
   return (
     <div className='flex flex-col gap-5'>
       <h2 className='text-2xl tracking-widest'>
-        {t('sendRsvpTitle', {
-          groomFirstName: weddingData.groomFirstName ?? '',
-          brideFirstName: weddingData.brideFirstName ?? '',
-        })}
+        {t('sendRsvpTitle', { coupleNames: formatCoupleNames(weddingData) })}
       </h2>
       <button
         disabled={isFetching}
