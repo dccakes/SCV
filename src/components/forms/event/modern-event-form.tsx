@@ -33,6 +33,11 @@ import { Label } from '~/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover'
 import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
+import {
+  dateInputToLocalDate,
+  localDateToDateInput,
+  storedDateToDateInput,
+} from '~/lib/calendar-date'
 import { cn } from '~/lib/utils'
 import type { Event } from '~/server/domains/event/event.types'
 
@@ -69,7 +74,7 @@ export function ModernEventForm({
     defaultValues: isEditMode
       ? {
           eventName: event.name,
-          date: event.date ? format(new Date(event.date), 'yyyy-MM-dd') : '',
+          date: event.date ? storedDateToDateInput(event.date) : '',
           startTime: event.startTime ?? '',
           endTime: event.endTime ?? '',
           venue: event.venue ?? '',
@@ -99,7 +104,7 @@ export function ModernEventForm({
         isEditMode
           ? {
               eventName: event.name,
-              date: event.date ? format(new Date(event.date), 'yyyy-MM-dd') : '',
+              date: event.date ? storedDateToDateInput(event.date) : '',
               startTime: event.startTime ?? '',
               endTime: event.endTime ?? '',
               venue: event.venue ?? '',
@@ -114,7 +119,7 @@ export function ModernEventForm({
   }, [open, event, form, isEditMode])
 
   // Parse date string to Date object for calendar
-  const selectedDate = dateValue ? new Date(dateValue) : undefined
+  const selectedDate = dateValue ? dateInputToLocalDate(dateValue) : undefined
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -176,7 +181,7 @@ export function ModernEventForm({
                   mode='single'
                   selected={selectedDate}
                   onSelect={(date) => {
-                    setValue('date', date ? format(date, 'yyyy-MM-dd') : '', {
+                    setValue('date', date ? localDateToDateInput(date) : '', {
                       shouldDirty: true,
                     })
                   }}

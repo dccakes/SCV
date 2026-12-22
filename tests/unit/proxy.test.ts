@@ -92,12 +92,12 @@ describe('proxy', () => {
     })
   })
 
-  it('redirects unauthenticated users from protected routes to /auth/sign-in with callbackUrl', async () => {
+  it('redirects unauthenticated users from protected routes to /auth/sign-in with redirectTo', async () => {
     mockGetSessionCookie.mockReturnValue(null)
     const response = await proxy(createRequest('/events'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fevents'
+      'https://example.com/auth/sign-in?redirectTo=%2Fevents'
     )
   })
 
@@ -106,7 +106,7 @@ describe('proxy', () => {
     const response = await proxy(createRequest('/settings'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fsettings'
+      'https://example.com/auth/sign-in?redirectTo=%2Fsettings'
     )
   })
 
@@ -278,7 +278,7 @@ describe('proxy', () => {
     ])
 
     expect(protectedResponse.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fapi%2Ftrpc%2Fhousehold.create%3Fbatch%3D1'
+      'https://example.com/auth/sign-in?redirectTo=%2Fapi%2Ftrpc%2Fhousehold.create%3Fbatch%3D1'
     )
     expect(mixedBatchResponse.headers.get('location')).toContain('/auth/sign-in')
   })
@@ -289,7 +289,7 @@ describe('proxy', () => {
     const response = await proxy(createRequest('/shrek-and-fiona/invite/sf-4f9k2c'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fshrek-and-fiona%2Finvite%2Fsf-4f9k2c'
+      'https://example.com/auth/sign-in?redirectTo=%2Fshrek-and-fiona%2Finvite%2Fsf-4f9k2c'
     )
   })
 
@@ -309,7 +309,7 @@ describe('proxy', () => {
     const response = await proxy(createRequest('/website'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fwebsite'
+      'https://example.com/auth/sign-in?redirectTo=%2Fwebsite'
     )
   })
 
@@ -319,7 +319,7 @@ describe('proxy', () => {
     const response = await proxy(createRequest('/checklist'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fchecklist'
+      'https://example.com/auth/sign-in?redirectTo=%2Fchecklist'
     )
   })
 
@@ -329,7 +329,7 @@ describe('proxy', () => {
     const response = await proxy(createRequest('/budget'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fbudget'
+      'https://example.com/auth/sign-in?redirectTo=%2Fbudget'
     )
   })
 
@@ -339,7 +339,7 @@ describe('proxy', () => {
     const response = await proxy(createRequest('/seating'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fseating'
+      'https://example.com/auth/sign-in?redirectTo=%2Fseating'
     )
   })
 
@@ -360,17 +360,17 @@ describe('proxy', () => {
     const response = await proxy(createRequest('/design-system'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fdesign-system'
+      'https://example.com/auth/sign-in?redirectTo=%2Fdesign-system'
     )
   })
 
-  it('preserves query params in the callbackUrl for protected routes', async () => {
+  it('preserves query params in the redirectTo for protected routes', async () => {
     mockGetSessionCookie.mockReturnValue(null)
 
     const response = await proxy(createRequest('/events', undefined, '?tab=upcoming'))
 
     expect(response.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fevents%3Ftab%3Dupcoming'
+      'https://example.com/auth/sign-in?redirectTo=%2Fevents%3Ftab%3Dupcoming'
     )
   })
 
@@ -381,10 +381,10 @@ describe('proxy', () => {
     const joinLikeResponse = await proxy(createRequest('/joinery'))
 
     expect(authLikeResponse.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fauthentic'
+      'https://example.com/auth/sign-in?redirectTo=%2Fauthentic'
     )
     expect(joinLikeResponse.headers.get('location')).toBe(
-      'https://example.com/auth/sign-in?callbackUrl=%2Fjoinery'
+      'https://example.com/auth/sign-in?redirectTo=%2Fjoinery'
     )
   })
 })

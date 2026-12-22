@@ -66,6 +66,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
           year: 'numeric',
           month: 'long',
           day: 'numeric',
+          timeZone: 'UTC',
         })
       : 'No date set'
 

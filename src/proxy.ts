@@ -119,7 +119,8 @@ export async function proxy(req: NextRequest) {
   // Redirect to sign in for unauthenticated access to protected routes
   if (!sessionToken) {
     const redirectUrl = new URL('/auth/sign-in', req.url)
-    redirectUrl.searchParams.set('callbackUrl', `${pathname}${req.nextUrl.search}`)
+    // Better Auth UI only reads `redirectTo` when deciding where to go after sign in.
+    redirectUrl.searchParams.set('redirectTo', `${pathname}${req.nextUrl.search}`)
     return NextResponse.redirect(redirectUrl)
   }
 

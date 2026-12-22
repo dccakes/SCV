@@ -6,6 +6,9 @@
 import type { Config } from 'jest'
 import nextJest from 'next/jest.js'
 
+// Run away from UTC so tests catch calendar dates that shift by a day in the user's timezone.
+process.env.TZ ??= 'America/New_York'
+
 const createJestConfig = nextJest({
   dir: './',
 })

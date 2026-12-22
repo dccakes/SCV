@@ -49,6 +49,7 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
           year: 'numeric',
           month: 'short',
           day: 'numeric',
+          timeZone: 'UTC',
         })
       : undefined
     weddingLocation = details?.weddingLocation?.trim() || undefined

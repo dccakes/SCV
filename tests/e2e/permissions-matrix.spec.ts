@@ -33,19 +33,19 @@ test.describe('Permissions Matrix Smoke', () => {
     const page = await context.newPage()
 
     await page.goto('/dashboard')
-    await expect(page).toHaveURL(/\/auth\/sign-in\?callbackUrl=%2Fdashboard$/)
+    await expect(page).toHaveURL(/\/auth\/sign-in\?redirectTo=%2Fdashboard$/)
 
     await page.goto('/events')
-    await expect(page).toHaveURL(/\/auth\/sign-in\?callbackUrl=%2Fevents$/)
+    await expect(page).toHaveURL(/\/auth\/sign-in\?redirectTo=%2Fevents$/)
 
     await page.goto('/guest-list')
-    await expect(page).toHaveURL(/\/auth\/sign-in\?callbackUrl=%2Fguest-list$/)
+    await expect(page).toHaveURL(/\/auth\/sign-in\?redirectTo=%2Fguest-list$/)
 
     await page.goto('/vendors')
-    await expect(page).toHaveURL(/\/auth\/sign-in\?callbackUrl=%2Fvendors$/)
+    await expect(page).toHaveURL(/\/auth\/sign-in\?redirectTo=%2Fvendors$/)
 
     await page.goto('/settings')
-    await expect(page).toHaveURL(/\/auth\/sign-in\?callbackUrl=%2Fsettings$/)
+    await expect(page).toHaveURL(/\/auth\/sign-in\?redirectTo=%2Fsettings$/)
 
     await context.close()
   })

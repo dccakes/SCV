@@ -1,3 +1,4 @@
+// Event dates are stored as midnight UTC, so format in UTC to keep the day the couple entered.
 // format: January 1, 2024
 function formatDateStandard(date: Date | null | undefined) {
   if (!date) return
@@ -5,6 +6,7 @@ function formatDateStandard(date: Date | null | undefined) {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'UTC',
   })
 }
 
@@ -12,9 +14,9 @@ function formatDateStandard(date: Date | null | undefined) {
 function formatDateNumber(date: Date | null | undefined) {
   if (!date) return
   const d = new Date(date)
-  let month = `${d.getMonth() + 1}`
-  let day = `${d.getDate()}`
-  const year = d.getFullYear()
+  let month = `${d.getUTCMonth() + 1}`
+  let day = `${d.getUTCDate()}`
+  const year = d.getUTCFullYear()
 
   if (month.length < 2) month = `0${month}`
   if (day.length < 2) day = `0${day}`
