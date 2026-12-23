@@ -12,6 +12,8 @@
       "!.claude",
       "!tests/resources",
       "!playwright-report",
+      "!test-results",
+      "!tests/e2e/.auth",
       "!tests/unit/coverage",
       "!next-env.d.ts",
       "!src/types.gen.ts",
