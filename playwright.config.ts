@@ -70,7 +70,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       PORT: String(PORT),
-      HOSTNAME: '0.0.0.0',
+      HOSTNAME: 'localhost',
     },
   },
 })
