@@ -608,8 +608,8 @@ export default function GuestsView({
   }, [])
 
   const rsvpManageHref = useMemo(() => {
-    if (selectedEventId === 'all') return '/events?tab=rsvps'
-    return `/events?eventId=${selectedEventId}&tab=rsvps`
+    if (selectedEventId === 'all') return '/events'
+    return `/events/${selectedEventId}`
   }, [selectedEventId])
 
   const sortStateLabel = useMemo(() => {

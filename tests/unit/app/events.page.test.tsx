@@ -13,6 +13,12 @@ const mockDashboardTopbar = jest.fn(
   )
 )
 
+jest.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT ${url}`)
+  },
+}))
+
 jest.mock('~/server/application/authenticated-route/authenticated-route-data', () => ({
   getRequiredWedding: () => mockGetRequiredWedding(),
 }))
@@ -57,6 +63,12 @@ describe('EventsPage', () => {
       initialEvents: [{ id: 'evt-1' }],
     })
     expect(screen.getByTestId('events-page-client')).toBeInTheDocument()
+  })
+
+  it('sends older single event links to the event page', async () => {
+    await expect(
+      EventsPage({ searchParams: Promise.resolve({ eventId: 'evt-1' }) })
+    ).rejects.toThrow('REDIRECT /events/evt-1')
   })
 
   it('passes an empty array when server query returns undefined', async () => {

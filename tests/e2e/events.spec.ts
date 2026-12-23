@@ -26,6 +26,22 @@ test.describe('Events', () => {
     await expect(body).toContainText(/old oak grove|far far away|swamp cottage/i)
   })
 
+  test('should open an event and switch to another', async ({ page }) => {
+    await page.goto('/events')
+    await page.getByRole('link', { name: 'Swamp Ceremony' }).click()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Swamp Ceremony' })).toBeVisible()
+    for (const section of ['Guests', 'RSVP questions', 'Checklist', 'Seating chart', 'Details']) {
+      await expect(page.getByRole('region', { name: section })).toBeVisible()
+    }
+
+    await page
+      .getByRole('navigation', { name: 'Wedding events' })
+      .getByRole('link', { name: /welcome feast/i })
+      .click()
+    await expect(page.getByRole('heading', { level: 1, name: /welcome feast/i })).toBeVisible()
+  })
+
   test('should display RSVP statistics for events', async ({ page }) => {
     await page.goto('/events')
 

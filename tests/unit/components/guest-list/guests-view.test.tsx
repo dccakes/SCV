@@ -1062,7 +1062,7 @@ describe('GuestsView', () => {
     fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
 
     const manageLink = screen.getByRole('link', { name: 'Manage in Events' })
-    expect(manageLink).toHaveAttribute('href', '/events?eventId=event-1&tab=rsvps')
+    expect(manageLink).toHaveAttribute('href', '/events/event-1')
   })
 
   it('marks the household invitation to an event as sent', () => {

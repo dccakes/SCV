@@ -213,14 +213,6 @@ describe('EventsPageClient', () => {
     expect(screen.getByRole('button', { name: /event actions/i })).toBeInTheDocument()
   })
 
-  it('shows RSVP context banner when arriving from guest drawer link', () => {
-    render(<EventsPageClient initialEvents={[baseEvent]} initialRsvpEventId='evt-1' />)
-
-    expect(
-      screen.getByText('Managing RSVPs for "Ceremony" — find the event card below.')
-    ).toBeInTheDocument()
-  })
-
   it('triggers collect RSVP mutation when event toggle is changed', () => {
     render(<EventsPageClient initialEvents={[baseEvent]} />)
 

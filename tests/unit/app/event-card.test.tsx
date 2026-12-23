@@ -49,6 +49,22 @@ describe('EventCard', () => {
     expect(onManageGuests).toHaveBeenCalledWith('evt-1')
   })
 
+  it('opens the event page and shows the stored calendar day', () => {
+    render(
+      <EventCard
+        event={mockEvent}
+        onEdit={jest.fn()}
+        onDelete={jest.fn()}
+        onManageGuests={jest.fn()}
+        onManageQuestions={jest.fn()}
+        onToggleCollectRsvp={jest.fn()}
+      />
+    )
+
+    expect(screen.getByRole('link', { name: 'Ceremony' })).toHaveAttribute('href', '/events/evt-1')
+    expect(screen.getByText('May 17, 2027')).toBeInTheDocument()
+  })
+
   it('always shows guest count regardless of collectRsvp', () => {
     const noRsvpEvent: EventWithStats = {
       ...mockEvent,

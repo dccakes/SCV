@@ -6,6 +6,7 @@
  */
 
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 
 import { EventsPageClient } from '~/app/(authenicated)/events/_components/events-page-client'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
@@ -19,13 +20,16 @@ export const metadata: Metadata = {
 
 type EventsPageSearchParams = {
   eventId?: string
-  tab?: string
 }
 
 export default async function EventsPage(props: {
   searchParams?: Promise<EventsPageSearchParams>
 }) {
   const searchParams = (await props.searchParams) ?? {}
+  if (searchParams.eventId) {
+    redirect(`/events/${encodeURIComponent(searchParams.eventId)}`)
+  }
+
   await getRequiredWedding()
   const initialEvents = (await api.event.getAllByUserIdWithStats()) ?? []
 
@@ -33,10 +37,7 @@ export default async function EventsPage(props: {
     <>
       <DashboardTopbar title='Events' showManagementActions={false} />
       <main className='min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6'>
-        <EventsPageClient
-          initialEvents={initialEvents}
-          initialRsvpEventId={searchParams.tab === 'rsvps' ? searchParams.eventId : undefined}
-        />
+        <EventsPageClient initialEvents={initialEvents} />
       </main>
     </>
   )

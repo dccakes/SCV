@@ -70,7 +70,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
       : 'No date set'
 
   const ceremonyHref = initialData.primaryEventId
-    ? `/events?eventId=${initialData.primaryEventId}`
+    ? `/events/${initialData.primaryEventId}`
     : '/events'
 
   return (

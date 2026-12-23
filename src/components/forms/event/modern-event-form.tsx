@@ -8,7 +8,7 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { Calendar as CalendarIcon, Clock } from 'lucide-react'
 import { useEffect } from 'react'
 import { type Resolver, type SubmitHandler, useForm } from 'react-hook-form'
@@ -53,6 +53,13 @@ type ModernEventFormProps =
       event: Event
     })
 
+/**
+ * Event dates are calendar days stored at UTC midnight, so the day is read in
+ * UTC. Reading it in local time moves the event back a day in the Americas.
+ */
+const toDateInputValue = (date: Date | null): string =>
+  date ? new Date(date).toISOString().slice(0, 10) : ''
+
 export function ModernEventForm({
   mode,
   open,
@@ -69,7 +76,7 @@ export function ModernEventForm({
     defaultValues: isEditMode
       ? {
           eventName: event.name,
-          date: event.date ? format(new Date(event.date), 'yyyy-MM-dd') : '',
+          date: toDateInputValue(event.date),
           startTime: event.startTime ?? '',
           endTime: event.endTime ?? '',
           venue: event.venue ?? '',
@@ -99,7 +106,7 @@ export function ModernEventForm({
         isEditMode
           ? {
               eventName: event.name,
-              date: event.date ? format(new Date(event.date), 'yyyy-MM-dd') : '',
+              date: toDateInputValue(event.date),
               startTime: event.startTime ?? '',
               endTime: event.endTime ?? '',
               venue: event.venue ?? '',
@@ -114,7 +121,7 @@ export function ModernEventForm({
   }, [open, event, form, isEditMode])
 
   // Parse date string to Date object for calendar
-  const selectedDate = dateValue ? new Date(dateValue) : undefined
+  const selectedDate = dateValue ? parseISO(dateValue) : undefined
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

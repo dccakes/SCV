@@ -7,38 +7,30 @@
  * Client component to enable interactivity (create/edit/delete).
  */
 
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
+import { DeleteEventDialog } from '~/app/(authenicated)/events/_components/delete-event-dialog'
 import { EventCard } from '~/app/(authenicated)/events/_components/event-card'
+import { sortEventsByDate } from '~/app/(authenicated)/events/_components/event-overview'
 import { ManageEventGuestsDialog } from '~/app/(authenicated)/events/_components/manage-event-guests-dialog'
 import { ManageEventQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-event-questions-dialog'
 import { ManageGeneralQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-general-questions-dialog'
+import { useEventMutations } from '~/app/(authenicated)/events/_components/use-event-mutations'
 import {
   type EventFormData,
   transformToServerInput,
 } from '~/components/forms/event/event-form.schema'
 import { ModernEventForm } from '~/components/forms/event/modern-event-form'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
-import type { Event, EventWithStats } from '~/server/domains/event/event.types'
+import type { EventWithStats } from '~/server/domains/event/event.types'
 import { api } from '~/trpc/react'
 
 type EventsPageClientProps = Readonly<{
   initialEvents: EventWithStats[]
-  initialRsvpEventId?: string
 }>
 
-export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPageClientProps) {
+export function EventsPageClient({ initialEvents }: EventsPageClientProps) {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<EventWithStats | undefined>(undefined)
   const [deletingEvent, setDeletingEvent] = useState<EventWithStats | undefined>(undefined)
@@ -47,7 +39,6 @@ export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPa
   )
   const [managingQuestionsEventId, setManagingQuestionsEventId] = useState<string | null>(null)
   const [managingGeneralQuestions, setManagingGeneralQuestions] = useState(false)
-  const [togglingRsvpEventId, setTogglingRsvpEventId] = useState<string | null>(null)
   const utils = api.useUtils()
 
   // Fetch events with RSVP statistics
@@ -80,76 +71,9 @@ export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPa
     },
   })
 
-  const updateEvent = api.event.update.useMutation({
-    onSuccess: (updatedEvent: Event) => {
-      utils.event.getAllByUserIdWithStats.setData(undefined, (previousEvents) => {
-        if (!previousEvents) return previousEvents
-
-        return previousEvents.map((event) => {
-          if (event.id !== updatedEvent.id) return event
-
-          return {
-            ...event,
-            ...updatedEvent,
-          }
-        })
-      })
-
-      toast.success('Event updated', {
-        description: 'Your event has been updated successfully.',
-      })
-      setEditingEvent(undefined)
-    },
-    onError: (error) => {
-      toast.error('Error updating event', {
-        description: error.message,
-      })
-    },
-  })
-
-  const deleteEvent = api.event.delete.useMutation({
-    onSuccess: (deletedEventId: string) => {
-      utils.event.getAllByUserIdWithStats.setData(undefined, (previousEvents) => {
-        if (!previousEvents) return previousEvents
-
-        return previousEvents.filter((event) => event.id !== deletedEventId)
-      })
-
-      toast.success('Event deleted', {
-        description: 'Your event has been deleted successfully.',
-      })
-      setDeletingEvent(undefined)
-    },
-    onError: (error) => {
-      toast.error('Error deleting event', {
-        description: error.message,
-      })
-    },
-  })
-
-  const updateCollectRsvp = api.event.updateCollectRsvp.useMutation({
-    onSuccess: async (updatedEvent) => {
-      setTogglingRsvpEventId(null)
-      utils.event.getAllByUserIdWithStats.setData(undefined, (previousEvents) => {
-        if (!previousEvents) return previousEvents
-
-        return previousEvents.map((event) => {
-          if (event.id !== updatedEvent.id) return event
-
-          return {
-            ...event,
-            collectRsvp: updatedEvent.collectRsvp,
-          }
-        })
-      })
-      toast.success('RSVP settings updated')
-    },
-    onError: (error) => {
-      setTogglingRsvpEventId(null)
-      toast.error('Error updating RSVP settings', {
-        description: error.message,
-      })
-    },
+  const { updateEvent, deleteEvent, toggleCollectRsvp, togglingRsvpEventId } = useEventMutations({
+    onUpdated: () => setEditingEvent(undefined),
+    onDeleted: () => setDeletingEvent(undefined),
   })
 
   const handleCreateEvent = async (data: EventFormData) => {
@@ -199,17 +123,6 @@ export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPa
     managingQuestionsEventId === null
       ? undefined
       : events.find((event) => event.id === managingQuestionsEventId)
-
-  const handleToggleCollectRsvp = useCallback(
-    (eventId: string, collectRsvp: boolean) => {
-      setTogglingRsvpEventId(eventId)
-      updateCollectRsvp.mutate({
-        eventId,
-        collectRsvp,
-      })
-    },
-    [updateCollectRsvp]
-  )
 
   const generalQuestionsButton = (
     <Button
@@ -286,27 +199,10 @@ export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPa
     )
   }
 
-  const rsvpFocusEvent =
-    initialRsvpEventId === undefined
-      ? undefined
-      : events.find((event) => event.id === initialRsvpEventId)
-
-  const sortedEvents = [...events].sort((a, b) => {
-    if (a.date === null && b.date === null) return 0
-    if (a.date === null) return 1
-    if (b.date === null) return -1
-    return new Date(a.date).getTime() - new Date(b.date).getTime()
-  })
+  const sortedEvents = sortEventsByDate(events)
 
   return (
     <>
-      {initialRsvpEventId !== undefined ? (
-        <div className='mb-4 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm md:mb-6'>
-          {rsvpFocusEvent
-            ? `Managing RSVPs for "${rsvpFocusEvent.name}" — find the event card below.`
-            : 'Select an event below to manage RSVPs.'}
-        </div>
-      ) : null}
       <div className='mb-4 flex items-center justify-between md:mb-6'>
         <p className='text-muted-foreground text-sm'>
           {events.length} {events.length === 1 ? 'event' : 'events'}
@@ -329,7 +225,7 @@ export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPa
             onDelete={handleDeleteEvent}
             onManageGuests={handleManageGuests}
             onManageQuestions={handleManageQuestions}
-            onToggleCollectRsvp={handleToggleCollectRsvp}
+            onToggleCollectRsvp={toggleCollectRsvp}
             isTogglingCollectRsvp={togglingRsvpEventId === event.id}
           />
         ))}
@@ -356,36 +252,14 @@ export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPa
         />
       ) : null}
 
-      <AlertDialog
-        open={!!deletingEvent}
-        onOpenChange={(open) => !open && setDeletingEvent(undefined)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Event?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete &quot;{deletingEvent?.name}&quot; and all associated
-              invitations, questions, and responses. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteEvent.isPending}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault()
-                if (deletingEvent) {
-                  deleteEvent.mutate({ eventId: deletingEvent.id })
-                }
-              }}
-              disabled={deleteEvent.isPending}
-              className='flex items-center gap-2 bg-destructive text-destructive-foreground hover:bg-destructive/90'
-            >
-              {deleteEvent.isPending && <Loader2 className='h-4 w-4 animate-spin' />}
-              {deleteEvent.isPending ? 'Deleting...' : 'Delete Event'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deletingEvent ? (
+        <DeleteEventDialog
+          eventName={deletingEvent.name}
+          isDeleting={deleteEvent.isPending}
+          onConfirm={() => deleteEvent.mutate({ eventId: deletingEvent.id })}
+          onClose={() => setDeletingEvent(undefined)}
+        />
+      ) : null}
 
       {managingGuestsEvent ? (
         <ManageEventGuestsDialog
