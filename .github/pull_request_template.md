@@ -13,7 +13,7 @@ For a complex change, add a small diagram, diff or call tree beside the point it
 
 ## Evidence
 
-<!-- Show the smallest useful proof. Use screenshots for UI changes, a failing and passing test for a fix, or command output for tooling. For a browser-only coverage exception, link the Playwright assertion and explain the gap. Redact guest data and secrets. -->
+<!-- Show the smallest useful proof. Use screenshots for UI changes, a failing and passing test for a fix, or command output for tooling. For a browser-only coverage exception, link the Playwright assertion and explain the gap. Ask for a fresh review after each push. Redact guest data and secrets. -->
 
 - **Before** —
 - **After** —
@@ -31,7 +31,7 @@ For a complex change, add a small diagram, diff or call tree beside the point it
 
 Use the [PR checks guide](https://github.com/dccakes/SCV/blob/main/docs/pull-request-checks.md) to find the reports. For an item that does not apply, write N/A and give a brief reason.
 
-- [ ] I reviewed the changed-line coverage report and explained any gaps.
+- [ ] I reviewed the changed-line and branch coverage report and explained any gaps.
 - [ ] I reviewed the security findings.
 - [ ] I tested allowed and denied access, including isolation between weddings.
 

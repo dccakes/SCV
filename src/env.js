@@ -1,6 +1,5 @@
 import { createEnv } from '@t3-oss/env-nextjs'
 import { z } from 'zod'
-// biome-ignore lint/style/noRestrictedImports: next.config.js loads env.js directly in Node.
 import { resolveAppOrigin } from './lib/app-origin.js'
 
 export const env = createEnv({

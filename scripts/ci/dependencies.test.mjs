@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-// biome-ignore lint/style/noRestrictedImports: Node runs this test without TypeScript aliases.
 import { advisories } from './dependencies.mjs'
 
 test('only high and critical advisories count, without duplicate transitive entries', () => {

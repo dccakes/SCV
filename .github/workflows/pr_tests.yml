@@ -9,13 +9,13 @@ on:
     - cron: "31 5 * * 1"
 
 concurrency:
-  # Metadata-only runs must never cancel the suite for the same commit.
+  # Only superseded PR suites share a group. Every push and schedule runs independently.
   group: >-
     pr-tests-${{ github.event_name }}-${{
       ((github.event.action == 'edited' && !github.event.changes.base) ||
        (github.event.label && github.event.label.name != 'coverage:e2e')) &&
-      github.run_id || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+      github.run_id || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -67,14 +67,22 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
-      # The merge parent of a stacked PR can differ from the event base.
-      - &fetch-base
-        name: Fetch the exact PR base
+      - &comparison-base
+        name: Identify the tested merge parents
+        id: comparison
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=$(git rev-parse --verify HEAD^1)
+          head=$(git rev-parse --verify HEAD^2)
+          if [[ "$base" != "$EVENT_BASE" ]]; then
+            echo "::notice::Stacked merge uses base $base instead of event base $EVENT_BASE"
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -95,7 +103,8 @@ jobs:
       - name: Verify changed-line coverage
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.comparison.outputs.base }}
+          TESTED_HEAD: ${{ steps.comparison.outputs.head }}
         run: node scripts/ci/coverage.mjs "$BASE_SHA"
 
       - name: Upload coverage artifacts
@@ -118,13 +127,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - *fetch-base
+          fetch-depth: 2
+      - *comparison-base
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
       - name: Compare npm advisories with the base commit
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.comparison.outputs.base }}
         run: |
           node --test scripts/ci/dependencies.test.mjs
           node scripts/ci/dependencies.mjs "$BASE_SHA"
@@ -146,9 +156,10 @@ jobs:
   all-checks:
     # A skipped check with the required name could satisfy branch protection.
     name: >-
-      ${{ ((github.event.action == 'edited' && !github.event.changes.base) ||
-          (github.event.label && github.event.label.name != 'coverage:e2e')) &&
-          'Metadata only' || 'All PR Checks' }}
+      ${{ github.event_name == 'pull_request' &&
+          (github.event.action != 'edited' || github.event.changes.base) &&
+          (!github.event.label || github.event.label.name == 'coverage:e2e') &&
+          'All PR Checks' || 'Non-gating run' }}
     runs-on: ubuntu-latest
     needs: [static, unit-tests, dependencies, browser, security]
     if: >-

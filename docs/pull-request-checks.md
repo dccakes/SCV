@@ -2,7 +2,9 @@
 
 Open a PR against the intended base. Pushing a commit, reopening the PR, changing its base or adding or removing `coverage:e2e` reruns the suite. Editing the title or description and changing unrelated labels leave the current run alone. After a stacked PR merges, retarget its successor and check the new run before merging.
 
-Pushes to `main` and `development` and a weekly run on the default branch also run static checks, unit tests, browser tests and CodeQL. The weekly run has its own concurrency group. Dependency comparison and changed-line coverage apply only to PRs.
+Pushes to `main` and `development` and a weekly run on the default branch also run static checks, unit tests, browser tests and CodeQL. Each push and scheduled run has its own concurrency group so a later merge cannot cancel its tests or CodeQL upload. Only PR suites publish **All PR Checks**. A newer suite for the same PR cancels the previous one.
+
+Both coverage and dependency review use the first parent of the merge commit tested by GitHub. The checkout includes both parents. If a stacked merge has a different base from the event payload, the job logs both commit IDs. A missing merge parent fails the comparison step.
 
 ## Read the results
 
@@ -33,7 +35,14 @@ The test type check requires zero diagnostics in Playwright and new test files. 
 
 ### Changed-line coverage
 
-Run `node scripts/ci/coverage.mjs BASE_SHA` against a local merge commit using the full SHA of its base parent. For a feature branch use its merge base with the target. Jest uses Babel/Istanbul. The check requires 80% coverage across changed lines in `src` where an instrumented statement starts. It counts a line once when any statement on it runs. Comments, blank lines, type declarations, mocks and JSX continuation lines without a statement do not affect the score. For an omitted module, the check verifies that TypeScript emits no runtime code. Missing executable files and empty reports fail. The first ten gaps appear as annotations. The Unit Tests summary and artifact contain the full results.
+Run `node scripts/ci/coverage.mjs "$(git rev-parse HEAD^1)"` on a local test merge after collecting Jest coverage. On a feature branch, pass the full merge-base SHA with the target instead.
+
+Jest uses Babel/Istanbul. Two independent thresholds apply to changed JavaScript and TypeScript in `src`, excluding mocks and declaration files.
+
+- **80% of changed statement lines** must be covered. An expression or JSX edit on a continuation line counts toward the innermost enclosing instrumented statement. Each statement start line counts once, even if several lines change.
+- **80% of changed branch outcomes** must be covered. Changing a decision or either side of a ternary or short-circuit expression brings its outcomes into scope. Changing only a statement in an existing `if` body does not bring in the whole condition. An empty category passes.
+
+Comments, blank lines and erased types do not earn coverage. An omitted module can contain compiler directives such as `'use client'` and type exports. Missing executable files, incomplete branch counts and empty reports fail. The first ten gaps appear as annotations. The Unit Tests summary and artifact contain the full results.
 
 For a UI interaction that only Playwright can exercise, add an explanation next to the assertion in a changed `tests/e2e/**/*.spec.ts` file. Use one added line for each affected component, for example
 
@@ -41,7 +50,7 @@ For a UI interaction that only Playwright can exercise, add an explanation next 
 // Browser coverage for src/components/Card.tsx — Tab moves focus to the new card after submission
 ```
 
-Link the spec in the PR evidence. A maintainer can apply the optional `coverage:e2e` label after verifying the assertions. The exception applies only if **every** uncovered line is in a named JSX or TSX file under `src/components/` or `src/app/_components/`. The check verifies the comment and label. Reviewers verify that the test exercises the behavior. All PR Checks still requires the browser job. Recheck the justification on new commits and remove the label to revoke it.
+Link the spec in the PR evidence. A maintainer can apply the optional `coverage:e2e` label after verifying the assertions. The exception applies only if **every** uncovered line is in a named JSX or TSX file under `src/components/` or `src/app/_components/`. The check accepts the exception only on the label application event for the tested head. Reviewers verify that the test exercises the behavior. All PR Checks still requires the browser job. New commits, base changes and reopening a PR trigger ordinary checks even if the label remains. To renew an exception, review the new diff, then remove and reapply the label. Removing it alone revokes the exception.
 
 ### Dependencies and browser tests
 
