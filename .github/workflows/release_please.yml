@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           target-branch: ${{ github.ref_name }}
@@ -45,14 +45,3 @@ jobs:
             echo "Tag: ${TAG_NAME}"
             echo "Release URL: https://github.com/${{ github.repository }}/releases/tag/${TAG_NAME}"
           fi
-
-      # Optional: Add deployment or other post-release steps here
-      - name: Checkout code (if release created)
-        if: steps.release.outputs.release_created
-        uses: actions/checkout@v4
-
-      # Example: You could trigger deployment, publish packages, etc.
-      # - name: Deploy to production
-      #   if: steps.release.outputs.release_created
-      #   run: |
-      #     echo "Deploying version ${{ steps.release.outputs.tag_name }}"
