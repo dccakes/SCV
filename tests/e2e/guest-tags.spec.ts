@@ -27,7 +27,7 @@ test.describe('Guest Tags - Persistence via Guest Form', () => {
 
     // Select a tag (Family exists in seed data)
     await page.getByRole('checkbox', { name: 'Family' }).click()
-    expect(await page.getByRole('checkbox', { name: 'Family' }).isChecked()).toBe(true)
+    await expect(page.getByRole('checkbox', { name: 'Family' })).toBeChecked()
 
     // Save tags in the modal
     await page.getByRole('button', { name: 'Save Tags' }).click()
@@ -110,8 +110,11 @@ test.describe('Guest Tags - Cancel does not persist', () => {
     await expect(page.getByRole('heading', { name: /tags for/i })).toBeVisible()
     await page.getByRole('checkbox', { name: 'Family' }).click()
 
+    await expect(page.getByRole('checkbox', { name: 'Family' })).toBeChecked()
     // Cancel instead of saving
     await page.getByRole('button', { name: 'Cancel' }).click()
+
+    await expect(page.getByRole('heading', { name: /tags for/i })).toBeHidden()
 
     // The tag badge should NOT appear in the form since we cancelled
     // (the Tags button should not show a count badge)
@@ -121,6 +124,6 @@ test.describe('Guest Tags - Cancel does not persist', () => {
     // Reopen the modal - it should show no tags selected (not stale state)
     await tagsButton.click()
     await expect(page.getByRole('heading', { name: /tags for/i })).toBeVisible()
-    expect(await page.getByRole('checkbox', { name: 'Family' }).isChecked()).toBe(false)
+    await expect(page.getByRole('checkbox', { name: 'Family' })).not.toBeChecked()
   })
 })
