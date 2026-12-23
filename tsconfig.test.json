@@ -1,4 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/**/*", "tests/**/*"]
+  "include": ["playwright.config.ts", "tests/**/*"],
+  "exclude": ["node_modules"]
 }

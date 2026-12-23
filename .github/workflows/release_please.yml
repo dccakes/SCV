@@ -37,6 +37,7 @@ jobs:
             PR_NUMBER=$(echo "${PR_OUTPUT}" | jq -r '.number // empty')
             if [ -n "${PR_NUMBER}" ]; then
               echo "✅ Release PR created/updated: https://github.com/${{ github.repository }}/pull/${PR_NUMBER}"
+              echo "Review [release PR #${PR_NUMBER}](https://github.com/${{ github.repository }}/pull/${PR_NUMBER}) and approve pending workflows if prompted. Confirm **All PR Checks** runs on its latest commit before merging." >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
 

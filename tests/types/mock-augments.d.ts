@@ -308,7 +308,6 @@ declare module '~/server/domains/self-fill/self-fill.repository' {
   export const mockGetWeddingIdByToken: jest.Mock
   export const mockUpdateToken: jest.Mock
   export const mockGetToken: jest.Mock
-  export const SelfFillRepository: jest.Mock
   export const resetMocks: () => void
 }
 
@@ -339,3 +338,5 @@ declare module '~/server/domains/wedding' {
   export const mockUpdate: jest.Mock
   export const resetMocks: () => void
 }
+
+export {}

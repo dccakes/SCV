@@ -2,10 +2,19 @@ name: "🔍 Pull Request Tests"
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+  push:
+    branches: [main, development]
+  schedule:
+    - cron: "31 5 * * 1"
 
 concurrency:
-  group: pr-tests-${{ github.event.pull_request.number }}
+  # Metadata-only runs must never cancel the suite for the same commit.
+  group: >-
+    pr-tests-${{ github.event_name }}-${{
+      ((github.event.action == 'edited' && !github.event.changes.base) ||
+       (github.event.label && github.event.label.name != 'coverage:e2e')) &&
+      github.run_id || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -13,6 +22,9 @@ permissions:
 
 jobs:
   static:
+    if: &run-checks >-
+      (github.event.action != 'edited' || github.event.changes.base) &&
+      (!github.event.label || github.event.label.name == 'coverage:e2e')
     name: Lint, format and type check
     runs-on: ubuntu-latest
     env:
@@ -41,7 +53,11 @@ jobs:
       - name: TypeScript type check
         run: npx tsc --noEmit
 
+      - name: Type check browser and unit tests
+        run: node scripts/ci/test-types.mjs
+
   unit-tests:
+    if: *run-checks
     name: Unit Tests
     runs-on: ubuntu-latest
     env:
@@ -51,8 +67,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Stacked PRs can use a synthetic merge parent instead of the event base.
-          fetch-depth: 0
+
+      # The merge parent of a stacked PR can differ from the event base.
+      - &fetch-base
+        name: Fetch the exact PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -67,12 +89,14 @@ jobs:
         timeout-minutes: 10
         run: npm run test:unit -- --coverage --ci
 
+      - name: Test coverage policy
+        run: node --test scripts/ci/coverage.test.mjs
+
       - name: Verify changed-line coverage
+        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          node --test scripts/ci/coverage.test.mjs
-          node scripts/ci/coverage.mjs "$BASE_SHA"
+        run: node scripts/ci/coverage.mjs "$BASE_SHA"
 
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -83,6 +107,10 @@ jobs:
           retention-days: 14
 
   dependencies:
+    if: >-
+      github.event_name == 'pull_request' &&
+      (github.event.action != 'edited' || github.event.changes.base) &&
+      (!github.event.label || github.event.label.name == 'coverage:e2e')
     name: Dependency review
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -90,8 +118,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Stacked PRs can use a synthetic merge parent instead of the event base.
-          fetch-depth: 0
+      - *fetch-base
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
@@ -103,10 +130,12 @@ jobs:
           node scripts/ci/dependencies.mjs "$BASE_SHA"
 
   browser:
+    if: *run-checks
     name: Browser workflow
     uses: ./.github/workflows/e2e_tests.yml
 
   security:
+    if: *run-checks
     name: CodeQL workflow
     permissions:
       contents: read
@@ -115,10 +144,17 @@ jobs:
     uses: ./.github/workflows/security.yml
 
   all-checks:
-    name: All PR Checks
+    # A skipped check with the required name could satisfy branch protection.
+    name: >-
+      ${{ ((github.event.action == 'edited' && !github.event.changes.base) ||
+          (github.event.label && github.event.label.name != 'coverage:e2e')) &&
+          'Metadata only' || 'All PR Checks' }}
     runs-on: ubuntu-latest
     needs: [static, unit-tests, dependencies, browser, security]
-    if: always()
+    if: >-
+      always() && github.event_name == 'pull_request' &&
+      (github.event.action != 'edited' || github.event.changes.base) &&
+      (!github.event.label || github.event.label.name == 'coverage:e2e')
     steps:
       - name: Check all jobs passed
         env:

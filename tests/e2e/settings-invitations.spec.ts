@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 type InviteRecord = {
   createdAt: string
@@ -12,7 +12,7 @@ type InviteRecord = {
 const ACTIVE_INVITATION_EXPIRES_AT = '2099-04-15T12:00:00.000Z'
 
 async function mockOrganizationInvitationApis(
-  page: Parameters<(typeof test)['extend']>[0]['page'],
+  page: Page,
   options: {
     canCancel: boolean
     canCreate: boolean

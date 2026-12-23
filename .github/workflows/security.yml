@@ -2,14 +2,6 @@ name: Security review
 
 on:
   workflow_call:
-  push:
-    branches: [main, development]
-  schedule:
-    - cron: "31 5 * * 1"
-
-concurrency:
-  group: security-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read

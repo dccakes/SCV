@@ -2,7 +2,7 @@ import { expect, test as setup } from '@playwright/test'
 
 const AUTH_FILE = process.env.E2E_AUTH_FILE ?? 'tests/e2e/.auth/user.json'
 
-setup('authenticate as seed user', async ({ page }) => {
+setup('authenticate as seed user', async ({ page, baseURL }) => {
   await page.goto('/auth/sign-in')
 
   // Wait for React hydration — the library sets noValidate on the form once hydrated
@@ -18,7 +18,9 @@ setup('authenticate as seed user', async ({ page }) => {
     { timeout: 15_000 }
   )
   await page.getByRole('button', { name: 'Login' }).click()
-  await responsePromise
+  const response = await responsePromise
+  expect(new URL(response.url()).origin).toBe(baseURL)
+  expect(response.ok()).toBe(true)
 
   // Navigate directly to dashboard — session cookie is now set
   await page.goto('/dashboard')
