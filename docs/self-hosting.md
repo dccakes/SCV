@@ -2,7 +2,7 @@
 
 OSWP is designed to be self-hosted. You own your data, your schema, and your deployment — no SaaS vendor in between you and your guest list.
 
-Self-hosting is free for your own wedding and any other noncommercial use. Commercial use needs a [commercial license](../COMMERCIAL-LICENSE.md).
+OSWP is open source under the [AGPL v3.0](../LICENSE). If you modify it and other people use your version, set `SOURCE_CODE_URL` in `src/lib/constants/source.ts` to your own repository so they can get the source, and keep the credit described in [NOTICE.md](../NOTICE.md).
 
 This guide covers three paths:
 

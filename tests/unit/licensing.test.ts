@@ -12,7 +12,7 @@ const listFiles = (dir: string, extensions: ReadonlyArray<string>): string[] =>
 const publicCopy = [
   'README.md',
   'CONTRIBUTING.md',
-  'COMMERCIAL-LICENSE.md',
+  'NOTICE.md',
   'package.json',
   'docs/index.md',
   'docs/self-hosting.md',
@@ -25,18 +25,32 @@ const matching = (pattern: RegExp): string[] =>
   publicCopy.filter((path) => pattern.test(read(path)))
 
 describe('licensing', () => {
-  it('ships the PolyForm Noncommercial license', () => {
-    const license = read('LICENSE')
-
-    expect(license).toMatch(/^# PolyForm Noncommercial License 1\.0\.0/)
-    expect(license).toContain('Required Notice: Copyright (c) 2025-present Diego Carvallo')
+  it('ships the AGPL-3.0 and declares it in package.json', () => {
+    expect(read('LICENSE')).toMatch(/^GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3/)
+    expect(JSON.parse(read('package.json'))).toHaveProperty('license', 'AGPL-3.0-only')
   })
 
-  it('declares the same license in package.json', () => {
-    expect(JSON.parse(read('package.json'))).toHaveProperty(
-      'license',
-      'PolyForm-Noncommercial-1.0.0'
-    )
+  it('never claims a different project license', () => {
+    expect(
+      matching(
+        /\bFSL\b|fsl\.software|PolyForm|non-?commercial|source-available|rights are reserved/i
+      )
+    ).toEqual([])
+  })
+
+  it('states the section 7 attribution, origin, and trademark terms', () => {
+    const notice = read('NOTICE.md')
+
+    expect(notice).toContain('Based on OSWP by Diego Carvallo')
+    expect(notice).toContain('7(b)')
+    expect(notice).toContain('7(c)')
+    expect(notice).toContain('7(e)')
+  })
+
+  it('points readers and contributors to the terms', () => {
+    expect(read('README.md')).toContain('](NOTICE.md)')
+    expect(read('CONTRIBUTING.md')).toMatch(/relicense/)
+    expect(read('.github/pull_request_template.md')).toContain('contribution terms')
   })
 
   it('keeps the MIT notice for the code OSWP was built from', () => {
@@ -44,16 +58,5 @@ describe('licensing', () => {
 
     expect(notices).toContain('Copyright (c) 2024 Kenny Zhou')
     expect(notices).toContain('The above copyright notice and this permission notice')
-  })
-
-  it('never claims a different project license', () => {
-    expect(matching(/\bFSL\b|fsl\.software|\bAGPL|Affero/)).toEqual([])
-  })
-
-  it('never describes the project as open source outside its name', () => {
-    const claim =
-      /free (and|&amp;) open source|(is|it|OSWP) (free, )?(an )?open[- ]source|open source (also )?means|modern, open-source/i
-
-    expect(matching(claim)).toEqual([])
   })
 })

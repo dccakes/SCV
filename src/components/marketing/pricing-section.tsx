@@ -51,8 +51,8 @@ export default function PricingSection({ sectionId }: PricingSectionProps) {
         <em className='text-primary italic'>Or let us handle it.</em>
       </h2>
       <p className='mt-5 max-w-xl font-light font-serif text-[1rem] text-muted-foreground leading-[1.75]'>
-        Run OSWP on your own infrastructure for noncommercial use, or choose our fully managed
-        cloud, no ops, no maintenance, just your wedding.
+        Run OSWP on your own infrastructure forever, or choose our fully managed cloud, no ops, no
+        maintenance, just your wedding.
       </p>
 
       <div className='mt-14 overflow-hidden rounded border border-border bg-border'>
@@ -68,8 +68,7 @@ export default function PricingSection({ sectionId }: PricingSectionProps) {
               </span>
             </div>
             <p className='mb-6 min-h-[3.5rem] font-light font-serif text-[0.88rem] text-muted-foreground leading-relaxed'>
-              The full OSWP platform, self-hosted for your own wedding or any noncommercial use. No
-              lock-in.
+              The full OSWP platform, self-hosted on your own infrastructure. No limits, no lock-in.
             </p>
             <div className='my-5 h-px bg-border' />
             <ul className='mb-8 flex flex-1 flex-col gap-3'>
@@ -176,16 +175,7 @@ export default function PricingSection({ sectionId }: PricingSectionProps) {
       </div>
 
       <p className='mt-12 text-center font-mono text-[0.63rem] text-muted-foreground leading-[1.9] tracking-[.04em]'>
-        OSWP is source-available under the PolyForm Noncommercial License. Self-hosting is free for
-        noncommercial use.
-        <br />
-        Commercial use needs a license from us.{' '}
-        <a
-          href='mailto:hello@oswp.dev?subject=OSWP%20commercial%20license'
-          className='border-transparent border-b text-primary transition-colors hover:border-primary'
-        >
-          Ask about commercial licensing
-        </a>
+        OSWP is open source under the AGPL-3.0, and self-hosting is free forever.
         <br />
         Cloud hosting is how we fund continued development.{' '}
         <a

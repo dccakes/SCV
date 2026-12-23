@@ -51,6 +51,7 @@ Directions on how to best test this as a user
 
 Please check all that apply:
 
+- [ ] I agree to the [contribution terms](https://github.com/dccakes/SCV/blob/main/CONTRIBUTING.md#contribution-terms), including the right to relicense my contribution
 - [ ] I have added at least one reviewer to this PR
 - [ ] I have attached relevant screenshots or GIFs (if applicable)
 - [ ] I have completed the PR checklist above

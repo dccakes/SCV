@@ -48,7 +48,7 @@ const jsonLd = {
       applicationCategory: 'LifestyleApplication',
       operatingSystem: 'Web',
       isAccessibleForFree: true,
-      license: 'https://polyformproject.org/licenses/noncommercial/1.0.0',
+      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       featureList: [
         'Smart Invitations',
         'RSVP Management',
@@ -62,7 +62,7 @@ const jsonLd = {
         {
           '@type': 'Offer',
           name: 'Community',
-          description: 'Self-hosted and free for noncommercial use. Full source code access.',
+          description: 'Self-hosted, free forever. Full source code access with no limits.',
           price: '0',
           priceCurrency: 'GBP',
         },

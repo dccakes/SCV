@@ -2,7 +2,7 @@
 
 ## TheNot
 
-OSWP was built from TheNot by Kenny Zhou (https://github.com/Kenford20/TheNot). The original code is used under the MIT License below. Changes and additions made by OSWP are covered by the project [LICENSE](LICENSE).
+OSWP was built from TheNot by Kenny Zhou (https://github.com/Kenford20/TheNot). The original code is used under the MIT License below. Changes and additions made by OSWP are covered by the project [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
 
 ```
 MIT License

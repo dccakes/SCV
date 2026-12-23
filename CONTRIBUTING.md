@@ -281,15 +281,22 @@ We use GitHub Discussions as the default forum for everything that isn't a confi
 
 ## License
 
-OSWP is source-available under the [PolyForm Noncommercial License](LICENSE), and Diego Carvallo also offers separate [commercial licenses](COMMERCIAL-LICENSE.md).
+OSWP is open source under the [GNU Affero General Public License v3.0](LICENSE), with the [additional terms](NOTICE.md) that cover the project.
+
+### Contribution terms
 
 By submitting a contribution, you agree that:
 
-- You wrote it, or otherwise have the right to submit it under these terms.
-- It is licensed to everyone under the same PolyForm Noncommercial License that covers the project.
-- You grant Diego Carvallo a perpetual, worldwide, irrevocable, royalty-free, sublicensable right to use, modify, distribute, and relicense it, including under commercial licenses.
+1. You wrote it, or otherwise have the right to submit it under these terms. If your employer has rights to your work, you have their permission.
+2. It is licensed to everyone under the same license and additional terms that cover the project.
+3. You grant Diego Carvallo, and anyone Diego Carvallo assigns the project to, a perpetual, worldwide, non-exclusive, irrevocable, royalty-free right to use, copy, modify, distribute, sublicense, and relicense your contribution under any terms, including commercial and proprietary ones.
+4. You grant Diego Carvallo and everyone who receives the project a perpetual, worldwide, royalty-free license to any patent claims you control that your contribution would otherwise infringe.
 
-You keep the copyright to your contribution.
+You keep the copyright to your contribution and can use it however you like.
+
+We ask for the right to relicense so the project can change its license or offer other licensing options later without tracking down every past contributor. Versions already released under the AGPL stay available under the AGPL.
+
+To confirm, tick the contribution terms box in your pull request. If you can't agree, or have questions, email [diego@carvallo.io](mailto:diego@carvallo.io) before you start.
 
 ---
 
