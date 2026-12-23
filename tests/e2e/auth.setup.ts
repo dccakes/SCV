@@ -1,6 +1,6 @@
 import { expect, test as setup } from '@playwright/test'
 
-const AUTH_FILE = 'tests/e2e/.auth/user.json'
+const AUTH_FILE = process.env.E2E_AUTH_FILE ?? 'tests/e2e/.auth/user.json'
 
 setup('authenticate as seed user', async ({ page }) => {
   await page.goto('/auth/sign-in')
