@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { PluginsSettingsCard } from '~/app/_components/settings/plugins-settings-card'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
 import WeddingSettingsForm from '~/components/forms/wedding-settings-form'
+import LegalNotice from '~/components/legal-notice'
 import { OrganizationMembersSettingsCard } from '~/components/settings/organization-members-settings-card'
 import { OrganizationOutstandingInvitesCard } from '~/components/settings/organization-outstanding-invites-card'
 import { TelegramConnectCard } from '~/components/settings/telegram-connect-card'
@@ -89,6 +90,7 @@ export default async function SettingsPage() {
               </div>
               <TelegramConnectCard />
             </div>
+            <LegalNotice className='border-border border-t pt-4' />
           </div>
         </div>
       </div>

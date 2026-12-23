@@ -2,6 +2,8 @@
 
 OSWP is designed to be self-hosted. You own your data, your schema, and your deployment — no SaaS vendor in between you and your guest list.
 
+OSWP is open source under the [AGPL v3.0](../LICENSE). If you modify it and other people use your version, set `SOURCE_CODE_URL` in `src/lib/constants/source.ts` to your own repository so they can get the source, and keep the credit described in [NOTICE.md](../NOTICE.md).
+
 This guide covers three paths:
 
 1. [Vercel + Supabase](#vercel--supabase-recommended) — easiest, free for personal use
