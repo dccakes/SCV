@@ -165,7 +165,7 @@ export default function PricingSection({ sectionId }: PricingSectionProps) {
               ))}
             </ul>
             <a
-              href='mailto:hello@oswp.dev'
+              href='mailto:oswp@carvallo.io'
               className='mt-auto block rounded-sm border border-border py-3.5 text-center font-mono text-[0.67rem] text-foreground uppercase tracking-[.1em] transition-all hover:-translate-y-0.5 hover:border-foreground'
             >
               Get in touch →
