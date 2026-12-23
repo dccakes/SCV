@@ -88,6 +88,32 @@
   },
   "overrides": [
     {
+      "includes": ["src/env.js", "scripts/ci/*.test.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../**",
+                      "./**",
+                      "!./lib/app-origin.js",
+                      "!./coverage.mjs",
+                      "!./dependencies.mjs"
+                    ],
+                    "message": "Node entry points may only import the origin helper or sibling CI modules by relative path."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/styles/globals.css"],
       "css": {
         "linter": {

@@ -12,9 +12,10 @@ run_shard() {
   export E2E_AUTH_FILE="$RUNNER_TEMP/auth-$1.json"
   if [[ "$1" == 2 ]]; then
     export DATABASE_URL="${DATABASE_URL%/*}/e2e_second"
-    export NEXT_PUBLIC_APP_URL=http://localhost:3001
   fi
-  npx playwright test --shard="$1/2" --fail-on-flaky-tests
+  # Preserve Playwright's GitHub annotations and prefix ordinary output.
+  npx playwright test --shard="$1/2" --fail-on-flaky-tests 2>&1 |
+    awk -v shard="$1" '/^::/ { print; next } { print "[shard " shard "] " $0; fflush() }'
 }
 
 run_shard 1 &

@@ -49,7 +49,7 @@ function audit(ref) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const base = process.argv[2]
   if (!/^[a-f0-9]{40}$/.test(base)) throw new Error('Expected a base commit SHA')
   const changes = execFileSync('git', [

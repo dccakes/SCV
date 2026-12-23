@@ -15,8 +15,8 @@ const config: Config = {
   collectCoverage: false, // Disable by default, enable with --coverage flag
   collectCoverageFrom: ['src/**/*.{js,jsx,ts,tsx}', '!src/**/*.d.ts', '!src/**/__mocks__/**'],
   coverageDirectory: 'coverage',
-  coverageProvider: 'v8',
-  coverageReporters: ['json', 'json-summary', 'lcov', 'text', 'html'],
+  coverageProvider: 'babel',
+  coverageReporters: ['json', 'json-summary', 'lcov', 'text-summary', 'html'],
   roots: ['<rootDir>/tests/unit', '<rootDir>/src'],
   testMatch: [
     '<rootDir>/tests/unit/**/*.test.[jt]s?(x)',

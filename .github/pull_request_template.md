@@ -1,62 +1,48 @@
-# 🚀 Pull Request Template
+<!--
+Keep the summary short. Remove sections that don't apply.
+Summary, Evidence and Merge Danger draw on Dex Horthy's show-me guide.
+https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md
+-->
 
-## 📝 TLDR
+## Summary
 
-1-liner if the context of the change is long - should be brief about what the change is and why
+<!-- What changes, for whom, and why? Link the issue here.
+For a complex change, add a small diagram, diff or call tree beside the point it explains. -->
 
-## 📝 Description
+**Depends on** — <!-- For stacked changes, link the preceding PR and give the merge order. Delete for standalone PRs. -->
 
-TODO: Few sentences on the high level context for the change. Link to relevant design docs or discussion.
+## Evidence
 
-### This Change
+<!-- Show the smallest useful proof. Use screenshots for UI changes, a failing and passing test for a fix, or command output for tooling. For a browser-only coverage exception, link the Playwright assertion and explain the gap. Ask for a fresh review after each push. Redact guest data and secrets. -->
 
-What this change does in the larger context. Specific details to highlight for review:
+- **Before** —
+- **After** —
 
-- <highlight1>
-- <highlight2>
-- <highlight3>
+## Merge danger
 
-**Jira Ticket(s):**
-Link any Relevant tickets associated to this PR.
+- **Who or what is affected** — <!-- Name the user roles, wedding data, public pages or workflows at risk. -->
+- **Can we revert safely?** <!-- Say what a revert undoes. Call out data changes, sent messages or migrations that need separate recovery. -->
 
-- [PIQ-123](https://nextdegree.atlassian.net/browse/PIQ-XXX) (if applicable)
+## How to test
 
-## 🧪 Testing
+<!-- Give a starting URL or command, a test account or role if needed, and the expected result for each step. Include a denied case when permissions change. -->
 
-- [ ] Added/updated tests
-  - [ ] Unit
-  - [ ] Integration
-  - [ ] Security
-- [ ] Ran full test suite
-- [ ] Added/updated documentation on how to run tests (if applicable)
-- [ ] Manually tested functionality
+## Ready for review
 
-## 🧪 How to test as a user
-Directions on how to best test this as a user
+Use the [PR checks guide](https://github.com/dccakes/SCV/blob/main/docs/pull-request-checks.md) to find the reports. For an item that does not apply, write N/A and give a brief reason.
 
-## 📚 Documentation
+- [ ] I reviewed the changed-line and branch coverage report and explained any gaps.
+- [ ] I reviewed the security findings.
+- [ ] I tested allowed and denied access, including isolation between weddings.
 
-- [ ] Added/update documentation (if applicable)
+<details>
+<summary>Rollout, dependencies and documentation</summary>
 
-## 🎨 Style and code quality
+<!-- Keep the items that apply. List environment variable names only. -->
 
-- [ ] Ran `make lint` on all new and updated files
-- [ ] Ran `mypy` on all new and updated files
+- [ ] I described Prisma migrations, configuration changes, deployment order and recovery steps.
+- [ ] I identified a post-deploy check or metric that would reveal a regression.
+- [ ] I reviewed new dependencies for security, licensing and maintenance.
+- [ ] I updated the affected user or developer documentation.
 
-## 📦 Dependencies
-
-- [ ] Added dependencies have been reviewed
-
-## 🚦 Ready for review
-
-Please check all that apply:
-
-- [ ] I have added at least one reviewer to this PR
-- [ ] I have attached relevant screenshots or GIFs (if applicable)
-- [ ] I have completed the PR checklist above
-
-Once the PR has been reviewed and approved, please squash and merge the changes.
-
-## Helpful resources
-
-- [PR Checklist](https://www.notion.so/next-degree/Pull-Request-Checklist-0c9af7916d7a4e6786dd5eb385f8b591) - Contains the useful Code Review Pyramid!
+</details>

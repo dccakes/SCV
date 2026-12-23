@@ -126,7 +126,7 @@ Look for issues labeled:
    ```bash
    npm run test:unit
    npm run lint
-   npm run prettier
+   npm run format
    ```
 
 5. **Commit** following [Conventional Commits](#commit-messages)
@@ -169,7 +169,7 @@ OSWP uses a domain-driven structure. Before writing code, read `CLAUDE.md` — i
 ### Formatting
 
 ```bash
-npm run prettier:fix
+npm run format:fix
 npm run lint:fix
 ```
 
@@ -215,7 +215,7 @@ refactor(event): move date validation from router to service
 
 ## Pull Request Process
 
-1. **CI must pass** — all tests and lint checks are required
+1. **CI must pass** — review [All PR Checks and security findings](docs/pull-request-checks.md)
 2. **Keep scope tight** — one feature or fix per PR is easier to review
 3. **Update docs** if your change affects user-facing behavior
 4. **Respond to review feedback** promptly — stale PRs may be closed
@@ -242,10 +242,10 @@ Same as commit messages: `type(scope): description`
 | `npm run build` | Production build |
 | `npm run test:unit` | Run unit tests |
 | `npm run test:unit -- --coverage` | Tests with coverage |
-| `npm run lint` | ESLint check |
+| `npm run lint` | Biome lint check |
 | `npm run lint:fix` | Fix lint errors |
-| `npm run prettier` | Check formatting |
-| `npm run prettier:fix` | Fix formatting |
+| `npm run format` | Check formatting |
+| `npm run format:fix` | Fix formatting |
 | `npx prisma db push` | Push schema to database |
 | `npx prisma studio` | Open database GUI |
 

@@ -1,41 +1,12 @@
 name: Security review
 
 on:
-  pull_request:
-  push:
-    branches: [main, development]
-  schedule:
-    - cron: "31 5 * * 1"
-
-concurrency:
-  group: security-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  dependencies:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Stacked PRs can use a synthetic merge parent instead of the event base.
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "22"
-      - name: Compare npm advisories with the base commit
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          node --test scripts/ci/dependencies.test.mjs
-          node scripts/ci/dependencies.mjs "$BASE_SHA"
-
   codeql:
     name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-latest
