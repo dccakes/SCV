@@ -215,8 +215,10 @@ export const auth = betterAuth({
   rateLimit: {
     storage: 'database',
   },
-  experimental: {
-    joins: true, // Enable joins for 2-3x performance improvement
+  advanced: {
+    database: {
+      joins: true, // Enable joins for 2-3x performance improvement
+    },
   },
   plugins: [
     ...authPlugins,
