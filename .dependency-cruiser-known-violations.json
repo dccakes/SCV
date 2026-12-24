@@ -2038,6 +2038,21 @@
   },
   {
     "type": "dependency",
+    "from": "src/app/utils/shared-types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
     "from": "src/lib/etta/tools/checklist.ts",
     "to": "node_modules/@prisma/client/default.d.ts",
     "unresolvedTo": "@prisma/client",
@@ -2097,6 +2112,21 @@
   {
     "type": "dependency",
     "from": "src/lib/guest-export/guest-export-csv.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.types.ts",
     "to": "node_modules/@prisma/client/default.d.ts",
     "unresolvedTo": "@prisma/client",
     "dependencyTypes": [
@@ -2305,6 +2335,36 @@
     "unresolvedTo": "@prisma/client",
     "dependencyTypes": [
       "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
       "import"
     ],
     "rule": {
