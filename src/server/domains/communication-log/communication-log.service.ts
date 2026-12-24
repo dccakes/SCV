@@ -91,9 +91,9 @@ export class CommunicationLogService {
         }
       }
 
-      // The message shows the current status, so a guest later set back to
-      // 'Not Invited' would read "RSVP'd Not Invited". Skip those.
-      if (inv.submittedAt && inv.rsvp !== RSVP_STATUS.NOT_INVITED) {
+      // Resetting or re-inviting a guest preserves the previous submission timestamp.
+      const hasResponse = inv.rsvp === RSVP_STATUS.ATTENDING || inv.rsvp === RSVP_STATUS.DECLINED
+      if (inv.submittedAt && hasResponse) {
         entries.push({
           type: 'RSVP_RECEIVED',
           message: `${guestName} RSVP'd ${inv.rsvp} for ${eventName}`,
