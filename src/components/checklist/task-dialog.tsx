@@ -1,5 +1,6 @@
 'use client'
 
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -23,7 +24,6 @@ import {
 } from '~/components/ui/select'
 import { Textarea } from '~/components/ui/textarea'
 import { TASK_CATEGORIES, type TaskCategoryValue } from '~/lib/constants/task-categories'
-import { zodFormResolver } from '~/lib/forms/zod-form-resolver'
 import type { EventWithStats } from '~/server/domains/event'
 import type { Task } from '~/server/domains/task'
 
@@ -88,7 +88,7 @@ export function TaskDialog({
   const primaryEventId = task?.eventId ?? events[0]?.id ?? ''
 
   const form = useForm<TaskDialogFormData>({
-    resolver: zodFormResolver(taskDialogSchema),
+    resolver: zodResolver(taskDialogSchema),
     defaultValues: getDefaultValues(mode, primaryEventId, task),
   })
 

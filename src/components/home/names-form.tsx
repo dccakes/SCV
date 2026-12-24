@@ -1,5 +1,6 @@
 'use client'
 
+import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -17,7 +18,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover
 import { Switch } from '~/components/ui/switch'
 import { useSession } from '~/lib/auth-client'
 import { localDateToDateInput } from '~/lib/calendar-date'
-import { zodFormResolver } from '~/lib/forms/zod-form-resolver'
 import { cn } from '~/lib/utils'
 import { createWeddingSchema } from '~/server/domains/wedding/wedding.validator'
 import { api } from '~/trpc/react'
@@ -34,7 +34,7 @@ export default function NamesForm() {
   })
 
   const form = useForm<NamesFormData>({
-    resolver: zodFormResolver(createWeddingSchema),
+    resolver: zodResolver(createWeddingSchema),
     defaultValues: {
       groomFirstName: '',
       groomMiddleName: '',

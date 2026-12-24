@@ -1,5 +1,6 @@
 'use client'
 
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -15,7 +16,6 @@ import {
 } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
-import { zodFormResolver } from '~/lib/forms/zod-form-resolver'
 import { cn } from '~/lib/utils'
 import { MAX_TABLE_CAPACITY, MIN_TABLE_CAPACITY } from '~/server/domains/seating/seating.rules'
 import {
@@ -76,7 +76,7 @@ export function SeatingTableDialog(props: Readonly<SeatingTableDialogProps>) {
     setError,
     watch,
   } = useForm<SeatingTableFormValues>({
-    resolver: zodFormResolver(seatingTableFormSchema),
+    resolver: zodResolver(seatingTableFormSchema),
     defaultValues,
   })
   const selectedShape = watch('shape')
