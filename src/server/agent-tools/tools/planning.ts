@@ -5,7 +5,7 @@ import { defineAgentTool } from '~/server/agent-tools/define-tool'
 import { id, toDateString, today } from '~/server/agent-tools/tools/shared'
 import { toTaskSummary } from '~/server/agent-tools/tools/tasks'
 import { eventInsightsService } from '~/server/application/event-insights'
-import { type BudgetExpense, budgetService } from '~/server/domains/budget'
+import { budgetService } from '~/server/domains/budget'
 import { type MilestoneWithEffectiveStatus, milestoneService } from '~/server/domains/milestone'
 import { taskService } from '~/server/domains/task'
 import { weddingService } from '~/server/domains/wedding'
@@ -19,19 +19,6 @@ const toMilestoneSummary = (milestone: MilestoneWithEffectiveStatus) => ({
     milestone.userOverrideStatus === 'dismissed'
       ? ('dismissed' as const)
       : milestone.effectiveStatus,
-})
-
-const toExpenseSummary = (expense: BudgetExpense) => ({
-  expenseId: expense.id,
-  description: expense.description,
-  estimatedAmount: expense.estimatedAmount,
-  paidAmount: expense.amount,
-  dueOn: toDateString(expense.dueAt),
-  paidOn: toDateString(expense.paidAt),
-  isDeposit: expense.isDeposit,
-  isRefundable: expense.isRefundable,
-  refundedOn: toDateString(expense.refundedAt),
-  notes: expense.notes,
 })
 
 export const planningTools = [
@@ -76,33 +63,6 @@ export const planningTools = [
           .map(({ taskId, title, dueDate }) => ({ taskId, title, dueDate })),
         milestones: milestones.map(toMilestoneSummary),
         budget: { currency: budget.currency, ...budget.summary },
-      }
-    },
-  }),
-
-  defineAgentTool({
-    name: 'get_budget',
-    title: 'Get budget',
-    description:
-      'Get the full budget: target, currency, and each category with its expenses and totals. paidAmount is money already spent and estimatedAmount is what a line is expected to cost.',
-    access: 'read',
-    permissions: { budget: ['read'] },
-    input: z.strictObject({}),
-    run: async ({ authz, weddingId }) => {
-      const { targetTotal, currency, summary, categories } = await budgetService.getOverview(
-        authz,
-        weddingId
-      )
-      return {
-        targetTotal,
-        currency,
-        summary,
-        categories: categories.map((category) => ({
-          categoryId: category.id,
-          name: category.name,
-          totals: category.totals,
-          expenses: category.expenses.map(toExpenseSummary),
-        })),
       }
     },
   }),

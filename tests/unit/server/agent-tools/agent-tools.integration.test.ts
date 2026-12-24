@@ -432,6 +432,110 @@ describeDb('shared agent tools against Postgres', () => {
     }
   })
 
+  it('adds a vendor directly and refuses a repeat', async () => {
+    const args = { name: 'Swamp Catering', category: 'CATERING', contactEmail: 'chef@example.com' }
+    const vendor = await call('add_vendor', args)
+    expect(vendor).toMatchObject({ name: 'Swamp Catering', contactEmail: 'chef@example.com' })
+    expect((await callRaw('add_vendor', { ...args, name: 'swamp catering' })).text).toContain(
+      'already'
+    )
+  })
+
+  it('runs the budget end to end and refuses another wedding', async () => {
+    expect(await call('update_budget', { targetTotal: 30000 })).toMatchObject({
+      targetTotal: 30000,
+      previous: { targetTotal: 0 },
+    })
+    const { categoryId } = await call('add_budget_category', { name: 'Music', plannedAmount: 2000 })
+    expect((await callRaw('add_budget_category', { name: 'music' })).text).toContain('already')
+
+    const { expenseId } = await call('add_budget_expense', {
+      categoryId,
+      description: 'Band',
+      estimatedAmount: 1800,
+      dueOn: '2099-05-01',
+      notes: 'Four hours',
+    })
+    expect(
+      await call('update_budget_expense', { expenseId, paidAmount: 500, paidOn: '2026-12-01' })
+    ).toMatchObject({
+      estimatedAmount: 1800,
+      paidAmount: 500,
+      dueOn: '2099-05-01',
+      paidOn: '2026-12-01',
+      notes: 'Four hours',
+    })
+    expect(await call('update_budget_expense', { expenseId, dueOn: null })).toMatchObject({
+      dueOn: null,
+      paidOn: '2026-12-01',
+    })
+    expect(await call('update_budget_category', { categoryId, plannedAmount: 2500 })).toMatchObject(
+      {
+        name: 'Music',
+        totals: { plannedAmount: 2500, actualSpend: 500 },
+      }
+    )
+
+    const other = await connect(theirs.ctx)
+    for (const [name, args] of [
+      ['update_budget_category', { categoryId, name: 'Hacked' }],
+      ['add_budget_expense', { categoryId, description: 'Hacked' }],
+      ['update_budget_expense', { expenseId, paidAmount: 1 }],
+    ] as const) {
+      expect((await callRaw(name, args, other)).isError).toBe(true)
+    }
+    await other.close()
+    expect(await call('get_budget')).toMatchObject({
+      targetTotal: 30000,
+      categories: [{ name: 'Music', expenses: [{ description: 'Band', paidAmount: 500 }] }],
+    })
+  })
+
+  it('returns typed and multiple choice RSVP answers from this wedding only', async () => {
+    const answerIn = async (seeded: Seeded, response: string) => {
+      const who = {
+        guestId: seeded.guestId,
+        householdId: seeded.householdId,
+        guestFirstName: 'Donkey',
+      }
+      await db.question.create({
+        data: {
+          eventId: seeded.ceremony,
+          text: 'Allergies?',
+          type: 'Text',
+          answers: { create: { ...who, response } },
+        },
+      })
+      const meal = await db.question.create({
+        data: {
+          eventId: seeded.reception,
+          text: 'Meal?',
+          type: 'Option',
+          options: { create: { text: `Waffles ${response}`, description: '' } },
+        },
+        include: { options: true },
+      })
+      await db.optionResponse.create({
+        data: { ...who, questionId: meal.id, optionId: meal.options[0]?.id ?? '' },
+      })
+    }
+    await answerIn(ours, 'Nuts')
+    await answerIn(theirs, 'Private')
+
+    const all = await call('get_rsvp_answers')
+    expect(all).toMatchObject({
+      questions: [
+        { question: 'Allergies?', eventName: 'Ceremony', answers: [{ answer: 'Nuts' }] },
+        { question: 'Meal?', answers: [{ guestId: ours.guestId, answer: 'Waffles Nuts' }] },
+      ],
+    })
+    expect(JSON.stringify(all)).not.toContain('Private')
+    expect(await call('get_rsvp_answers', { eventId: ours.ceremony })).toMatchObject({
+      questions: [{ question: 'Allergies?' }],
+    })
+    expect((await callRaw('get_rsvp_answers', { eventId: theirs.ceremony })).isError).toBe(true)
+  })
+
   it('completes and undoes a milestone, but leaves a dismissed one alone', async () => {
     const milestone = await db.milestone.create({
       data: {

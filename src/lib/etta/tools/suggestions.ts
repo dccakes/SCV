@@ -8,7 +8,7 @@ import { db } from '~/server/db'
 export function getSuggestionTools(ctx: EttaContext) {
   return {
     get_pending_suggestions: tool({
-      description: 'Lists pending suggestions awaiting review',
+      description: 'Lists saved message drafts and earlier suggestions that nobody has handled',
       inputSchema: zodSchema(z.object({})),
       execute: async () => {
         requireEttaPermission(ctx, { wedding: ['read'] })

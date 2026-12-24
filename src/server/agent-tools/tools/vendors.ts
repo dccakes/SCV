@@ -10,11 +10,13 @@ import {
   id,
   includesText,
   isoDate,
+  sameText,
   toDateString,
   today,
 } from '~/server/agent-tools/tools/shared'
 import {
   createQuoteSchema,
+  createVendorSchema,
   updateQuoteSchema,
   updateVendorSchema,
   type Vendor,
@@ -140,6 +142,25 @@ export const vendorTools = [
         })),
       }
     },
+  }),
+
+  defineAgentTool({
+    name: 'add_vendor',
+    title: 'Add vendor',
+    description:
+      'Add a vendor the couple is considering. It starts as not booked: use update_vendor to change its status and add_vendor_quote for prices. Does not contact the vendor.',
+    access: 'write',
+    permissions: { vendor: ['read', 'create'] },
+    input: z.strictObject({ ...createVendorSchema.shape, allowDuplicate }),
+    run: async ({ authz, weddingId }, { allowDuplicate: allowed, ...input }) => {
+      const vendors = await vendorService.getVendorsForWedding(authz, weddingId, input.category)
+      const match = vendors.find((vendor) => sameText(vendor.name, input.name))
+      if (match && !allowed) {
+        throw duplicateError(`${match.name} is already in this category (vendor ${match.id})`)
+      }
+      return toVendorDetails(await vendorService.createVendor(authz, weddingId, input))
+    },
+    auditChanges: ({ vendorId: created }) => ({ vendorId: created }),
   }),
 
   defineAgentTool({

@@ -37,15 +37,14 @@ describe('buildSystemPrompt — couple (planner)', () => {
     expect(prompt).toContain('25 guests')
     expect(prompt).toContain('3 events')
     expect(prompt).toContain('5 vendors')
-    expect(prompt).toContain('2 pending suggestions')
+    expect(prompt).toContain('2 unhandled drafts')
   })
 
-  it('includes action tier descriptions', () => {
+  it('says changes save immediately and messages are only drafts', () => {
     const prompt = buildSystemPrompt(makeContext())
 
-    expect(prompt).toContain('T0')
-    expect(prompt).toContain('T1')
-    expect(prompt).toContain('T2')
+    expect(prompt).toContain('Changes save immediately')
+    expect(prompt).toContain('drafts only')
   })
 
   it('includes memories when present', () => {
@@ -79,12 +78,10 @@ describe('buildSystemPrompt — guest (concierge)', () => {
     expect(prompt).toContain('James')
   })
 
-  it('does NOT include action tiers', () => {
+  it('does NOT include planner guidance', () => {
     const prompt = buildSystemPrompt(makeContext({ actor: 'guest' }))
 
-    expect(prompt).not.toContain('T0')
-    expect(prompt).not.toContain('T1')
-    expect(prompt).not.toContain('T2')
+    expect(prompt).not.toContain('Changes save immediately')
   })
 
   it('mentions RSVP capability', () => {
@@ -97,19 +94,18 @@ describe('buildSystemPrompt — guest (concierge)', () => {
 // ── Telegram planner prompt (couple-bot) ────────────────────────────────────
 
 describe('buildSystemPrompt — couple-bot (Telegram planner)', () => {
-  it('includes the standard planner content (counts, tiers)', () => {
+  it('includes the standard planner content (counts, guidance)', () => {
     const prompt = buildSystemPrompt(makeContext({ actor: 'couple-bot' }))
 
     expect(prompt).toContain('25 guests')
-    expect(prompt).toContain('T0')
-    expect(prompt).toContain('T1')
+    expect(prompt).toContain('Changes save immediately')
   })
 
   it('appends the Telegram-specific guidance', () => {
     const prompt = buildSystemPrompt(makeContext({ actor: 'couple-bot' }))
 
     expect(prompt).toContain('Telegram')
-    expect(prompt).toContain('/etta/pending')
+    expect(prompt).not.toContain('/etta/pending')
   })
 })
 
@@ -142,7 +138,7 @@ describe('buildSystemPrompt — toolsetMode: memory-only', () => {
       toolsetMode: 'full',
     })
 
-    expect(prompt).toContain('T0')
+    expect(prompt).toContain('Changes save immediately')
     expect(prompt).not.toContain('memory_write')
   })
 })

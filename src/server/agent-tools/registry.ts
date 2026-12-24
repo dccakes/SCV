@@ -1,4 +1,5 @@
 import type { AgentTool } from '~/server/agent-tools/define-tool'
+import { budgetTools } from '~/server/agent-tools/tools/budget'
 import { eventTools } from '~/server/agent-tools/tools/events'
 import { guestTools } from '~/server/agent-tools/tools/guests'
 import { planningTools } from '~/server/agent-tools/tools/planning'
@@ -15,4 +16,5 @@ export const agentTools: readonly AgentTool[] = [
   ...eventTools,
   ...taskTools,
   ...vendorTools,
+  ...budgetTools,
 ]

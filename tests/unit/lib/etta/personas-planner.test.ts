@@ -32,14 +32,12 @@ describe('Etta personas', () => {
     expect(new Set(sharedNames).size).toBe(sharedNames.length)
     expect(Object.keys(getPlannerTools(ctx))).toEqual(expect.arrayContaining(sharedNames))
     expect(extra.sort()).toEqual([
-      'add_vendor',
       'draft_vendor_email',
+      'draft_whatsapp_message',
       'get_pending_suggestions',
       'memory_read',
       'memory_write',
       'read_pdf',
-      'send_whatsapp_blast',
-      'upsert_budget_item',
       'web_search',
     ])
     // A shared tool must be the shared one, not an Etta version that replaced it.

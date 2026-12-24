@@ -14,6 +14,7 @@ import {
 } from '~/server/agent-tools/tools/shared'
 import { guestOperationsService } from '~/server/application/guest-operations'
 import { communicationLogService } from '~/server/domains/communication-log'
+import { questionService } from '~/server/domains/question'
 
 const TIMELINE_LIMIT = 30
 
@@ -117,6 +118,21 @@ export const guestTools = [
         olderHistoryEntries: Math.max(0, timeline.length - TIMELINE_LIMIT),
       }
     },
+  }),
+
+  defineAgentTool({
+    name: 'get_rsvp_answers',
+    title: 'Get RSVP answers',
+    description:
+      'Get what guests answered to the RSVP questions, such as meal choices, allergies or song requests, grouped by question. Answers can include health details, so share only what was asked for. Whether a guest is coming is in find_guests: someone who later declined can still have answers here.',
+    access: 'read',
+    permissions: { rsvp: ['read_responses'] },
+    input: z.strictObject({
+      eventId: id.optional().describe('Only questions about this event. Leave out for all'),
+    }),
+    run: async ({ weddingId }, { eventId }) => ({
+      questions: await questionService.getAnswersByWedding({ weddingId, eventId }),
+    }),
   }),
 
   defineAgentTool({
