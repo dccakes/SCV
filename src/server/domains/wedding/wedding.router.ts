@@ -45,7 +45,7 @@ export const weddingRouter = createTRPCRouter({
   }),
 
   /**
-   * Get wedding details for settings page (names + first event date/location)
+   * Get wedding details and display preferences for the settings page
    */
   getDetails: protectedProcedure.query(async ({ ctx }) => {
     requirePermission(ctx.authz, { wedding: ['read'] })
@@ -63,6 +63,8 @@ export const weddingRouter = createTRPCRouter({
       groomLastName: wedding.groomLastName,
       brideFirstName: wedding.brideFirstName,
       brideLastName: wedding.brideLastName,
+      nameOrder: wedding.nameOrder ?? 'BRIDE_FIRST',
+      timeFormat: wedding.timeFormat ?? 'TWENTY_FOUR_HOUR',
       weddingDate: primaryEvent?.date?.toISOString() ?? undefined,
       weddingLocation: primaryEvent?.venue ?? undefined,
       primaryEventId: primaryEvent?.id ?? undefined,
@@ -70,7 +72,7 @@ export const weddingRouter = createTRPCRouter({
   }),
 
   /**
-   * Update wedding couple names from settings page
+   * Update wedding details and display preferences from settings
    */
   updateDetails: protectedProcedure
     .input(updateWeddingDetailsSchema)
@@ -86,6 +88,8 @@ export const weddingRouter = createTRPCRouter({
           groomLastName: input.groomLastName,
           brideFirstName: input.brideFirstName,
           brideLastName: input.brideLastName,
+          ...(input.nameOrder ? { nameOrder: input.nameOrder } : {}),
+          ...(input.timeFormat ? { timeFormat: input.timeFormat } : {}),
         },
       })
 

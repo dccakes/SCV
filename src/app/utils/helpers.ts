@@ -8,6 +8,66 @@ function formatDateStandard(date: Date | null | undefined) {
   })
 }
 
+// format: 1:30 PM
+function formatTime12Hour(time: string): string {
+  const match = time.match(/^(\d{1,2}):(\d{2})$/)
+  if (!match) return time
+
+  const hour = Number(match[1])
+  const minute = match[2]
+  const period = hour >= 12 ? 'PM' : 'AM'
+  const displayHour = hour % 12 || 12
+
+  return `${displayHour}:${minute} ${period}`
+}
+
+export type WeddingNameOrder = 'BRIDE_FIRST' | 'GROOM_FIRST'
+export type WeddingTimeFormat = 'TWELVE_HOUR' | 'TWENTY_FOUR_HOUR'
+
+type CoupleNameInput = {
+  brideFirstName?: string | null
+  brideLastName?: string | null
+  groomFirstName?: string | null
+  groomLastName?: string | null
+  nameOrder?: WeddingNameOrder | null
+}
+
+export function getCoupleNameOrder(wedding: CoupleNameInput) {
+  const bride = {
+    firstName: wedding.brideFirstName ?? '',
+    lastName: wedding.brideLastName ?? '',
+  }
+  const groom = {
+    firstName: wedding.groomFirstName ?? '',
+    lastName: wedding.groomLastName ?? '',
+  }
+  return wedding.nameOrder === 'GROOM_FIRST' ? [groom, bride] : [bride, groom]
+}
+
+export function formatCoupleNames(wedding: CoupleNameInput): string {
+  return getCoupleNameOrder(wedding)
+    .map(({ firstName }) => firstName.trim())
+    .filter(Boolean)
+    .join(' & ')
+}
+
+export function formatCoupleFullNames(wedding: CoupleNameInput): string[] {
+  return getCoupleNameOrder(wedding)
+    .map(({ firstName, lastName }) => [firstName, lastName].filter(Boolean).join(' '))
+    .filter(Boolean)
+}
+
+export function formatCoupleInitials(wedding: CoupleNameInput): string {
+  return getCoupleNameOrder(wedding)
+    .map(({ firstName }) => firstName[0] ?? '')
+    .filter(Boolean)
+    .join(' & ')
+}
+
+export function formatWeddingTime(time: string, format?: WeddingTimeFormat | null): string {
+  return format === 'TWELVE_HOUR' ? formatTime12Hour(time) : time
+}
+
 // format: 01.24.2024
 function formatDateNumber(date: Date | null | undefined) {
   if (!date) return
@@ -150,9 +210,15 @@ export {
   convertDate,
   dataUrlToFile,
   debounce,
+  formatCoupleFullNames,
+  formatCoupleInitials,
+  formatCoupleNames,
   formatDateHTML5,
   formatDateNumber,
   formatDateStandard,
+  formatTime12Hour,
+  formatWeddingTime,
   generateRandomColor,
   generateTimes,
+  getCoupleNameOrder,
 }
