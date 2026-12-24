@@ -98,9 +98,17 @@ function getOgImageUrl(post: Pick<BlogPost, 'ogImage' | 'coverImage'>): string {
   return post.ogImage ?? post.coverImage ?? DEFAULT_OG_IMAGE
 }
 
-function readPostsDirectory(contentDir = BLOG_DIR): BlogPost[] {
-  const files = readdirSync(contentDir).filter((file) => file.endsWith('.mdx'))
-  return files.map((file) => parsePostFile(path.join(contentDir, file)))
+// Reading a caller-supplied directory makes Turbopack bundle the whole repo into the server
+// output, so that branch opts out of tracing. The BLOG_DIR branch must stay traced: it is what
+// ships the posts with the deployment.
+function readPostsDirectory(contentDir?: string): BlogPost[] {
+  const filePaths = contentDir
+    ? readdirSync(/*turbopackIgnore: true*/ contentDir).map((file) =>
+        path.join(/*turbopackIgnore: true*/ contentDir, file)
+      )
+    : readdirSync(BLOG_DIR).map((file) => path.join(BLOG_DIR, file))
+
+  return filePaths.filter((filePath) => filePath.endsWith('.mdx')).map(parsePostFile)
 }
 
 export function getAllPublishedPosts(options?: {

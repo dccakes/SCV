@@ -53,7 +53,7 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 15 + React 19 (App Router, Server Components) |
+| Framework | Next.js 16 + React 19 (App Router, Server Components) |
 | Language | TypeScript (strict mode) |
 | API | tRPC v11 |
 | Database | PostgreSQL via Prisma v7 |
