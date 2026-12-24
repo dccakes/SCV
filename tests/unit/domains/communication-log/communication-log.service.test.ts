@@ -133,11 +133,11 @@ describe('CommunicationLogService', () => {
       mockFindByHouseholdId.mockResolvedValue([])
       mockGiftFindMany.mockResolvedValue([])
 
-      // Invitation without RSVP submission
+      // A manual status change alone does not record a submission.
       mockInvitationFindMany.mockResolvedValue([
         {
           eventId: 'event-1',
-          rsvp: 'Invited',
+          rsvp: 'Attending',
           sentAt: new Date('2026-01-01'),
           submittedAt: null,
           event: { name: 'Ceremony' },
@@ -149,6 +149,26 @@ describe('CommunicationLogService', () => {
 
       expect(result).toHaveLength(1)
       expect(result[0].type).toBe('INVITATION_SENT')
+    })
+
+    it.each(['Not Invited', 'Invited'])('omits an old RSVP after a reset to %s', async (rsvp) => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+      mockFindByHouseholdId.mockResolvedValue([])
+      mockGiftFindMany.mockResolvedValue([])
+      mockInvitationFindMany.mockResolvedValue([
+        {
+          eventId: 'event-1',
+          rsvp,
+          sentAt: new Date('2026-01-01'),
+          submittedAt: new Date('2026-01-02'),
+          event: { name: 'Ceremony' },
+          guest: { firstName: 'Jane', lastName: 'Doe' },
+        },
+      ])
+
+      const result = await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
+
+      expect(result.map((entry) => entry.type)).toEqual(['INVITATION_SENT'])
     })
 
     it('formats RSVP_RECEIVED message with guest name and status', async () => {
