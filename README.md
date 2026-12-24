@@ -4,7 +4,7 @@
 
 OSWP is an AI-native, self-hostable wedding planning platform. It handles guest management, RSVP collection, vendor tracking, and your wedding website — with Etta, an AI wedding assistant built in. You own your data, your schema, and your deployment.
 
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-blue)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org/)
 
@@ -53,7 +53,7 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 15 + React 19 (App Router, Server Components) |
+| Framework | Next.js 16 + React 19 (App Router, Server Components) |
 | Language | TypeScript (strict mode) |
 | API | tRPC v11 |
 | Database | PostgreSQL via Prisma v7 |
@@ -265,4 +265,14 @@ npm run build
 
 ## License
 
-[PolyForm Noncommercial License](LICENSE) — free for personal use, open to review and contribution.
+OSWP is open source under the [GNU Affero General Public License v3.0](LICENSE), with [additional terms](NOTICE.md) on credit and trademarks.
+
+You can use it, change it, host it, and charge for it. In return:
+
+- **Share your source.** If you distribute OSWP, or run a modified version for other people, offer them the source code under the AGPL.
+- **Keep the credit.** Leave the "Based on OSWP by Diego Carvallo" notice in place.
+- **Use your own brand.** The license doesn't cover the OSWP name or logo.
+
+OSWP includes code from TheNot by Kenny Zhou, used under the MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Questions about licensing: [diego@carvallo.io](mailto:diego@carvallo.io)

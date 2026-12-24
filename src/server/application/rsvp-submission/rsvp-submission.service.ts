@@ -30,7 +30,7 @@ type AnswerToQuestion = SubmitRsvpSchemaInput['answersToQuestions'][number]
 export class RsvpSubmissionService {
   constructor(
     private invitationRepo: InvitationRepository,
-    _questionRepo: QuestionRepository,
+    private questionRepo: QuestionRepository,
     private guestRepo: GuestRepository,
     private householdRepo: HouseholdRepository,
     private weddingRepo: WeddingRepository,
@@ -89,7 +89,7 @@ export class RsvpSubmissionService {
     })
   }
 
-  async submitRsvp(data: SubmitRsvpSchemaInput): Promise<{ success: boolean }> {
+  private async submitRsvp(data: SubmitRsvpSchemaInput): Promise<{ success: boolean }> {
     await this.db.$transaction(async (tx) => {
       const txInvitationRepo = new InvitationRepository(tx)
       const txQuestionRepo = new QuestionRepository(tx)
@@ -260,6 +260,49 @@ export class RsvpSubmissionService {
           message: 'Invalid RSVP submission scope for token',
         })
       }
+    }
+
+    await this.validateAnswers(weddingId, data.answersToQuestions)
+  }
+
+  private async validateAnswers(weddingId: string, answers: AnswerToQuestion[]): Promise<void> {
+    if (answers.length === 0) return
+
+    const questionIds = new Set<string>()
+    const optionIds = new Set<string>()
+    for (const answer of answers) {
+      questionIds.add(answer.questionId)
+      if (answer.questionType === 'Option') optionIds.add(answer.response)
+    }
+
+    const questions = await this.questionRepo.findForRsvpSubmission(
+      weddingId,
+      Array.from(questionIds),
+      Array.from(optionIds)
+    )
+    const byId = new Map(questions.map((question) => [question.id, question]))
+
+    for (const answer of answers) {
+      const question = byId.get(answer.questionId)
+      if (question?.type === 'Text' && answer.questionType === 'Text') continue
+
+      if (question?.type === 'Option') {
+        // The form sends a custom "Other" selection as a text answer.
+        if (answer.questionType === 'Text' && question.allowOther && answer.response.trim()) {
+          continue
+        }
+        if (
+          answer.questionType === 'Option' &&
+          question.options.some((option) => option.id === answer.response)
+        ) {
+          continue
+        }
+      }
+
+      throw new TRPCError({
+        code: 'FORBIDDEN',
+        message: 'Invalid RSVP question or answer',
+      })
     }
   }
 }

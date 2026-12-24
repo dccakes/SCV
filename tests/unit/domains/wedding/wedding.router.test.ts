@@ -180,6 +180,8 @@ describe('weddingRouter', () => {
         groomLastName: 'Doe',
         brideFirstName: 'Jane',
         brideLastName: 'Smith',
+        nameOrder: 'BRIDE_FIRST',
+        timeFormat: 'TWENTY_FOUR_HOUR',
         weddingDate: new Date('2025-06-15').toISOString(),
         weddingLocation: 'Beach Resort',
         primaryEventId: 'event-123',
@@ -198,6 +200,8 @@ describe('weddingRouter', () => {
         groomLastName: 'Doe',
         brideFirstName: 'Jane',
         brideLastName: 'Smith',
+        nameOrder: 'BRIDE_FIRST',
+        timeFormat: 'TWENTY_FOUR_HOUR',
         weddingDate: undefined,
         weddingLocation: undefined,
         primaryEventId: undefined,
@@ -246,6 +250,50 @@ describe('weddingRouter', () => {
       expect(mockGetWeddingEvents).not.toHaveBeenCalled()
       expect(mockCreateEvent).not.toHaveBeenCalled()
       expect(mockUpdateEvent).not.toHaveBeenCalled()
+    })
+
+    it('updates the wedding display preferences', async () => {
+      mockUpdateWeddingFn.mockResolvedValue(mockWedding)
+
+      const caller = makeAuthCaller()
+      await expect(
+        caller.updateDetails({
+          ...validInput,
+          nameOrder: 'GROOM_FIRST',
+          timeFormat: 'TWELVE_HOUR',
+        })
+      ).resolves.toEqual({ success: true })
+
+      expect(mockUpdateWeddingFn).toHaveBeenCalledWith({
+        ctx: expect.objectContaining({ userId: 'user-123' }),
+        weddingId: mockWedding.id,
+        data: {
+          ...validInput,
+          nameOrder: 'GROOM_FIRST',
+          timeFormat: 'TWELVE_HOUR',
+        },
+      })
+    })
+
+    it('forwards only edited fields for the active wedding', async () => {
+      const caller = makeAuthCaller('user-123', 'wedding-456')
+      await caller.updateDetails({ timeFormat: 'TWELVE_HOUR' })
+      expect(mockUpdateWeddingFn).toHaveBeenCalledWith({
+        ctx: expect.objectContaining({ userId: 'user-123' }),
+        weddingId: 'wedding-456',
+        data: { timeFormat: 'TWELVE_HOUR' },
+      })
+    })
+
+    it.each([
+      {},
+      { nameOrder: 'OTHER' },
+      { timeFormat: 'OTHER' },
+    ])('rejects an empty or invalid patch %j before writing', async (input) => {
+      const caller = makeAuthCaller()
+      // @ts-expect-error Exercise invalid input from an untyped client.
+      await expect(caller.updateDetails(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+      expect(mockUpdateWeddingFn).not.toHaveBeenCalled()
     })
 
     it('should reject invalid input (empty names)', async () => {

@@ -5,6 +5,11 @@
  */
 
 import { z } from 'zod'
+import { QUESTION_TYPE_VALUES } from '~/lib/constants/question'
+
+// Bound the number of guest/event updates and answer writes per submission.
+const MAX_RSVP_RESPONSES = 100
+const MAX_QUESTION_ANSWERS = 100
 
 /**
  * Schema for RSVP response (guest/event combination)
@@ -22,7 +27,7 @@ export type RsvpResponseSchemaInput = z.infer<typeof rsvpResponseSchema>
  */
 export const answerToQuestionSchema = z.object({
   questionId: z.string(),
-  questionType: z.string(),
+  questionType: z.enum(QUESTION_TYPE_VALUES),
   response: z.string(),
   guestId: z.number().nullish(),
   householdId: z.string().nullish(),
@@ -38,8 +43,8 @@ export type AnswerToQuestionSchemaInput = z.infer<typeof answerToQuestionSchema>
  */
 export const submitRsvpSchema = z
   .object({
-    rsvpResponses: z.array(rsvpResponseSchema),
-    answersToQuestions: z.array(answerToQuestionSchema),
+    rsvpResponses: z.array(rsvpResponseSchema).max(MAX_RSVP_RESPONSES),
+    answersToQuestions: z.array(answerToQuestionSchema).max(MAX_QUESTION_ANSWERS),
   })
   .superRefine((data, ctx) => {
     const rsvpKeys = new Set<string>()
@@ -73,7 +78,7 @@ export const submitRsvpSchema = z
 
 export type SubmitRsvpSchemaInput = z.infer<typeof submitRsvpSchema>
 
-export const submitPublicRsvpSchema = submitRsvpSchema.extend({
+export const submitPublicRsvpSchema = submitRsvpSchema.safeExtend({
   subUrl: z.string().min(1, 'Sub URL is required'),
   // The public RSVP submission is scoped by subUrl (the wedding website the guest
   // is RSVPing on). A token is only present when the guest arrived via a shared

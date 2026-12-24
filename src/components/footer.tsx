@@ -1,4 +1,5 @@
 import { sharedStyles } from '~/app/utils/shared-styles'
+import LegalNotice from '~/components/legal-notice'
 
 export default function Footer() {
   return (
@@ -9,6 +10,7 @@ export default function Footer() {
           Open Source Wedding Project — Free and open source.
         </p>
       </div>
+      <LegalNotice className='mt-4' />
     </footer>
   )
 }

@@ -21,11 +21,15 @@ const config = {
   output: 'standalone',
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
+  // With experimental.agentUpgrade below: stops `next dev` writing an AGENTS.md into the repo.
+  // Our agent guide is claude.md.
+  agentRules: false,
   typescript: {
     // Still type check during builds
     ignoreBuildErrors: false,
   },
   experimental: {
+    agentUpgrade: false,
     optimizePackageImports: ['date-fns', 'lucide-react', 'react-icons'],
     // Renders <meta name="traceparent"> so the browser's document load span
     // joins the server render trace (see src/lib/observability/browser-tracing.ts).

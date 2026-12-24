@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.10/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.5.2/schema.json",
   "files": {
     "includes": [
       "**",
@@ -12,6 +12,8 @@
       "!.claude",
       "!tests/resources",
       "!playwright-report",
+      "!test-results",
+      "!tests/e2e/.auth",
       "!tests/unit/coverage",
       "!next-env.d.ts",
       "!src/types.gen.ts",
@@ -35,7 +37,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "correctness": {
         "noUnusedVariables": "warn",
         "noUnusedImports": "warn",

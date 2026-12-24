@@ -245,6 +245,18 @@ describe('PlanningOverview', () => {
     expect(screen.getByText('Holly & Diego')).toBeInTheDocument()
   })
 
+  it('honors the saved groom-first order in the countdown hero', () => {
+    render(
+      <PlanningOverview
+        dashboardData={{
+          ...mockDashboardData,
+          weddingData: { ...mockDashboardData.weddingData, nameOrder: 'GROOM_FIRST' },
+        }}
+      />
+    )
+    expect(screen.getByText('Diego & Holly')).toBeInTheDocument()
+  })
+
   it('renders the wedding date in the hero', () => {
     render(<PlanningOverview dashboardData={mockDashboardData} />)
     // standardFormat date string appears in the hero

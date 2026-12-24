@@ -64,7 +64,7 @@ npm run test:unit       # run unit tests
 
 ### Tech Stack
 
-- **Next.js 15** with App Router
+- **Next.js 16** with App Router
 - **React 19** with Server Components
 - **TypeScript** (strict mode)
 - **tRPC** for type-safe API
