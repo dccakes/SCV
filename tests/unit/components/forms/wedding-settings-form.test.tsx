@@ -3,13 +3,25 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import WeddingSettingsForm from '~/components/forms/wedding-settings-form'
 
 const mockMutate = jest.fn()
+const mockRefresh = jest.fn()
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }))
 
 jest.mock('~/trpc/react', () => ({
   api: {
-    useUtils: () => ({}),
+    useUtils: () => ({
+      dashboard: { getForActiveWorkspace: { invalidate: jest.fn() } },
+      wedding: { getDetails: { invalidate: jest.fn() } },
+    }),
     wedding: {
       updateDetails: {
-        useMutation: () => ({ mutate: mockMutate, isPending: false }),
+        useMutation: ({ onSuccess }: { onSuccess: () => void }) => ({
+          mutate: (patch: unknown) => {
+            mockMutate(patch)
+            onSuccess()
+          },
+          isPending: false,
+        }),
       },
     },
   },
@@ -48,6 +60,28 @@ describe('WeddingSettingsForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
 
     await waitFor(() => expect(mockMutate).toHaveBeenCalledWith({ timeFormat: 'TWELVE_HOUR' }))
+  })
+
+  it('keeps a new unsaved edit when the previous save refreshes the page', async () => {
+    const { rerender } = render(<WeddingSettingsForm initialData={names} />)
+    const save = screen.getByRole('button', { name: 'Save Changes' })
+    fireEvent.change(screen.getByLabelText('Time format'), { target: { value: 'TWELVE_HOUR' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
+    expect(save).toBeDisabled()
+
+    const order = screen.getByLabelText('Couple name order')
+    fireEvent.change(order, { target: { value: 'GROOM_FIRST' } })
+    rerender(
+      <WeddingSettingsForm
+        initialData={{ ...names, groomFirstName: 'Samuel', timeFormat: 'TWELVE_HOUR' }}
+      />
+    )
+    expect(screen.getByDisplayValue('Samuel')).toBeInTheDocument()
+    expect(order).toHaveValue('GROOM_FIRST')
+    await waitFor(() => expect(save).toBeEnabled())
+    fireEvent.click(save)
+    await waitFor(() => expect(mockMutate).toHaveBeenLastCalledWith({ nameOrder: 'GROOM_FIRST' }))
   })
 
   it('loads saved preferences and shows validation errors without saving', async () => {

@@ -32,6 +32,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
 
   const form = useForm<UpdateWeddingDetailsInput>({
     resolver: zodFormResolver(updateWeddingDetailsSchema),
+    resetOptions: { keepDirtyValues: true },
     values: {
       groomFirstName: initialData.groomFirstName,
       groomLastName: initialData.groomLastName,
