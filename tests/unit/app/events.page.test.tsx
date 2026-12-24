@@ -54,8 +54,8 @@ describe('EventsPage', () => {
     mockDashboardTopbar.mockClear()
   })
 
-  it('fetches events on server and passes initialEvents to client', async () => {
-    mockGetRequiredWedding.mockResolvedValue({ timeFormat: 'TWENTY_FOUR_HOUR' })
+  it('passes events and the saved 12-hour preference to the client', async () => {
+    mockGetRequiredWedding.mockResolvedValue({ timeFormat: 'TWELVE_HOUR' })
     mockGetEventsWithStats.mockResolvedValue([{ id: 'evt-1' }])
 
     const page = await EventsPage({})
@@ -65,13 +65,12 @@ describe('EventsPage', () => {
     expect(mockGetEventsWithStats).toHaveBeenCalledTimes(1)
     expect(mockEventsPageClient).toHaveBeenCalledWith({
       initialEvents: [{ id: 'evt-1' }],
-      timeFormat: 'TWENTY_FOUR_HOUR',
+      timeFormat: 'TWELVE_HOUR',
     })
     expect(screen.getByTestId('events-page-client')).toBeInTheDocument()
   })
 
   it('passes an empty array when server query returns undefined', async () => {
-    mockGetRequiredWedding.mockResolvedValue({ timeFormat: 'TWENTY_FOUR_HOUR' })
     mockGetEventsWithStats.mockResolvedValue(undefined)
 
     const page = await EventsPage({})
@@ -84,7 +83,6 @@ describe('EventsPage', () => {
   })
 
   it('renders dashboard topbar and authenticated page shell', async () => {
-    mockGetRequiredWedding.mockResolvedValue({ timeFormat: 'TWENTY_FOUR_HOUR' })
     mockGetEventsWithStats.mockResolvedValue([])
 
     const page = await EventsPage({})

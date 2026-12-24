@@ -1,30 +1,25 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarIcon, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import type { z } from 'zod'
 
+import { getDirtyValues } from '~/app/utils/form-helpers'
 import { LoadingSpinner } from '~/components/loaders'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
-import { updateWeddingDetailsSchema } from '~/server/domains/wedding/wedding.validator'
+import { zodFormResolver } from '~/lib/forms/zod-form-resolver'
+import {
+  type UpdateWeddingDetailsInput,
+  updateWeddingDetailsSchema,
+} from '~/server/domains/wedding/wedding.validator'
 import { api } from '~/trpc/react'
 
-type WeddingSettingsFormData = z.infer<typeof updateWeddingDetailsSchema>
-
 type WeddingSettingsFormProps = {
-  initialData: {
-    groomFirstName: string
-    groomLastName: string
-    brideFirstName: string
-    brideLastName: string
-    nameOrder?: 'BRIDE_FIRST' | 'GROOM_FIRST'
-    timeFormat?: 'TWELVE_HOUR' | 'TWENTY_FOUR_HOUR'
+  initialData: UpdateWeddingDetailsInput & {
     weddingDate?: string
     weddingLocation?: string
     primaryEventId?: string
@@ -35,9 +30,9 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
   const router = useRouter()
   const utils = api.useUtils()
 
-  const form = useForm<WeddingSettingsFormData>({
-    resolver: zodResolver(updateWeddingDetailsSchema),
-    defaultValues: {
+  const form = useForm<UpdateWeddingDetailsInput>({
+    resolver: zodFormResolver(updateWeddingDetailsSchema),
+    values: {
       groomFirstName: initialData.groomFirstName,
       groomLastName: initialData.groomLastName,
       brideFirstName: initialData.brideFirstName,
@@ -48,12 +43,12 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
   })
 
   const { register, handleSubmit, formState } = form
-  const { errors, isSubmitting, isDirty } = formState
+  const { dirtyFields, errors, isSubmitting, isDirty } = formState
 
   const updateDetails = api.wedding.updateDetails.useMutation({
-    onSuccess: (_data, variables) => {
+    onSuccess: () => {
       toast.success('Wedding settings updated successfully.')
-      form.reset(variables)
+      form.reset(form.getValues())
       void utils.dashboard.getForActiveWorkspace.invalidate()
       void utils.wedding.getDetails.invalidate()
       router.refresh()
@@ -79,8 +74,8 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
 
   return (
     <form
-      onSubmit={handleSubmit((data: WeddingSettingsFormData) => {
-        updateDetails.mutate(data)
+      onSubmit={handleSubmit((data) => {
+        if (isDirty) updateDetails.mutate(getDirtyValues(dirtyFields, data))
       })}
       className='flex flex-col gap-6'
     >
@@ -97,7 +92,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
               id='groomFirstName'
               placeholder='Enter first name'
               {...register('groomFirstName')}
-              disabled={isSubmitting}
+              disabled={isSubmitting || updateDetails.isPending}
             />
             {errors.groomFirstName && (
               <p className='text-destructive text-sm'>{errors.groomFirstName.message}</p>
@@ -109,7 +104,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
               id='groomLastName'
               placeholder='Enter last name'
               {...register('groomLastName')}
-              disabled={isSubmitting}
+              disabled={isSubmitting || updateDetails.isPending}
             />
             {errors.groomLastName && (
               <p className='text-destructive text-sm'>{errors.groomLastName.message}</p>
@@ -128,7 +123,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
               id='brideFirstName'
               placeholder='Enter first name'
               {...register('brideFirstName')}
-              disabled={isSubmitting}
+              disabled={isSubmitting || updateDetails.isPending}
             />
             {errors.brideFirstName && (
               <p className='text-destructive text-sm'>{errors.brideFirstName.message}</p>
@@ -140,7 +135,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
               id='brideLastName'
               placeholder='Enter last name'
               {...register('brideLastName')}
-              disabled={isSubmitting}
+              disabled={isSubmitting || updateDetails.isPending}
             />
             {errors.brideLastName && (
               <p className='text-destructive text-sm'>{errors.brideLastName.message}</p>
@@ -155,8 +150,8 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
           <h3 className='font-mono text-[0.62rem] text-foreground/55 uppercase tracking-widest'>
             Display Preferences
           </h3>
-          <p className='mt-2 text-sm text-foreground/65'>
-            Choose how names and event times appear throughout this wedding's dashboard and website.
+          <p className='mt-2 text-foreground/65 text-sm'>
+            Choose the name order on your dashboard and the time format on event cards.
           </p>
         </div>
         <div className='grid gap-4 sm:grid-cols-2'>

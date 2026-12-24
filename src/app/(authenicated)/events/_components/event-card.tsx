@@ -53,6 +53,8 @@ function EventCardBase({
     guestResponses.declined +
     guestResponses.notInvited
   const totalInvited = guestResponses.attending + guestResponses.invited + guestResponses.declined
+  const start = event.startTime && formatWeddingTime(event.startTime, timeFormat)
+  const end = event.endTime && formatWeddingTime(event.endTime, timeFormat)
 
   return (
     <Card className='transition-shadow hover:shadow-md'>
@@ -100,10 +102,9 @@ function EventCardBase({
             </div>
           )}
 
-          {event.startTime && event.endTime && (
+          {(start || end) && (
             <div className='text-muted-foreground text-xs md:text-sm'>
-              {formatWeddingTime(event.startTime, timeFormat)} -{' '}
-              {formatWeddingTime(event.endTime, timeFormat)}
+              {start && end ? `${start} - ${end}` : start ? `Starts at ${start}` : `Ends at ${end}`}
             </div>
           )}
 

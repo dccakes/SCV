@@ -21,22 +21,7 @@ export const createWeddingSchema = z.object({
   weddingLocation: z.string().optional(),
 })
 
-/**
- * Schema for updating wedding settings
- */
-export const updateWeddingSchema = z.object({
-  groomFirstName: z.string().min(1).optional(),
-  groomLastName: z.string().min(1).optional(),
-  brideFirstName: z.string().min(1).optional(),
-  brideLastName: z.string().min(1).optional(),
-  nameOrder: z.enum(['BRIDE_FIRST', 'GROOM_FIRST']).optional(),
-  timeFormat: z.enum(['TWELVE_HOUR', 'TWENTY_FOUR_HOUR']).optional(),
-  enabledAddOns: z.array(z.string()).optional(),
-})
-
-/**
- * Schema for updating wedding couple names from settings page.
- */
+// The form validates all names, but collaborators submit only the fields they edited.
 export const updateWeddingDetailsSchema = z.object({
   groomFirstName: z.string().min(1, 'Groom first name is required'),
   groomLastName: z.string().min(1, 'Groom last name is required'),
@@ -44,6 +29,16 @@ export const updateWeddingDetailsSchema = z.object({
   brideLastName: z.string().min(1, 'Bride last name is required'),
   nameOrder: z.enum(['BRIDE_FIRST', 'GROOM_FIRST']).optional(),
   timeFormat: z.enum(['TWELVE_HOUR', 'TWENTY_FOUR_HOUR']).optional(),
+})
+
+export const weddingDetailsPatchSchema = updateWeddingDetailsSchema
+  .partial()
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
+    message: 'Provide at least one wedding detail to update',
+  })
+
+export const updateWeddingSchema = updateWeddingDetailsSchema.partial().extend({
+  enabledAddOns: z.array(z.string()).optional(),
 })
 
 export const toggleWeddingAddOnSchema = z.object({

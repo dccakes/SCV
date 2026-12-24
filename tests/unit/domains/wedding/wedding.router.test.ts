@@ -198,6 +198,27 @@ describe('weddingRouter', () => {
       })
     })
 
+    it('forwards only edited fields for the active wedding', async () => {
+      const caller = makeAuthCaller('user-123', 'wedding-456')
+      await caller.updateDetails({ timeFormat: 'TWELVE_HOUR' })
+      expect(mockUpdateWeddingFn).toHaveBeenCalledWith({
+        ctx: expect.objectContaining({ userId: 'user-123' }),
+        weddingId: 'wedding-456',
+        data: { timeFormat: 'TWELVE_HOUR' },
+      })
+    })
+
+    it.each([
+      {},
+      { nameOrder: 'OTHER' },
+      { timeFormat: 'OTHER' },
+    ])('rejects an empty or invalid patch %j before writing', async (input) => {
+      const caller = makeAuthCaller()
+      // @ts-expect-error Exercise invalid input from an untyped client.
+      await expect(caller.updateDetails(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+      expect(mockUpdateWeddingFn).not.toHaveBeenCalled()
+    })
+
     it('should reject invalid input (empty names)', async () => {
       const caller = makeAuthCaller()
 

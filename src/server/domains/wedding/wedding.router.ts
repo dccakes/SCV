@@ -15,8 +15,8 @@ import { weddingService } from '~/server/domains/wedding'
 import {
   createWeddingSchema,
   toggleWeddingAddOnSchema,
-  updateWeddingDetailsSchema,
   updateWeddingSchema,
+  weddingDetailsPatchSchema,
 } from '~/server/domains/wedding/wedding.validator'
 
 export const weddingRouter = createTRPCRouter({
@@ -75,22 +75,14 @@ export const weddingRouter = createTRPCRouter({
    * Update wedding details and display preferences from settings
    */
   updateDetails: protectedProcedure
-    .input(updateWeddingDetailsSchema)
+    .input(weddingDetailsPatchSchema)
     .mutation(async ({ ctx, input }) => {
       const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
 
-      // Update wedding names
       await weddingService.updateWedding({
         ctx: ctx.authz,
         weddingId,
-        data: {
-          groomFirstName: input.groomFirstName,
-          groomLastName: input.groomLastName,
-          brideFirstName: input.brideFirstName,
-          brideLastName: input.brideLastName,
-          ...(input.nameOrder ? { nameOrder: input.nameOrder } : {}),
-          ...(input.timeFormat ? { timeFormat: input.timeFormat } : {}),
-        },
+        data: input,
       })
 
       return { success: true }
