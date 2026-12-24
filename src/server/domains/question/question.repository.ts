@@ -197,6 +197,28 @@ export class QuestionRepository {
     return question !== null
   }
 
+  async findForRsvpSubmission(
+    weddingId: string,
+    questionIds: string[],
+    optionIds: string[]
+  ): Promise<Array<Pick<Question, 'id' | 'type' | 'allowOther'> & { options: { id: string }[] }>> {
+    return this.db.question.findMany({
+      where: {
+        id: { in: questionIds },
+        OR: [{ event: { weddingId } }, { website: { weddingId } }],
+      },
+      select: {
+        id: true,
+        type: true,
+        allowOther: true,
+        options: {
+          where: { id: { in: optionIds } },
+          select: { id: true },
+        },
+      },
+    })
+  }
+
   async eventBelongsToWedding(eventId: string, weddingId: string): Promise<boolean> {
     const event = await this.db.event.findFirst({
       where: { id: eventId, weddingId },
