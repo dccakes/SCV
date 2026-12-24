@@ -43,11 +43,14 @@ export default async function SettingsPage() {
           <div className='space-y-6'>
             {details ? (
               <WeddingSettingsForm
+                key={wedding.id}
                 initialData={{
                   groomFirstName: details.groomFirstName,
                   groomLastName: details.groomLastName,
                   brideFirstName: details.brideFirstName,
                   brideLastName: details.brideLastName,
+                  nameOrder: details.nameOrder,
+                  timeFormat: details.timeFormat,
                   weddingDate: details.weddingDate,
                   weddingLocation: details.weddingLocation,
                   primaryEventId: details.primaryEventId,
