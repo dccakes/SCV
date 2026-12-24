@@ -68,7 +68,7 @@ const main = () => {
   }
   if (result.added.length) {
     err(`\n${result.added.length} violation(s) were added to the baseline.`)
-    err('Fix the code instead; see docs/architecture.md.\n')
+    err('Fix the code instead; see docs/api/architecture-boundaries.md.\n')
     err(result.added.map(describe).join('\n'))
   }
   if (!result.pass) exit(1)

@@ -2,7 +2,7 @@
  * Architecture boundaries for OSWP.
  *
  * Every rule's `comment` is what a developer (or agent) sees when they break it, so each one says
- * what the rule protects and where the code should go instead. See docs/architecture.md.
+ * what the rule protects and where the code should go instead. See docs/api/architecture-boundaries.md.
  *
  * Severity:
  *   error  a layer boundary. New violations fail `npm run lint`.
@@ -10,7 +10,7 @@
  *
  * Existing violations live in .dependency-cruiser-known-violations.json and are ignored so the
  * build stays green while we clean up. Never regenerate that file to hide a new violation; only
- * regenerate it after removing violations (see docs/architecture.md).
+ * regenerate it after removing violations (see docs/api/architecture-boundaries.md).
  */
 
 // Files allowed to talk to the database client or Prisma directly.
