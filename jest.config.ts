@@ -48,6 +48,7 @@ export default async () => {
     // Better Auth's access-control plugin is ESM and imports its scoped packages.
     'better-auth',
     '@better-auth',
+    '@modelcontextprotocol',
     'react-phone-number-input',
     'libphonenumber-js',
     'posthog-node',

@@ -152,6 +152,7 @@ export class VendorRepository {
       contactPhone?: string
       notes?: string | null
       contacted?: boolean
+      status?: VendorStatus
       customFields?: Prisma.InputJsonValue | null
     }
   ): Promise<Vendor> {

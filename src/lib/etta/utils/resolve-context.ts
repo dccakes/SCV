@@ -13,30 +13,27 @@ export async function resolveEttaContext(params: {
   const isPlanner = actor !== 'guest'
 
   // Single parallel batch — concierge skips planner-only queries
-  const [
-    ettaActor,
-    wedding,
-    guestCount,
-    eventCount,
-    vendorCount,
-    pendingSuggestionCount,
-    memories,
-  ] = await Promise.all([
-    db.ettaActor.findUnique({ where: { weddingId } }),
-    db.wedding.findUnique({ where: { id: weddingId } }),
-    db.guest.count({ where: { weddingId } }),
-    db.event.count({ where: { weddingId } }),
-    isPlanner ? db.vendor.count({ where: { weddingId } }) : 0,
-    isPlanner ? db.ettaSuggestion.count({ where: { weddingId, status: 'pending' } }) : 0,
-    isPlanner
-      ? db.ettaMemory.findMany({
-          where: { weddingId },
-          orderBy: { createdAt: 'desc' },
-          take: 10,
-          select: { content: true },
-        })
-      : [],
-  ])
+  const [ettaActor, wedding, guestCount, events, vendorCount, pendingSuggestionCount, memories] =
+    await Promise.all([
+      db.ettaActor.findUnique({ where: { weddingId } }),
+      db.wedding.findUnique({ where: { id: weddingId } }),
+      db.guest.count({ where: { weddingId } }),
+      db.event.findMany({
+        where: { weddingId },
+        select: { id: true, name: true, date: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      isPlanner ? db.vendor.count({ where: { weddingId } }) : 0,
+      isPlanner ? db.ettaSuggestion.count({ where: { weddingId, status: 'pending' } }) : 0,
+      isPlanner
+        ? db.ettaMemory.findMany({
+            where: { weddingId },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+            select: { content: true },
+          })
+        : [],
+    ])
 
   if (!wedding) {
     throw new Error(`Wedding ${weddingId} not found`)
@@ -57,7 +54,12 @@ export async function resolveEttaContext(params: {
       brideLastName: wedding.brideLastName,
     },
     guestCount,
-    eventCount,
+    eventCount: events.length,
+    events: events.map(({ id, name, date }) => ({
+      id,
+      name,
+      date: date?.toISOString().slice(0, 10) ?? null,
+    })),
     vendorCount,
     pendingSuggestionCount,
     recentMemories: memories.map((m) => m.content),

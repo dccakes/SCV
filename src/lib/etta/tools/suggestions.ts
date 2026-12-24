@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client'
 import { tool, zodSchema } from 'ai'
 import { z } from 'zod'
 
@@ -18,37 +17,6 @@ export function getSuggestionTools(ctx: EttaContext) {
           orderBy: { createdAt: 'desc' },
           select: { id: true, summary: true, tier: true, actionType: true, createdAt: true },
         })
-      },
-    }),
-
-    create_suggestion: tool({
-      description: 'Creates a new T1/T2 suggestion for couple review',
-      inputSchema: zodSchema(
-        z.object({
-          actionType: z.string(),
-          tier: z.enum(['T1', 'T2']),
-          summary: z.string(),
-          payload: z.record(z.string(), z.unknown()),
-        })
-      ),
-      execute: async ({ actionType, tier, summary, payload }) => {
-        requireEttaPermission(ctx, { wedding: ['update'] })
-        const suggestion = await db.ettaSuggestion.create({
-          data: {
-            weddingId: ctx.weddingId,
-            actorId: ctx.ettaActorId,
-            actionType,
-            tier,
-            summary,
-            payload: payload as Prisma.InputJsonValue,
-            status: 'pending',
-          },
-        })
-        return {
-          suggestionId: suggestion.id,
-          status: 'pending',
-          message: 'Suggestion created for review',
-        }
       },
     }),
   }

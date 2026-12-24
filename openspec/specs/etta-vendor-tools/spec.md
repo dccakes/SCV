@@ -1,18 +1,18 @@
 ### Requirement: Etta can fetch category field definitions
-Etta SHALL have a `get_category_config` tool that returns the active field definitions for a given vendor category (wedding-specific override if it exists, otherwise system default).
+The `get_vendor` tool SHALL return the active field definitions for the vendor's category (wedding-specific override if it exists, otherwise system default).
 
 #### Scenario: Etta retrieves field definitions for a category
-- **WHEN** Etta calls `get_category_config` with a valid `VendorCategory`
-- **THEN** the tool returns the ordered array of field definitions (key, label, type) for that category
+- **WHEN** Etta calls `get_vendor` with a valid vendorId
+- **THEN** the tool returns the ordered array of field definitions (key, label, type) for that vendor's category
 
 #### Scenario: Wedding-specific config is returned when it exists
-- **WHEN** the couple's wedding has a custom config for the requested category
+- **WHEN** the couple's wedding has a custom config for the vendor's category
 - **THEN** Etta receives the wedding-specific definitions, not the system default
 
 ---
 
 ### Requirement: Etta can update vendor-level fields
-Etta SHALL have an `update_vendor` tool that allows direct (non-suggestion) updates to `contacted`, `notes`, and `customFields` on a vendor. This tool executes immediately, consistent with `update_vendor_quote`.
+Etta SHALL have an `update_vendor` tool that allows direct (non-suggestion) updates to vendor details, `status`, `contacted`, `scratchpad` (stored as `notes`), and `customFields`. This tool executes immediately, consistent with `update_vendor_quote`.
 
 #### Scenario: Etta marks a vendor as contacted
 - **WHEN** Etta calls `update_vendor` with `{ contacted: true }` for a valid vendorId
@@ -23,12 +23,12 @@ Etta SHALL have an `update_vendor` tool that allows direct (non-suggestion) upda
 - **THEN** the vendor's `customFields` is updated with the provided key-value pairs (merged, not replaced)
 
 #### Scenario: Etta updates vendor notes
-- **WHEN** Etta calls `update_vendor` with a `notes` string for a valid vendorId
-- **THEN** the vendor's `notes` field is updated
+- **WHEN** Etta calls `update_vendor` with a `scratchpad` string for a valid vendorId
+- **THEN** the vendor's `notes` field is replaced and the previous text is returned
 
 #### Scenario: Etta cannot update vendor fields for a vendor outside the couple's wedding
 - **WHEN** Etta calls `update_vendor` with a vendorId not belonging to the active wedding
-- **THEN** the tool returns an authorization error
+- **THEN** the tool returns an error
 
 ---
 
@@ -41,12 +41,14 @@ Etta SHALL have an `add_vendor_note` tool that appends a timestamped entry to th
 
 #### Scenario: Etta cannot add a note to a vendor outside the couple's wedding
 - **WHEN** Etta calls `add_vendor_note` with a vendorId not belonging to the active wedding
-- **THEN** the tool returns an authorization error and no entry is created
+- **THEN** the tool returns an error and no entry is created
 
 ---
 
 ### Requirement: Etta can suggest new category fields via the suggestion system
 Etta SHALL be able to propose a new field definition for a vendor category using the existing `EttaSuggestion` system with a new action type `SUGGEST_VENDOR_FIELD`. Etta MUST NOT create or modify `VendorCategoryConfig` directly.
+
+> Currently not available: the generic `create_suggestion` tool was removed because no screen lists suggestions for approval. The approval route still supports this action.
 
 #### Scenario: Etta suggests a new field for a category
 - **WHEN** Etta determines a useful field is missing from a category's definitions
@@ -62,9 +64,9 @@ Etta SHALL be able to propose a new field definition for a vendor category using
 
 ---
 
-### Requirement: get_vendor_list includes new vendor fields
-The existing `get_vendor_list` Etta tool SHALL include `contacted`, `notes`, and `customFields` in each vendor object returned.
+### Requirement: Vendor reads include the vendor-level fields
+The `list_vendors` tool SHALL return a compact row per vendor including `status` and `contacted`. The `get_vendor` tool SHALL also return `scratchpad` and `customFields`.
 
-#### Scenario: Vendor list response includes enriched fields
-- **WHEN** Etta calls `get_vendor_list`
-- **THEN** each vendor in the response includes `contacted` (boolean), `notes` (string or null), and `customFields` (object or null)
+#### Scenario: Vendor details include enriched fields
+- **WHEN** Etta calls `get_vendor`
+- **THEN** the response includes `contacted` (boolean), `scratchpad` (string or null), and `customFields` (object or null)

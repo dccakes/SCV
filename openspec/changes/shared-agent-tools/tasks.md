@@ -1,0 +1,6 @@
+- [x] Plan the tools and have two reviewers challenge them
+- [x] Shared runner, registry and both adapters
+- [x] The 24 agreed tools, tested against Postgres through a real MCP client
+- [x] Etta loads the shared list
+- [ ] Decisions in `design.md`, then vendor creation and budget tools
+- [ ] MCP login, wedding picker and the `/api/mcp` address

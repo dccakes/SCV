@@ -49,28 +49,6 @@ describe('getBudgetTools', () => {
 
   const tools = getBudgetTools(mockCtx)
 
-  describe('get_budget_summary', () => {
-    it('returns pending suggestion count as proxy', async () => {
-      mockDb.ettaSuggestion.count.mockResolvedValue(3)
-
-      const result = await tools.get_budget_summary.execute(
-        {},
-        { toolCallId: 'tc1', messages: [], abortSignal: undefined as never }
-      )
-
-      expect(mockDb.ettaSuggestion.count).toHaveBeenCalledWith({
-        where: {
-          weddingId: 'wedding-123',
-          actionType: 'upsert_budget_item',
-          status: 'pending',
-        },
-      })
-      expect(result).toEqual({
-        message: 'Budget tracking will be available soon. You have 3 pending suggestions.',
-      })
-    })
-  })
-
   describe('upsert_budget_item', () => {
     it('creates a pending T1 suggestion', async () => {
       mockDb.ettaSuggestion.create.mockResolvedValue({ id: 'sug-1' })

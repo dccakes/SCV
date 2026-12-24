@@ -6,7 +6,7 @@ jest.mock('~/server/db', () => ({
     ettaActor: { findUnique: jest.fn() },
     wedding: { findUnique: jest.fn() },
     guest: { count: jest.fn() },
-    event: { count: jest.fn() },
+    event: { findMany: jest.fn() },
     vendor: { count: jest.fn() },
     ettaSuggestion: { count: jest.fn() },
     ettaMemory: { findMany: jest.fn() },
@@ -20,7 +20,7 @@ jest.mock('~/lib/etta/provision', () => ({
 const mockEttaActor = db.ettaActor.findUnique as jest.Mock
 const mockWedding = db.wedding.findUnique as jest.Mock
 const mockGuestCount = db.guest.count as jest.Mock
-const mockEventCount = db.event.count as jest.Mock
+const mockEvents = db.event.findMany as jest.Mock
 const mockVendorCount = db.vendor.count as jest.Mock
 const mockSuggestionCount = db.ettaSuggestion.count as jest.Mock
 const mockMemories = db.ettaMemory.findMany as jest.Mock
@@ -56,7 +56,13 @@ function setupMocks(
         }
   )
   mockGuestCount.mockResolvedValue(overrides.guestCount ?? 25)
-  mockEventCount.mockResolvedValue(overrides.eventCount ?? 3)
+  mockEvents.mockResolvedValue(
+    Array.from({ length: overrides.eventCount ?? 3 }, (_, index) => ({
+      id: `event-${index + 1}`,
+      name: `Event ${index + 1}`,
+      date: index === 0 ? new Date('2027-06-12T00:00:00Z') : null,
+    }))
+  )
   mockVendorCount.mockResolvedValue(overrides.vendorCount ?? 5)
   mockSuggestionCount.mockResolvedValue(overrides.pendingSuggestionCount ?? 2)
   mockMemories.mockResolvedValue(
@@ -92,6 +98,11 @@ describe('resolveEttaContext', () => {
       },
       guestCount: 25,
       eventCount: 3,
+      events: [
+        { id: 'event-1', name: 'Event 1', date: '2027-06-12' },
+        { id: 'event-2', name: 'Event 2', date: null },
+        { id: 'event-3', name: 'Event 3', date: null },
+      ],
       vendorCount: 5,
       pendingSuggestionCount: 2,
       recentMemories: ['Bride prefers peonies', 'Budget is $30k'],

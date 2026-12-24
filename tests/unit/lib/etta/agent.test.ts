@@ -17,6 +17,8 @@ jest.mock('~/lib/etta/personas/planner', () => ({
   getPlannerTools: (...args: unknown[]) => mockGetPlannerTools(...args),
 }))
 
+jest.mock('~/server/agent-tools/registry', () => ({ agentTools: [{ name: 'find_guests' }] }))
+
 jest.mock('~/lib/etta/personas/concierge', () => ({
   getConciergeTools: (...args: unknown[]) => mockGetConciergeTools(...args),
 }))
@@ -376,5 +378,27 @@ describe('runEttaAgent', () => {
 
       expect(mockCaptureServerException).not.toHaveBeenCalled()
     })
+  })
+
+  it('does not copy shared tool results into the audit log, since they audit themselves', async () => {
+    await runEttaAgent({
+      actor: 'couple',
+      weddingId: 'wedding-1',
+      authz: { userId: 'user-1', activeOrganization: null },
+      messages: [{ role: 'user', content: 'Hi' }],
+    })
+    const { onStepEnd } = mockStreamText.mock.calls.at(-1)?.[0] as {
+      onStepEnd: (step: unknown) => Promise<void>
+    }
+    mockLogAudit.mockClear()
+
+    await onStepEnd({
+      text: '',
+      toolCalls: [],
+      toolResults: [{ toolName: 'find_guests' }, { toolName: 'memory_read' }],
+    })
+
+    const actions = mockLogAudit.mock.calls.map(([entry]) => entry.action)
+    expect(actions).toEqual(['memory_read', 'step_complete'])
   })
 })

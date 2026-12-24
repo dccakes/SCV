@@ -40,6 +40,7 @@ export interface EttaContext {
   }
   guestCount: number
   eventCount: number
+  events?: Array<{ id: string; name: string; date: string | null }>
   vendorCount: number
   pendingSuggestionCount: number
   recentMemories: string[]
@@ -85,7 +86,7 @@ export interface EttaSuggestionView {
 export interface AuditEntry {
   weddingId: string
   actorId: string
-  actorType: 'etta' | 'couple' | 'guest' | 'couple-bot'
+  actorType: 'etta' | 'mcp' | 'couple' | 'guest' | 'couple-bot'
   action: string
   resourceType: string
   resourceId?: string

@@ -1,4 +1,5 @@
 import type { EttaContext, EttaToolsetMode } from '~/lib/etta/types'
+import { AGENT_TOOL_GUIDANCE } from '~/server/agent-tools/guidance'
 
 const SUMMARISER_PROMPT = [
   'You are reviewing a concluded wedding-planning conversation.',
@@ -45,10 +46,17 @@ function buildPlannerPrompt(bride: string, groom: string, ctx: EttaContext) {
     '',
     `Current state: ${ctx.guestCount} guests, ${ctx.eventCount} events, ${ctx.vendorCount} vendors, ${ctx.pendingSuggestionCount} pending suggestions.`,
     '',
-    'Action tiers:',
-    '- T0: Auto-execute (save preferences, complete milestones)',
-    '- T1: Create as pending suggestion for couple review (vendor suggestions, budget changes)',
-    '- T2: Draft only, requires explicit approval (send communications, confirm vendors)',
+    `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
+    ...(ctx.events ?? []).map(
+      ({ id, name, date }) => `Event: ${name}, ${date ?? 'no date yet'}, eventId ${id}`
+    ),
+    '',
+    'How changes work:',
+    '- T0: Saved immediately (guests, invitations, events, tasks, milestones, vendor details, quotes and notes)',
+    '- T1: Create as pending suggestion for couple review (new vendors, budget changes)',
+    '- T2: Draft only, requires explicit approval (send communications)',
+    '',
+    ...AGENT_TOOL_GUIDANCE,
   ]
 
   if (ctx.recentMemories.length > 0) {
