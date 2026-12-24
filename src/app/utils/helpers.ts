@@ -8,6 +8,74 @@ function formatDateStandard(date: Date | null | undefined) {
   })
 }
 
+export type WeddingNameOrder = 'BRIDE_FIRST' | 'GROOM_FIRST'
+export type WeddingTimeFormat = 'TWELVE_HOUR' | 'TWENTY_FOUR_HOUR'
+
+type CoupleNameInput = {
+  brideFirstName?: string | null
+  brideLastName?: string | null
+  groomFirstName?: string | null
+  groomLastName?: string | null
+  nameOrder?: WeddingNameOrder | null
+}
+
+function getCoupleNameOrder(wedding: CoupleNameInput) {
+  const bride = {
+    firstName: wedding.brideFirstName?.trim() ?? '',
+    lastName: wedding.brideLastName?.trim() ?? '',
+  }
+  const groom = {
+    firstName: wedding.groomFirstName?.trim() ?? '',
+    lastName: wedding.groomLastName?.trim() ?? '',
+  }
+  return wedding.nameOrder === 'GROOM_FIRST' ? [groom, bride] : [bride, groom]
+}
+
+function formatCoupleNames(wedding: CoupleNameInput): string {
+  return getCoupleNameOrder(wedding)
+    .map(({ firstName }) => firstName)
+    .filter(Boolean)
+    .join(' & ')
+}
+
+function formatCoupleFullNames(wedding: CoupleNameInput): string[] {
+  return getCoupleNameOrder(wedding)
+    .map(({ firstName, lastName }) => [firstName, lastName].filter(Boolean).join(' '))
+    .filter(Boolean)
+}
+
+function formatCoupleInitials(wedding: CoupleNameInput): string {
+  return getCoupleNameOrder(wedding)
+    .map(({ firstName }) => firstName[0] ?? '')
+    .filter(Boolean)
+    .join(' & ')
+}
+
+function formatWeddingTime(time: string, format?: WeddingTimeFormat | null): string {
+  // Older event forms stored AM/PM strings. Native time inputs store HH:mm.
+  const match = time.trim().match(/^(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?$/i)
+  if (!match) return time
+
+  let hour = Number(match[1])
+  const minutes = match[2]
+  const period = match[3]?.toUpperCase()
+  if (period) {
+    if (hour < 1 || hour > 12) return time
+    hour = (hour % 12) + (period === 'PM' ? 12 : 0)
+  } else if (hour > 23) {
+    return time
+  }
+
+  if (format === 'TWELVE_HOUR') {
+    return `${hour % 12 || 12}:${minutes} ${hour >= 12 ? 'PM' : 'AM'}`
+  }
+  return `${String(hour).padStart(2, '0')}:${minutes}`
+}
+
+function formatTime12Hour(time: string): string {
+  return formatWeddingTime(time, 'TWELVE_HOUR')
+}
+
 // format: 01.24.2024
 function formatDateNumber(date: Date | null | undefined) {
   if (!date) return
@@ -150,9 +218,15 @@ export {
   convertDate,
   dataUrlToFile,
   debounce,
+  formatCoupleFullNames,
+  formatCoupleInitials,
+  formatCoupleNames,
   formatDateHTML5,
   formatDateNumber,
   formatDateStandard,
+  formatTime12Hour,
+  formatWeddingTime,
   generateRandomColor,
   generateTimes,
+  getCoupleNameOrder,
 }
