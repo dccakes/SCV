@@ -10,6 +10,9 @@ OSWP follows a **domain-driven architecture** with clear separation of concerns 
 - **Reusability** - Services can be used anywhere in the application
 - **Maintainability** - Changes are isolated to single domains
 
+These boundaries are enforced automatically by `npm run lint`. See
+[Architecture Boundaries](./architecture-boundaries.md) for the rules and how the baseline works.
+
 ---
 
 ## Layer Architecture
@@ -265,7 +268,11 @@ flowchart LR
 
 ### Domain Errors
 
-Domain services throw `TRPCError` with appropriate codes:
+**Target pattern:** domain and application code throw domain error classes (see
+`src/server/domains/seating/seating.errors.ts`) and the router translates them to `TRPCError`. The
+`domain-does-not-throw-transport-errors` lint rule warns on new `TRPCError` usage outside routers.
+
+**Current state:** most domain services still throw `TRPCError` directly, with these codes:
 
 | Code | Usage |
 |------|-------|
@@ -321,7 +328,8 @@ npm run test:unit -- --testPathPattern=domains/event
 - Use application services for cross-domain operations
 - Validate all inputs with Zod schemas
 - Include authorization checks in services
-- Use barrel exports for clean imports
+- Import concrete files inside a domain; use a domain's `index.ts` only from outside it
+- Run `npm run lint` before committing; it checks the boundaries below
 
 ### DON'T
 

@@ -17,7 +17,8 @@
       "!tests/unit/coverage",
       "!next-env.d.ts",
       "!src/types.gen.ts",
-      "!src/lib/pickle-iq-sdk"
+      "!src/lib/pickle-iq-sdk",
+      "!.dependency-cruiser-known-violations.json"
     ]
   },
   "formatter": {

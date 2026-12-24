@@ -2,7 +2,7 @@
 
 ## Quick Reference
 
-**Architecture (see DOMAIN_MIGRATION_PLAN.md for details):**
+**Architecture (details: `docs/api/architecture.md`, enforced rules: `docs/api/architecture-boundaries.md`):**
 
 ```
 server/
@@ -12,11 +12,17 @@ server/
 │       ├── event.service.ts      ← Business logic
 │       ├── event.validator.ts    ← Zod schemas
 │       ├── event.types.ts        ← Domain types
-│       └── event.router.ts       ← tRPC router (THIN - orchestration only)
+│       ├── event.router.ts       ← tRPC router (THIN - orchestration only)
+│       └── index.ts              ← Composition root: wires db → repository → service
 │
 ├── application/          ← Cross-domain orchestration (Dashboard, RSVP flow)
 └── infrastructure/       ← Technical services (Database, S3, Email)
 ```
+
+**Architecture is linted.** `npm run lint` runs dependency-cruiser after Biome and fails on any new
+boundary violation. When it fails, read the rule's message: it says where the code belongs. Fix the
+code. Never add entries to `.dependency-cruiser-known-violations.json` to make it pass. After you fix
+a baselined violation, run `npm run lint:arch:baseline` and commit the smaller file.
 
 **Non-Negotiables:**
 
@@ -37,9 +43,12 @@ YOU MUST FOLLOW A TDD APPROACH
 
 | Layer | Responsibility | Can Call | Cannot Call |
 |-------|---------------|----------|-------------|
-| **Router** | Input validation, auth, orchestration | Service | Repository, Other Services |
-| **Service** | Business logic, validation | Repository | Router, Other Services (use Application layer) |
-| **Repository** | Database queries | Prisma | Service, Router |
+| **Router** | Input validation, auth, delegation | One service (domain or application) | Repository, `db`, Prisma |
+| **Application service** | Cross-domain orchestration, transactions | Domain services | Router, tRPC wiring |
+| **Domain service** | Business logic, validation, authorization | Own repository | Other domains' services/repositories, application layer, `db`, Prisma |
+| **Repository** | Database queries | `db` / Prisma | Service, Router |
+| **Infrastructure** | DB client, storage, analytics | Nothing in `domains/`, `application/` or UI | |
+| **UI** (`components/`, `hooks/`, `templates/`) | Rendering | tRPC client; server validators, types, `*.rules.ts` | Services, repositories, infrastructure |
 
 **Responsive Design:**
 
@@ -52,7 +61,8 @@ YOU MUST FOLLOW A TDD APPROACH
 
 ```bash
 npm run dev             # Development server
-npm run lint            # Check for errors
+npm run lint            # Biome + architecture boundaries (new violations only)
+npm run lint:arch:report # Every architecture violation, including baselined debt
 npm run lint:fix        # Fix auto-fixable issues
 npm run build           # Production build
 npm run test:unit       # run unit tests
@@ -75,24 +85,15 @@ npm run test:unit       # run unit tests
 
 ### Domain-Driven Structure
 
-See `DOMAIN_MIGRATION_PLAN.md` for complete architecture details.
+See `docs/api/architecture.md` for the full architecture and `docs/api/architecture-boundaries.md`
+for the rules `npm run lint` enforces.
 
-**8 Core Domains:**
-
-1. **Event** - Wedding events/ceremonies
-2. **Guest** - Individual guests
-3. **Household** - Guest groups/addresses
-4. **Invitation** - Event invitations & RSVPs
-5. **Gift** - Gift tracking
-6. **Question** - RSVP questions (Event + Website)
-7. **Website** - Wedding website config
-8. **User** - User accounts
-
-**3 Application Services:**
-
-1. **Dashboard** - Multi-domain aggregation
-2. **RSVP Submission** - Guest RSVP flow
-3. **Household Management** - Complex household operations
+- **Domains** live in `src/server/domains/<name>/` (one folder per business entity: event, guest,
+  household, invitation, gift, question, website, wedding, vendor, task, milestone, seating, ...).
+  List the folder for the current set rather than trusting a list here.
+- **Application services** live in `src/server/application/<use-case>/` and are the only place
+  where more than one domain is coordinated (dashboard, rsvp-submission, household-management, ...).
+- **Infrastructure** lives in `src/server/infrastructure/` and never imports business code.
 
 ---
 
@@ -1325,7 +1326,7 @@ After tests pass, ask:
 8. **Test behavior** - Not implementation
 
 **When in doubt:**
-- Check `DOMAIN_MIGRATION_PLAN.md` for architecture
+- Check `docs/api/architecture.md` for architecture, and run `npm run lint`
 - Business logic? → Service
 - Database query? → Repository
 - Multiple domains? → Application Service

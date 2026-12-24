@@ -10,7 +10,7 @@
  * Duplicate check is inside the transaction to reduce the TOCTOU window
  * (a DB-level @@unique([weddingId, email]) constraint is the final guard).
  *
- * @see ARCHITECTURAL_VIOLATIONS.md — cross-domain orchestration is expected here
+ * @see docs/api/architecture-boundaries.md — cross-domain orchestration is expected here
  */
 
 // biome-ignore lint/style/noRestrictedImports: application service, cross-domain orchestration is expected
