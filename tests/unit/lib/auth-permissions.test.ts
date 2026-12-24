@@ -1,4 +1,4 @@
-import { organizationRoles } from '~/lib/auth-permissions'
+import { authzStatement, organizationRoles, type PermissionRequest } from '~/lib/auth-permissions'
 
 describe('Better Auth organization role permissions', () => {
   it('grants owners the complete wedding workspace permission matrix', () => {
@@ -33,7 +33,7 @@ describe('Better Auth organization role permissions', () => {
     expect(organizationRoles.admin.authorize({ organization: ['delete'] }).success).toBe(false)
   })
 
-  it('lets members manage wedding planning data but not workspace membership', () => {
+  it('lets members manage wedding planning data', () => {
     expect(
       organizationRoles.member.authorize({
         wedding: ['read', 'update'],
@@ -43,23 +43,27 @@ describe('Better Auth organization role permissions', () => {
         budget: ['read', 'create', 'update', 'delete'],
       }).success
     ).toBe(true)
-
-    expect(
-      organizationRoles.member.authorize({
-        member: ['create'],
-        invitation: ['create'],
-        organization: ['update'],
-      }).success
-    ).toBe(false)
   })
 
-  it('denies viewers all workspace permissions', () => {
-    expect(
-      organizationRoles.viewer.authorize({
-        wedding: ['read'],
-        event: ['read'],
-        guest: ['read'],
-      }).success
-    ).toBe(false)
+  it.each<PermissionRequest>([
+    { organization: ['update'] },
+    { organization: ['delete'] },
+    { member: ['create'] },
+    { member: ['update'] },
+    { member: ['delete'] },
+    { invitation: ['create'] },
+    { invitation: ['cancel'] },
+    { guest_invitation: ['send'] },
+    { guest_invitation: ['resend'] },
+  ])('denies members %j', (permission) => {
+    expect(organizationRoles.member.authorize(permission).success).toBe(false)
+  })
+
+  const workspacePermissions = Object.entries(authzStatement).flatMap(([resource, actions]) =>
+    actions.map((action) => ({ resource, action }))
+  )
+
+  it.each(workspacePermissions)('denies viewers $resource:$action', ({ resource, action }) => {
+    expect(organizationRoles.viewer.authorize({ [resource]: [action] }).success).toBe(false)
   })
 })
