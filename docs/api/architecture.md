@@ -276,29 +276,31 @@ flowchart LR
 
 ### Domain Errors
 
-**Target pattern:** domain and application code throw domain error classes (see
-`src/server/domains/seating/seating.errors.ts`) and the router translates them to `TRPCError`. The
-`domain-does-not-throw-transport-errors` lint rule warns on new `TRPCError` usage outside routers.
+Domain and application code throw errors from `~/server/shared/domain-error` and never import
+tRPC. One middleware in `src/server/api/trpc.ts` translates them for every procedure:
 
-**Current state:** most domain services still throw `TRPCError` directly, with these codes:
+| Throw | Client sees |
+|-------|-------------|
+| `NotFoundError` | `NOT_FOUND` |
+| `ForbiddenError` | `FORBIDDEN` |
+| `ValidationError` | `BAD_REQUEST` |
+| `ConflictError` | `CONFLICT` |
+| `PreconditionFailedError` | `PRECONDITION_FAILED` |
 
-| Code | Usage |
-|------|-------|
-| `NOT_FOUND` | Resource doesn't exist |
-| `FORBIDDEN` | User lacks permission |
-| `BAD_REQUEST` | Invalid input/business rule violation |
-| `UNAUTHORIZED` | Not authenticated |
+`UNAUTHORIZED` (not signed in) stays in `protectedProcedure`; it is not a domain concern.
 
 ### Example
 
 ```typescript
-if (!event || event.userId !== userId) {
-  throw new TRPCError({
-    code: 'NOT_FOUND',
-    message: 'Event not found or access denied',
-  })
+import { NotFoundError } from '~/server/shared/domain-error'
+
+if (!event) {
+  throw new NotFoundError('Event not found')
 }
 ```
+
+See `architecture-boundaries.md` for when to use each kind and how to migrate a service that still
+throws `TRPCError` (enforced by `domain-does-not-throw-transport-errors`).
 
 ---
 

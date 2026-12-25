@@ -49,10 +49,11 @@ fail the build.
 | `ui-does-not-use-server-internals` | error | Client code imports only validators, types and pure rules from `src/server` |
 | `app-does-not-use-repositories` | error | Pages and route handlers call services |
 | `src-does-not-import-tests` | error | Production code never imports `tests/` |
+| `domain-does-not-throw-transport-errors` | error | Domain and application code throw domain errors, never `TRPCError` |
+| `shared-kernel-is-a-leaf` | error | `src/server/shared` imports nothing from the app or from tRPC/Prisma |
 | `prisma-leaks-into-domain-model` | warn | Domain types and validators own their types instead of re-using Prisma's |
 | `use-infrastructure-database-entrypoint` | warn | One way in to the database: `~/server/infrastructure/database` |
 | `domain-model-coupling` | warn | Cross-domain type imports, usually a sign of a wrong boundary |
-| `domain-does-not-throw-transport-errors` | warn | Domain and application code don't depend on tRPC |
 | `lib-is-not-a-feature-layer` | warn | `src/lib` holds helpers; features such as Etta belong in `src/server` |
 
 Each rule's message says where the code should go instead. Read it before changing anything.
@@ -83,11 +84,32 @@ The baseline may only shrink:
 - **You believe a rule is wrong:** change the rule in `.dependency-cruiser.cjs` in its own pull
   request and explain why, rather than working around it.
 
+## Domain errors
+
+Services throw errors from `~/server/shared/domain-error`, never `TRPCError`:
+
+| Throw | When | Client sees |
+|---|---|---|
+| `NotFoundError` | The thing does not exist, or the caller may not know it exists | `NOT_FOUND` |
+| `ForbiddenError` | The caller is known but not allowed to do this | `FORBIDDEN` |
+| `ValidationError` | The request breaks a business rule about its own data | `BAD_REQUEST` |
+| `ConflictError` | The request clashes with current state (duplicates, concurrent edits) | `CONFLICT` |
+| `PreconditionFailedError` | The system is not in a state that allows this yet | `PRECONDITION_FAILED` |
+
+Extend one for a domain-specific case (`class SeatAlreadyTakenError extends ConflictError`). The
+message is shown to the user; put technical detail in `cause`.
+
+Every procedure translates them in one place: a middleware in `src/server/api/trpc.ts` calls
+`toTRPCError` from `src/server/api/domain-error.ts`. Routers do not need try/catch.
+
+**Migrating an existing service:** 25 files still throw `TRPCError` (baselined). When you convert
+one, check its callers that run outside tRPC: a few pages and application services catch
+`TRPCError` by code (`grep -rn "instanceof TRPCError" src`), and Etta's agent treats non-`TRPCError`
+errors as server failures. Update those to check `DomainError` in the same change, then run
+`npm run lint:arch:baseline`.
+
 ## Open design decisions
 
-- **Domain errors.** There is no shared domain error type yet. Until one exists,
-  `domain-does-not-throw-transport-errors` stays a warning. `seating.errors.ts` shows the intended
-  pattern.
 - **Cross-domain transactions.** Repositories already accept `Prisma.TransactionClient`, but no
   shared helper exists to open a transaction from an application service, which is why eight
   services still suppress the Prisma rule.

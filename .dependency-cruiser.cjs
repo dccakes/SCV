@@ -66,6 +66,26 @@ module.exports = {
       to: { path: ['\\.router\\.ts$', '^src/server/api/'] },
     },
 
+    // ── Shared kernel ───────────────────────────────────────────────────────────────────────────
+    {
+      name: 'shared-kernel-is-a-leaf',
+      severity: 'error',
+      comment:
+        'src/server/shared holds concepts every layer uses (domain errors). It must not import ' +
+        'domains, application, api, infrastructure, db, UI or any transport library, or every ' +
+        'layer would inherit that dependency.',
+      from: { path: '^src/server/shared/' },
+      to: {
+        path: [
+          '^src/server/(domains|application|api|authz|infrastructure|scripts)/',
+          '^src/server/db\\.ts$',
+          UI,
+          TRPC,
+          PRISMA,
+        ],
+      },
+    },
+
     // ── Infrastructure ──────────────────────────────────────────────────────────────────────────
     {
       name: 'infrastructure-is-a-leaf',
@@ -176,10 +196,12 @@ module.exports = {
     },
     {
       name: 'domain-does-not-throw-transport-errors',
-      severity: 'warn',
+      severity: 'error',
       comment:
-        'Domain and application code should not depend on tRPC. Throw a domain error (see ' +
-        'src/server/domains/seating/seating.errors.ts) and translate it at the router.',
+        'Domain and application code must not depend on tRPC. Throw NotFoundError, ' +
+        'ForbiddenError, ValidationError, ConflictError or PreconditionFailedError from ' +
+        '~/server/shared/domain-error (or a subclass). The tRPC layer translates them in one ' +
+        'place: src/server/api/domain-error.ts.',
       from: {
         path: '^src/server/(domains|application)/',
         pathNot: ['\\.router\\.ts$', '/index\\.ts$'],

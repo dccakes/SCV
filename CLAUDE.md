@@ -16,7 +16,8 @@ server/
 │       └── index.ts              ← Composition root: wires db → repository → service
 │
 ├── application/          ← Cross-domain orchestration (Dashboard, RSVP flow)
-└── infrastructure/       ← Technical services (Database, S3, Email)
+├── infrastructure/       ← Technical services (Database, S3, Email)
+└── shared/               ← Shared kernel: domain errors used by every layer (imports nothing)
 ```
 
 **Architecture is linted.** `npm run lint` runs dependency-cruiser after Biome and fails on any new
@@ -147,7 +148,7 @@ async create(userId: string, data: CreateEventInput) {
 ```typescript
 // ✅ GOOD - Service contains business logic
 // server/domains/event/event.service.ts
-import { TRPCError } from '@trpc/server'
+import { ValidationError } from '~/server/shared/domain-error'
 import { EventRepository } from './event.repository'
 import { type CreateEventInput } from './event.types'
 
@@ -159,10 +160,8 @@ export class EventService {
     if (data.date) {
       const eventDate = new Date(data.date)
       if (eventDate < new Date()) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Event date cannot be in the past',
-        })
+        // ✅ Domain error, not TRPCError: the API layer maps it to BAD_REQUEST
+        throw new ValidationError('Event date cannot be in the past')
       }
     }
 
@@ -188,6 +187,8 @@ async createEvent(userId: string, data: CreateEventInput) {
 
 **Service Rules:**
 - ✅ Business logic and validation
+- ✅ Throw `NotFoundError`, `ForbiddenError`, `ValidationError`, `ConflictError` or
+  `PreconditionFailedError` from `~/server/shared/domain-error`; never `TRPCError`
 - ✅ Call own repository
 - ✅ Authorization checks
 - ❌ NO database access (use repository)
@@ -369,7 +370,7 @@ async createEvent(userId: string, data: CreateEventInput) {
 
 ```typescript
 // tests/unit/domains/wedding/wedding.service.test.ts
-import { TRPCError } from '@trpc/server'
+import { ConflictError } from '~/server/shared/domain-error'
 
 jest.mock('~/server/domains/wedding/wedding.repository')
 jest.mock('~/server/infrastructure/database/client')
@@ -438,7 +439,7 @@ describe('WeddingService', () => {
           brideFirstName: 'Jane',
           brideLastName: 'Smith',
         })
-      ).rejects.toThrow(TRPCError)
+      ).rejects.toThrow(ConflictError)
 
       // Should NOT call repository when duplicate detected
       expect(mockCreateFn).not.toHaveBeenCalled()
@@ -605,7 +606,7 @@ export const resetMocks = (): void => {
 
 ```typescript
 // tests/unit/domains/event/event.service.test.ts
-import { TRPCError } from '@trpc/server'
+import { ValidationError } from '~/server/shared/domain-error'
 
 // 1. FIRST: Declare the mock (hoisted by Jest)
 jest.mock('~/server/domains/event/event.repository')
@@ -659,7 +660,7 @@ describe('EventService', () => {
           eventName: 'Wedding',
           date: '2020-01-01',
         })
-      ).rejects.toThrow(TRPCError)
+      ).rejects.toThrow(ValidationError)
 
       // Repository should NOT be called
       expect(mockCreateFn).not.toHaveBeenCalled()

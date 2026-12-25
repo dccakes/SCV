@@ -239,6 +239,356 @@
   },
   {
     "type": "dependency",
+    "from": "src/server/application/event-management/event-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/guest-insights/guest-insights.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/household-invite/household-invite.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/household-management/household-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/member-management/member-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/self-fill-registration/self-fill-registration.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/website-management/website-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/budget/budget.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/communication-log/communication-log.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/event/event.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/gift/gift.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/guest-tag/guest-tag.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/guest/guest.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/invitation/invitation.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/messaging/messaging.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/milestone/milestone.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/question/question.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/seating/seating.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/task/task.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/user/user.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/vendor/vendor.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website-section/website-section.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
     "from": "src/server/domains/household/household.router.ts",
     "to": "src/server/domains/event/index.ts",
     "unresolvedTo": "~/server/domains/event",
@@ -884,356 +1234,6 @@
     "rule": {
       "severity": "error",
       "name": "ui-does-not-use-server-internals"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/event-management/event-management.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/guest-insights/guest-insights.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/household-invite/household-invite.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/household-management/household-management.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/member-management/member-management.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/self-fill-registration/self-fill-registration.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/website-management/website-management.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/budget/budget.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/communication-log/communication-log.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/event/event.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/gift/gift.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/guest-tag/guest-tag.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/guest/guest.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/invitation/invitation.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/messaging/messaging.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/milestone/milestone.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/question/question.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/seating/seating.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/task/task.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/user/user.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/vendor/vendor.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/website-section/website-section.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/website/website.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/domains/wedding/wedding.service.ts",
-    "to": "node_modules/@trpc/server/dist/index.d.mts",
-    "unresolvedTo": "@trpc/server",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "domain-does-not-throw-transport-errors"
     }
   },
   {
