@@ -14,8 +14,6 @@ export const communicationLogService = new CommunicationLogService(communication
 
 // Export classes for testing/DI
 export { CommunicationLogRepository } from '~/server/domains/communication-log/communication-log.repository'
-// Export router
-export { communicationLogRouter } from '~/server/domains/communication-log/communication-log.router'
 export { CommunicationLogService } from '~/server/domains/communication-log/communication-log.service'
 // Export types
 export type {

@@ -25,7 +25,9 @@ into another domain's services or repositories.
 
 `index.ts` in each domain and application folder is a **composition root**: it constructs
 repositories with `db` and exports ready-to-use services. Code inside the same domain imports
-concrete files (`~/server/domains/gift/gift.service`), never its own `index.ts`.
+concrete files (`~/server/domains/gift/gift.service`), never its own `index.ts`. Routers import their
+service from `index.ts`, so `index.ts` must never re-export or define a router; `root.ts` imports
+routers from their `*.router.ts` files.
 
 ## Rules
 
@@ -35,6 +37,7 @@ fail the build.
 | Rule | Severity | What it protects |
 |---|---|---|
 | `no-circular` | error | No runtime import cycles (they cause TDZ crashes in the bundle) |
+| `composition-root-exports-no-routers` | error | `index.ts` wires services only; it never re-exports or defines a router |
 | `infrastructure-is-a-leaf` | error | Infrastructure never imports business code or UI |
 | `server-does-not-import-ui` | error | `src/server` never imports `app`, `components`, `hooks`, `templates` |
 | `db-only-in-repositories` | error | Only repositories, infrastructure and composition roots touch `db` |

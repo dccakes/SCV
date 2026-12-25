@@ -49,6 +49,23 @@ module.exports = {
       },
     },
 
+    {
+      name: 'composition-root-exports-no-routers',
+      severity: 'error',
+      comment:
+        'index.ts is a composition root: it wires db → repositories → services and exports the ' +
+        'services. It must not re-export or define tRPC routers, because routers import their ' +
+        'service from index.ts, which creates a runtime cycle. Import routers from their ' +
+        '*.router.ts file (see src/server/api/root.ts).',
+      from: {
+        path: [
+          '^src/server/(domains|application)/index\\.ts$',
+          '^src/server/(domains|application)/[^/]+/index\\.ts$',
+        ],
+      },
+      to: { path: ['\\.router\\.ts$', '^src/server/api/'] },
+    },
+
     // ── Infrastructure ──────────────────────────────────────────────────────────────────────────
     {
       name: 'infrastructure-is-a-leaf',

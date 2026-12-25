@@ -79,7 +79,7 @@ src/server/domains/{domain}/
 ├── {domain}.router.ts      # tRPC procedures
 ├── __mocks__/              # Test mocks
 │   └── {domain}.repository.ts
-└── index.ts                # Barrel export
+└── index.ts                # Composition root: db → repositories → services (never routers)
 ```
 
 ### Rules
@@ -127,7 +127,7 @@ src/server/application/{service}/
 ├── {service}.validator.ts  # Input validation
 ├── {service}.service.ts    # Orchestration logic
 ├── {service}.router.ts     # tRPC procedures
-└── index.ts                # Barrel export
+└── index.ts                # Composition root: db → repositories → services (never routers)
 ```
 
 ### Rules
@@ -200,7 +200,9 @@ src/server/infrastructure/
 
 ### Root Router Aggregation
 
-All domain and application service routers are aggregated in a single root router:
+All domain and application service routers are aggregated in a single root router. `root.ts`
+imports each router from its `*.router.ts` file, never from an `index.ts` barrel (that would create
+an import cycle; the `composition-root-exports-no-routers` rule enforces it):
 
 ```typescript
 export const appRouter = createTRPCRouter({
