@@ -12,6 +12,12 @@ import { isVoyagePage } from '~/templates/voyage/site'
 const isPostHogProxyPath = (pathname: string): boolean =>
   pathname === POSTHOG_PROXY_PATH || pathname.startsWith(`${POSTHOG_PROXY_PATH}/`)
 
+// Addresses called by assistants such as Claude, not people. They carry a token instead of a
+// session, and need a 401 rather than a redirect to start signing in. They must not be given
+// the locale cookie either: Better Auth refuses token requests that have cookies but no
+// browser origin, so a client that stores cookies could not refresh its access.
+const ASSISTANT_PREFIXES = ['/api/mcp', '/api/auth/oauth2', '/.well-known']
+
 const PUBLIC_PREFIXES = ['/auth', '/api/auth', '/join', '/blog', '/api/webhooks', '/api/cron']
 
 // Guest-facing tRPC procedures that must be reachable without a session. The
@@ -66,9 +72,12 @@ const isPublicWebsitePath = (pathname: string): boolean => {
   return false
 }
 
+const hasPrefix = (pathname: string, prefixes: string[]): boolean =>
+  prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+
 const isPublicPath = (pathname: string): boolean =>
   PUBLIC_EXACT_PATHS.includes(pathname) ||
-  PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) ||
+  hasPrefix(pathname, PUBLIC_PREFIXES) ||
   isPublicTrpcPath(pathname) ||
   isPublicWebsitePath(pathname)
 
@@ -95,7 +104,7 @@ const buildLocaleResponse = (req: NextRequest, locale: Locale): NextResponse => 
 
 export async function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname
-  if (isPostHogProxyPath(pathname)) {
+  if (isPostHogProxyPath(pathname) || hasPrefix(pathname, ASSISTANT_PREFIXES)) {
     return NextResponse.next()
   }
   const langOverride = req.cookies.get('lang-override')?.value
