@@ -180,17 +180,6 @@ module.exports = {
       to: { path: '^src/server/api/' },
     },
 
-    {
-      name: 'application-uses-domain-services',
-      severity: 'warn',
-      comment:
-        'Per docs/api/architecture.md, application services orchestrate domain SERVICES and do ' +
-        'not reach into repositories. Call (or add) a method on the owning domain service. ' +
-        'index.ts composition roots may still construct repositories.',
-      from: { path: '^src/server/application/', pathNot: ['/index\\.ts$', '\\.router\\.ts$'] },
-      to: { path: '\\.repository\\.ts$', dependencyTypesNot: ['type-only'] },
-    },
-
     // ── UI ──────────────────────────────────────────────────────────────────────────────────────
     {
       name: 'ui-does-not-use-server-internals',

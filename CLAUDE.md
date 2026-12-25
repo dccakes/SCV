@@ -44,7 +44,7 @@ YOU MUST FOLLOW A TDD APPROACH
 | Layer | Responsibility | Can Call | Cannot Call |
 |-------|---------------|----------|-------------|
 | **Router** | Input validation, auth, delegation | One service (domain or application) | Repository, `db`, Prisma |
-| **Application service** | Cross-domain orchestration, transactions | Domain services | Router, tRPC wiring |
+| **Application service** | Use-case orchestration, transactions | Domain services and repositories | Router, tRPC wiring |
 | **Domain service** | Business logic, validation, authorization | Own repository | Other domains' services/repositories, application layer, `db`, Prisma |
 | **Repository** | Database queries | `db` / Prisma | Service, Router |
 | **Infrastructure** | DB client, storage, analytics | Nothing in `domains/`, `application/` or UI | |
@@ -278,6 +278,11 @@ export class HouseholdManagementService {
   }
 }
 ```
+
+**Application services may also use repositories directly** (standard DDD): load what a use case
+needs, call domain services or pure domain functions for the rules, then save through repositories.
+What they must NOT do is hold business rules themselves; if you are writing an `if` about the
+business, it belongs in a domain service or a `*.rules.ts` function.
 
 ---
 

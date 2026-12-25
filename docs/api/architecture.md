@@ -53,6 +53,7 @@ graph TB
     PROC --> AS
     PROC --> DS
     AS --> DS
+    AS --> DR
     DS --> DR
     DS --> DV
     DR --> DB
@@ -133,9 +134,14 @@ src/server/application/{service}/
 
 | Allowed | Not Allowed |
 |---------|-------------|
-| Call multiple domain services | Contain business logic |
-| Coordinate transactions | Access repositories directly |
-| Aggregate data | Bypass domain services |
+| Call multiple domain services | Contain business rules (put them in a domain service or `*.rules.ts`) |
+| Load and save through any domain's repository | Use `db` or Prisma directly |
+| Coordinate transactions | Import tRPC wiring (`src/server/api`) |
+| Aggregate data for a use case | |
+
+Following standard DDD, an application service is the use case: it loads aggregates through
+repositories, asks the domain to apply the rules, and persists the result. Domain services stay
+within their own domain.
 
 ### Example: Household Creation Flow
 

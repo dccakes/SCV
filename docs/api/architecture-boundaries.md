@@ -12,7 +12,7 @@ app/ (pages, route handlers)        components/ hooks/ templates/
         │                                    │  (validators, types, *.rules.ts only)
         ▼                                    ▼
 *.router.ts  ──────────────►  application/<use-case>  (cross-domain orchestration)
-        │                              │
+        │                              │  (may call domain services AND repositories)
         ▼                              ▼
 domains/<d>/*.service.ts  ───►  domains/<d>/*.repository.ts  ───►  infrastructure/
         │                                                           (db, storage, analytics)
@@ -50,7 +50,6 @@ fail the build.
 | `use-infrastructure-database-entrypoint` | warn | One way in to the database: `~/server/infrastructure/database` |
 | `domain-model-coupling` | warn | Cross-domain type imports, usually a sign of a wrong boundary |
 | `domain-does-not-throw-transport-errors` | warn | Domain and application code don't depend on tRPC |
-| `application-uses-domain-services` | warn | Application services call domain services, not repositories |
 | `lib-is-not-a-feature-layer` | warn | `src/lib` holds helpers; features such as Etta belong in `src/server` |
 
 Each rule's message says where the code should go instead. Read it before changing anything.
@@ -83,10 +82,6 @@ The baseline may only shrink:
 
 ## Open design decisions
 
-- **Application services and repositories.** This document and `architecture.md` say application
-  services call domain services, not repositories (`application-uses-domain-services`, warn). Several
-  application services inject repositories today. Standard DDD allows application services to load
-  aggregates through repositories; if the team adopts that, delete the rule.
 - **Domain errors.** There is no shared domain error type yet. Until one exists,
   `domain-does-not-throw-transport-errors` stays a warning. `seating.errors.ts` shows the intended
   pattern.
