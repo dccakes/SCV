@@ -4,9 +4,11 @@
  * TDD: Tests define expected behavior for cross-domain guest registration.
  * This service orchestrates: token validation → household creation → guest creation.
  *
- * Covers: P1 (DB constraint), P2 (dedup inside tx), P5 (expiry via repo),
+ * Covers: P1 (DB constraint), P5 (expiry via repo),
  *         P6 (email normalization), P8 (unified error messages), P10 (empty events),
  *         P11 (single token query), P12 (constants)
+ *
+ * All-or-nothing saving (P2) needs a real database: see tests/db/application.
  */
 
 jest.mock('~/server/domains/self-fill/self-fill.repository')
@@ -16,7 +18,6 @@ jest.mock('~/server/domains/guest/guest.repository')
 import { SelfFillRegistrationService } from '~/server/application/self-fill-registration/self-fill-registration.service'
 // @ts-expect-error - Importing mock functions from mocked module
 import {
-  GuestRepository,
   mockCreate,
   mockFindByEmailAndWeddingId,
   mockGuest,
@@ -24,7 +25,6 @@ import {
 } from '~/server/domains/guest/guest.repository'
 // @ts-expect-error - Importing mock functions from mocked module
 import {
-  HouseholdRepository,
   mockCreateWithGifts,
   mockHousehold,
   resetMocks as resetHouseholdMocks,
@@ -69,15 +69,11 @@ describe('SelfFillRegistrationService', () => {
 
     mockDb = createMockDb()
     const selfFillRepo = new SelfFillRepository({})
-    const householdRepo = new HouseholdRepository({})
-    const guestRepo = new GuestRepository({})
 
     service = new SelfFillRegistrationService(
       // biome-ignore lint/suspicious/noExplicitAny: test mock
       mockDb as any,
-      selfFillRepo,
-      householdRepo,
-      guestRepo
+      selfFillRepo
     )
   })
 
@@ -146,12 +142,6 @@ describe('SelfFillRegistrationService', () => {
       )
     })
 
-    it('should wrap all operations in a database transaction', async () => {
-      await service.registerGuest(validToken, validGuestInput)
-
-      expect(mockDb.$transaction).toHaveBeenCalledTimes(1)
-    })
-
     it('should log successful guest registration for audit', async () => {
       const consoleSpy = jest.spyOn(console, 'info').mockImplementation()
 
@@ -216,18 +206,6 @@ describe('SelfFillRegistrationService', () => {
         code: 'CONFLICT',
         message: 'You are already registered for this wedding.',
       })
-    })
-
-    it('should perform duplicate check inside the transaction (P2)', async () => {
-      mockFindByTokenFn.mockResolvedValue(mockSelfFillWeddingData)
-      mockFindByEmailAndWeddingIdFn.mockResolvedValue(null)
-      mockCreateWithGiftsFn.mockResolvedValue(mockHousehold)
-      mockCreateFn.mockResolvedValue(mockGuest)
-
-      await service.registerGuest(validToken, validGuestInput)
-
-      expect(mockDb.$transaction).toHaveBeenCalledTimes(1)
-      expect(mockFindByEmailAndWeddingIdFn).toHaveBeenCalledWith('alice@example.com', 'wedding-123')
     })
 
     it('should skip duplicate check when email is null', async () => {

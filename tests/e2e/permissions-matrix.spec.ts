@@ -111,8 +111,9 @@ test.describe('Permissions Matrix Smoke', () => {
     })
     const page = await context.newPage()
 
-    await page.goto('/shrek-fiona/rsvp')
-    await expect(page.locator('body')).not.toContainText('Application error')
+    await page.goto('/w/shrek-fiona/rsvp')
+    await expect(page).toHaveURL('/w/shrek-fiona/rsvp')
+    await expect(page.getByRole('button', { name: 'FIND YOUR INVITATION' })).toBeVisible()
 
     await context.close()
   })

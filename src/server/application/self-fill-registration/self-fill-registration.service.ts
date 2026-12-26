@@ -19,8 +19,8 @@ import { TRPCError } from '@trpc/server'
 
 import { logger } from '~/lib/observability/logger'
 
-import type { GuestRepository } from '~/server/domains/guest/guest.repository'
-import type { HouseholdRepository } from '~/server/domains/household/household.repository'
+import { GuestRepository } from '~/server/domains/guest/guest.repository'
+import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import type { SelfFillRepository } from '~/server/domains/self-fill/self-fill.repository'
 import type {
   ISelfFillRegistration,
@@ -38,9 +38,7 @@ const DEFAULT_IS_PRIMARY_CONTACT = true
 export class SelfFillRegistrationService implements ISelfFillRegistration {
   constructor(
     private db: PrismaClient,
-    private selfFillRepo: SelfFillRepository,
-    private householdRepo: HouseholdRepository,
-    private guestRepo: GuestRepository
+    private selfFillRepo: SelfFillRepository
   ) {}
 
   /**
@@ -84,10 +82,14 @@ export class SelfFillRegistrationService implements ISelfFillRegistration {
 
     // 3. Transactional: duplicate check + create household + guest + invitations (P2)
     try {
-      const { householdId, guestId } = await this.db.$transaction(async () => {
+      const { householdId, guestId } = await this.db.$transaction(async (tx) => {
+        // Repositories must use the transaction client, or a refused sign-up leaves its household behind
+        const txHouseholdRepo = new HouseholdRepository(tx)
+        const txGuestRepo = new GuestRepository(tx)
+
         // Duplicate check inside transaction to reduce TOCTOU window (P2)
         if (normalizedEmail) {
-          const existing = await this.guestRepo.findByEmailAndWeddingId(normalizedEmail, weddingId)
+          const existing = await txGuestRepo.findByEmailAndWeddingId(normalizedEmail, weddingId)
           if (existing) {
             throw new TRPCError({
               code: 'CONFLICT',
@@ -96,7 +98,7 @@ export class SelfFillRegistrationService implements ISelfFillRegistration {
           }
         }
 
-        const household = await this.householdRepo.createWithGifts(
+        const household = await txHouseholdRepo.createWithGifts(
           {
             weddingId,
             address1: data.address1 ?? null,
@@ -109,7 +111,7 @@ export class SelfFillRegistrationService implements ISelfFillRegistration {
           eventIds
         )
 
-        const guest = await this.guestRepo.create({
+        const guest = await txGuestRepo.create({
           firstName: data.firstName,
           lastName: data.lastName,
           email: normalizedEmail,

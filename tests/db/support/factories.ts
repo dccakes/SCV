@@ -20,7 +20,7 @@ export const createHousehold = (db: PrismaClient, weddingId: string): Promise<Ho
 export const createGuest = async (db: PrismaClient, weddingId: string): Promise<Guest> => {
   const household = await createHousehold(db, weddingId)
   return db.guest.create({
-    data: { weddingId, householdId: household.id, firstName: 'Donkey', lastName: 'Donkey' },
+    data: { weddingId, householdId: household.id, firstName: 'Donkey', lastName: 'Donkeyson' },
   })
 }
 

@@ -20,9 +20,10 @@ test.describe('Public Wedding Website', () => {
   })
 
   test('should load the RSVP page', async ({ page }) => {
-    await page.goto('/shrek-fiona/rsvp')
+    await page.goto('/w/shrek-fiona/rsvp')
 
-    await expect(page.locator('body')).not.toContainText('Application error')
+    await expect(page).toHaveURL('/w/shrek-fiona/rsvp')
+    await expect(page.getByRole('button', { name: 'FIND YOUR INVITATION' })).toBeVisible()
   })
 
   test('should return 404 for non-existent wedding website', async ({ page }) => {
