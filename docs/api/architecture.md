@@ -10,6 +10,9 @@ OSWP follows a **domain-driven architecture** with clear separation of concerns 
 - **Reusability** - Services can be used anywhere in the application
 - **Maintainability** - Changes are isolated to single domains
 
+These boundaries are enforced automatically by `npm run lint`. See
+[Architecture Boundaries](./architecture-boundaries.md) for the rules and how the baseline works.
+
 ---
 
 ## Layer Architecture
@@ -50,6 +53,7 @@ graph TB
     PROC --> AS
     PROC --> DS
     AS --> DS
+    AS --> DR
     DS --> DR
     DS --> DV
     DR --> DB
@@ -75,7 +79,7 @@ src/server/domains/{domain}/
 ├── {domain}.router.ts      # tRPC procedures
 ├── __mocks__/              # Test mocks
 │   └── {domain}.repository.ts
-└── index.ts                # Barrel export
+└── index.ts                # Composition root: db → repositories → services (never routers)
 ```
 
 ### Rules
@@ -123,16 +127,21 @@ src/server/application/{service}/
 ├── {service}.validator.ts  # Input validation
 ├── {service}.service.ts    # Orchestration logic
 ├── {service}.router.ts     # tRPC procedures
-└── index.ts                # Barrel export
+└── index.ts                # Composition root: db → repositories → services (never routers)
 ```
 
 ### Rules
 
 | Allowed | Not Allowed |
 |---------|-------------|
-| Call multiple domain services | Contain business logic |
-| Coordinate transactions | Access repositories directly |
-| Aggregate data | Bypass domain services |
+| Call multiple domain services | Contain business rules (put them in a domain service or `*.rules.ts`) |
+| Load and save through any domain's repository | Use `db` or Prisma directly |
+| Coordinate transactions | Import tRPC wiring (`src/server/api`) |
+| Aggregate data for a use case | |
+
+Following standard DDD, an application service is the use case: it loads aggregates through
+repositories, asks the domain to apply the rules, and persists the result. Domain services stay
+within their own domain.
 
 ### Example: Household Creation Flow
 
@@ -191,7 +200,9 @@ src/server/infrastructure/
 
 ### Root Router Aggregation
 
-All domain and application service routers are aggregated in a single root router:
+All domain and application service routers are aggregated in a single root router. `root.ts`
+imports each router from its `*.router.ts` file, never from an `index.ts` barrel (that would create
+an import cycle; the `composition-root-exports-no-routers` rule enforces it):
 
 ```typescript
 export const appRouter = createTRPCRouter({
@@ -265,25 +276,31 @@ flowchart LR
 
 ### Domain Errors
 
-Domain services throw `TRPCError` with appropriate codes:
+Domain and application code throw errors from `~/server/shared/domain-error` and never import
+tRPC. One middleware in `src/server/api/trpc.ts` translates them for every procedure:
 
-| Code | Usage |
-|------|-------|
-| `NOT_FOUND` | Resource doesn't exist |
-| `FORBIDDEN` | User lacks permission |
-| `BAD_REQUEST` | Invalid input/business rule violation |
-| `UNAUTHORIZED` | Not authenticated |
+| Throw | Client sees |
+|-------|-------------|
+| `NotFoundError` | `NOT_FOUND` |
+| `ForbiddenError` | `FORBIDDEN` |
+| `ValidationError` | `BAD_REQUEST` |
+| `ConflictError` | `CONFLICT` |
+| `PreconditionFailedError` | `PRECONDITION_FAILED` |
+
+`UNAUTHORIZED` (not signed in) stays in `protectedProcedure`; it is not a domain concern.
 
 ### Example
 
 ```typescript
-if (!event || event.userId !== userId) {
-  throw new TRPCError({
-    code: 'NOT_FOUND',
-    message: 'Event not found or access denied',
-  })
+import { NotFoundError } from '~/server/shared/domain-error'
+
+if (!event) {
+  throw new NotFoundError('Event not found')
 }
 ```
+
+See `architecture-boundaries.md` for when to use each kind and how to migrate a service that still
+throws `TRPCError` (enforced by `domain-does-not-throw-transport-errors`).
 
 ---
 
@@ -321,7 +338,8 @@ npm run test:unit -- --testPathPattern=domains/event
 - Use application services for cross-domain operations
 - Validate all inputs with Zod schemas
 - Include authorization checks in services
-- Use barrel exports for clean imports
+- Import concrete files inside a domain; use a domain's `index.ts` only from outside it
+- Run `npm run lint` before committing; it checks the boundaries below
 
 ### DON'T
 

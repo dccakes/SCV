@@ -27,8 +27,6 @@ export const rsvpSubmissionService = new RsvpSubmissionService(
   db
 )
 
-// Export router
-export { rsvpSubmissionRouter } from '~/server/application/rsvp-submission/rsvp-submission.router'
 // Export classes for testing/DI
 export { RsvpSubmissionService } from '~/server/application/rsvp-submission/rsvp-submission.service'
 // Export types
