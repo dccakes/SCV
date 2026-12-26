@@ -10,11 +10,11 @@
  * TODO: ARCHITECTURAL VIOLATION - This service directly accesses PrismaClient
  * for cross-domain operations (fetching guests, creating invitations). The
  * invitation creation logic should be moved to an Application Service that
- * orchestrates EventService and InvitationService. See ARCHITECTURAL_VIOLATIONS.md
+ * orchestrates EventService and InvitationService. See docs/api/architecture-boundaries.md
  * for details.
  */
 
-// biome-ignore lint/style/noRestrictedImports: architectural violation, tracked in ARCHITECTURAL_VIOLATIONS.md
+// biome-ignore lint/style/noRestrictedImports: architectural violation, tracked in .dependency-cruiser-known-violations.json
 import type { PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
 

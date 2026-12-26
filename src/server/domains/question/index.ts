@@ -14,8 +14,6 @@ export const questionService = new QuestionService(questionRepository)
 
 // Export classes for testing/DI
 export { QuestionRepository } from '~/server/domains/question/question.repository'
-// Export router
-export { questionRouter } from '~/server/domains/question/question.router'
 export { QuestionService } from '~/server/domains/question/question.service'
 // Export types
 export type {

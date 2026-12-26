@@ -9,8 +9,6 @@
 
 // Export classes for testing/DI
 export { HouseholdRepository } from '~/server/domains/household/household.repository'
-// Export router
-export { householdRouter } from '~/server/domains/household/household.router'
 // Export types
 export type {
   CreateHouseholdInput,
