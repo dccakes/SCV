@@ -4,7 +4,7 @@
  * Modern Event Form
  *
  * Create/update event form using react-hook-form + Zod + shadcn.
- * Follows AGENTS.md patterns for form handling.
+ * Follows CLAUDE.md patterns for form handling.
  */
 
 import { zodResolver } from '@hookform/resolvers/zod'
