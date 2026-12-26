@@ -168,6 +168,27 @@ describe('proxy', () => {
     expect(mockGetSessionCookie).not.toHaveBeenCalled()
   })
 
+  it.each([
+    '/api/og/wedding/shrek-and-fiona',
+    '/w/shrek-and-fiona/icon',
+    '/w/shrek-and-fiona/invitation',
+  ])('lets people without an account reach %s', async (path) => {
+    await proxy(createRequest(path))
+
+    expect(mockRedirect).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    '/api/og/other',
+    '/w/shrek-and-fiona/unknown',
+    '/w/shrek-and-fiona/invitation/extra',
+  ])('still protects %s', async (path) => {
+    mockGetSessionCookie.mockReturnValue(null)
+    await proxy(createRequest(path))
+
+    expect(mockRedirect).toHaveBeenCalled()
+  })
+
   it('lets anonymous guests reach the PostHog reverse proxy for events, logs, and traces', async () => {
     mockGetSessionCookie.mockReturnValue(null)
 
