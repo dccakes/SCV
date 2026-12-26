@@ -1,4 +1,7 @@
+import { Prisma } from '@prisma/client'
+
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
+import { ConflictError } from '~/server/shared/domain-error'
 
 describe('HouseholdRepository.search', () => {
   const mockHouseholdFindMany = jest.fn()
@@ -167,5 +170,59 @@ describe('HouseholdRepository.searchPublicByName', () => {
 
   it('returns nothing when no single guest matches every term', async () => {
     expect(await idsFor('Sarah Nonexistent')).toEqual([])
+  })
+})
+
+describe('HouseholdRepository invite details', () => {
+  const household = { update: jest.fn(), updateMany: jest.fn() }
+  const repository = new HouseholdRepository({ household } as never)
+  const expiresAt = new Date('2027-06-18T12:00:00.000Z')
+
+  beforeEach(() => jest.resetAllMocks())
+
+  it('reports an invite code already used by another household as a conflict', async () => {
+    const cause = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+      code: 'P2002',
+      clientVersion: 'test',
+    })
+    household.update.mockRejectedValue(cause)
+
+    const error = await repository
+      .setInviteCode('household-1', 'al-123', expiresAt)
+      .catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ConflictError)
+    expect(error).toHaveProperty('cause', cause)
+  })
+
+  it('passes other failures through unchanged', async () => {
+    const failure = new Error('connection lost')
+    household.update.mockRejectedValue(failure)
+
+    await expect(repository.setInviteCode('household-1', 'al-123', expiresAt)).rejects.toBe(failure)
+  })
+
+  it.each([
+    [1, true],
+    [0, false],
+  ])('reports whether a household in the wedding was updated (%i rows)', async (count, expected) => {
+    household.updateMany.mockResolvedValue({ count })
+    const address = {
+      address1: '123 Main St',
+      address2: null,
+      city: null,
+      state: null,
+      zipCode: null,
+      country: null,
+    }
+
+    await expect(
+      repository.replaceAddressInWedding('household-1', 'wedding-1', address)
+    ).resolves.toBe(expected)
+    // Nulls are written, so a guest can clear an address line
+    expect(household.updateMany).toHaveBeenCalledWith({
+      where: { id: 'household-1', weddingId: 'wedding-1' },
+      data: address,
+    })
   })
 })

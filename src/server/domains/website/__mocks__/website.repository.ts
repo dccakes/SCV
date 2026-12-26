@@ -56,6 +56,8 @@ export const mockWebsiteWithQuestions: WebsiteWithQuestions = {
 export const mockFindById = jest.fn()
 export const mockFindByWeddingId = jest.fn()
 export const mockFindBySubUrl = jest.fn()
+export const mockFindWeddingSummary = jest.fn()
+export const mockFindInviteTheme = jest.fn()
 export const mockFindBySubUrlWithQuestions = jest.fn()
 export const mockFindByWeddingIdWithQuestions = jest.fn()
 export const mockCreate = jest.fn()
@@ -73,6 +75,8 @@ export const WebsiteRepository = jest.fn().mockImplementation(() => ({
   findById: mockFindById,
   findByWeddingId: mockFindByWeddingId,
   findBySubUrl: mockFindBySubUrl,
+  findWeddingSummary: mockFindWeddingSummary,
+  findInviteTheme: mockFindInviteTheme,
   findBySubUrlWithQuestions: mockFindBySubUrlWithQuestions,
   findByWeddingIdWithQuestions: mockFindByWeddingIdWithQuestions,
   create: mockCreate,
@@ -92,6 +96,8 @@ export const resetMocks = (): void => {
   mockFindById.mockReset()
   mockFindByWeddingId.mockReset()
   mockFindBySubUrl.mockReset()
+  mockFindWeddingSummary.mockReset()
+  mockFindInviteTheme.mockReset()
   mockFindBySubUrlWithQuestions.mockReset()
   mockFindByWeddingIdWithQuestions.mockReset()
   mockCreate.mockReset()

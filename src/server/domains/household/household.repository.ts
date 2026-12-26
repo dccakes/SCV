@@ -12,6 +12,8 @@ import type {
   HouseholdSearchResult,
   HouseholdWithGuestsAndGifts,
 } from '~/server/domains/household/household.types'
+import { isUniqueConstraintError } from '~/server/infrastructure/prisma-errors'
+import { ConflictError } from '~/server/shared/domain-error'
 
 /**
  * Shape returned to the guest-facing RSVP flow: the household with each guest's
@@ -245,6 +247,132 @@ export class HouseholdRepository {
         zipCode: data.zipCode ?? undefined,
         likelihoodOfAttending: data.likelihoodOfAttending ?? undefined,
         notes: data.notes ?? undefined,
+      },
+    })
+  }
+
+  /**
+   * Replace a household's mailing address, only if the household is in the wedding. Unlike
+   * `update`, a null clears the field.
+   *
+   * @returns false when no such household exists in the wedding
+   */
+  async replaceAddressInWedding(
+    id: string,
+    weddingId: string,
+    address: Pick<Household, 'address1' | 'address2' | 'city' | 'state' | 'zipCode' | 'country'>
+  ): Promise<boolean> {
+    const { count } = await this.db.household.updateMany({
+      where: { id, weddingId },
+      data: {
+        address1: address.address1,
+        address2: address.address2,
+        city: address.city,
+        state: address.state,
+        zipCode: address.zipCode,
+        country: address.country,
+      },
+    })
+    return count === 1
+  }
+
+  /**
+   * Find a household in a wedding with its first guest, whose name seeds the invite code
+   */
+  async findForInviteCode(id: string, weddingId: string) {
+    return this.db.household.findFirst({
+      where: { id, weddingId },
+      select: {
+        id: true,
+        weddingId: true,
+        guests: {
+          orderBy: { id: 'asc' },
+          take: 1,
+          select: { firstName: true, lastName: true },
+        },
+      },
+    })
+  }
+
+  /**
+   * Save a household's invite code and expiry
+   *
+   * @throws ConflictError when another household already has the code
+   */
+  async setInviteCode(id: string, inviteCode: string, expiresAt: Date): Promise<void> {
+    try {
+      await this.db.household.update({
+        where: { id },
+        data: { inviteCode, inviteCodeExpiresAt: expiresAt },
+      })
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        throw new ConflictError('This invite code is already in use', { cause: error })
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Find the household an invite code belongs to. Does not check the expiry.
+   */
+  async findByInviteCode(
+    inviteCode: string
+  ): Promise<{ id: string; weddingId: string; inviteCodeExpiresAt: Date | null } | null> {
+    return this.db.household.findFirst({
+      where: { inviteCode },
+      select: { id: true, weddingId: true, inviteCodeExpiresAt: true },
+    })
+  }
+
+  /**
+   * Find a household in a wedding in the shape the RSVP form uses
+   */
+  async findForRsvp(id: string, weddingId: string): Promise<HouseholdSearchResult | null> {
+    return this.db.household.findFirst({
+      where: { id, weddingId },
+      select: rsvpHouseholdSelect,
+    })
+  }
+
+  /**
+   * Find what a household's invite shows: address, guests, the couple and the wedding events
+   */
+  async findInviteDetails(id: string, weddingId: string) {
+    return this.db.household.findFirst({
+      where: { id, weddingId },
+      select: {
+        id: true,
+        address1: true,
+        address2: true,
+        city: true,
+        state: true,
+        zipCode: true,
+        country: true,
+        wedding: {
+          select: {
+            groomFirstName: true,
+            groomLastName: true,
+            brideFirstName: true,
+            nameOrder: true,
+            brideLastName: true,
+            events: {
+              orderBy: { date: 'asc' },
+              select: { name: true, date: true, venue: true },
+            },
+          },
+        },
+        guests: {
+          orderBy: { id: 'asc' },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+            isTagAlong: true,
+          },
+        },
       },
     })
   }

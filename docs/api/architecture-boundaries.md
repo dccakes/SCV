@@ -108,8 +108,35 @@ one, check its callers that run outside tRPC: a few pages and application servic
 errors as server failures. Update those to check `DomainError` in the same change, then run
 `npm run lint:arch:baseline`.
 
-## Open design decisions
+## Transactions
 
-- **Cross-domain transactions.** Repositories already accept `Prisma.TransactionClient`, but no
-  shared helper exists to open a transaction from an application service, which is why eight
-  services still suppress the Prisma rule.
+An application service that must save through several repositories atomically uses
+`runInTransaction` from `~/server/infrastructure/transaction`. Its `index.ts` passes the function
+in, so the service imports only the type and never touches Prisma:
+
+```typescript
+export class SelfFillRegistrationService {
+  constructor(private runInTransaction: RunInTransaction, ...) {}
+
+  async registerGuest(...) {
+    return this.runInTransaction(async (tx) => {
+      const householdRepo = new HouseholdRepository(tx)
+      const guestRepo = new GuestRepository(tx)
+      ...
+    })
+  }
+}
+```
+
+- **Build repositories from `tx` inside the callback.** A repository the service already holds uses
+  the regular connection, so its writes survive a rollback.
+- **Treat `tx` as opaque.** Pass it on; never call `tx.guest.findMany(...)` in a service. Lint cannot
+  catch this, so reviewers should. Add a repository method instead.
+- **Isolation level and timeouts** go in the second argument:
+  `runInTransaction(work, { isolationLevel: 'RepeatableRead' })`.
+- **Unique constraints:** the repository checks `isUniqueConstraintError` from
+  `~/server/infrastructure/prisma-errors` and throws a `ConflictError`. Services never look at
+  Prisma error codes.
+
+Three domain services still suppress the Prisma rule (`checklist-seeding`, `communication-log`,
+`event`). They do cross-domain work and belong in the application layer; this helper is not the fix.

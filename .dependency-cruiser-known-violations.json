@@ -728,20 +728,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/server/application/household-invite/household-invite.service.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-prisma-in-services-or-routers"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/server/domains/checklist/checklist-seeding.service.ts",
     "to": "node_modules/@prisma/client/default.d.ts",
     "unresolvedTo": "@prisma/client",
@@ -1959,23 +1945,6 @@
   {
     "type": "dependency",
     "from": "src/server/api/trpc.ts",
-    "to": "src/server/db.ts",
-    "unresolvedTo": "~/server/db",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "use-infrastructure-database-entrypoint"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/household-invite/index.ts",
     "to": "src/server/db.ts",
     "unresolvedTo": "~/server/db",
     "dependencyTypes": [

@@ -43,6 +43,46 @@ export class WebsiteRepository {
   }
 
   /**
+   * Find the couple's names and the date and venue of the main event behind a sub URL
+   */
+  async findWeddingSummary(subUrl: string, mainEventName: string) {
+    return this.db.website.findFirst({
+      where: { subUrl },
+      select: {
+        wedding: {
+          select: {
+            groomFirstName: true,
+            brideFirstName: true,
+            nameOrder: true,
+            events: {
+              where: { name: mainEventName },
+              orderBy: { date: 'asc' },
+              take: 1,
+              select: { date: true, venue: true },
+            },
+          },
+        },
+      },
+    })
+  }
+
+  /**
+   * Find the template and Save the Date copy that style a wedding's invites
+   */
+  async findInviteTheme(weddingId: string) {
+    return this.db.website.findFirst({
+      where: { weddingId },
+      select: {
+        templateId: true,
+        websiteSections: {
+          where: { type: WebsiteSectionType.SAVE_THE_DATE },
+          select: { isEnabled: true, content: true },
+        },
+      },
+    })
+  }
+
+  /**
    * Find a website by sub URL with general questions included
    */
   async findBySubUrlWithQuestions(subUrl: string): Promise<WebsiteWithQuestions | null> {

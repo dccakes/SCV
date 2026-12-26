@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client'
+
 jest.mock('~/lib/auth-permissions', () => require('~/lib/__mocks__/auth-permissions'))
 
 const mockCaptureServerEvent = jest.fn()
@@ -6,6 +8,8 @@ jest.mock('~/server/infrastructure/analytics/capture', () => ({
 }))
 
 import { HouseholdInviteService } from '~/server/application/household-invite/household-invite.service'
+import { HouseholdRepository } from '~/server/domains/household/household.repository'
+import { WebsiteRepository } from '~/server/domains/website/website.repository'
 
 const authz = {
   userId: 'user-123',
@@ -41,6 +45,19 @@ const createDb = () => {
     __tx: tx,
   }
 }
+
+// Real repositories over a fake Prisma client, so these tests also cover the queries
+const createService = (db: ReturnType<typeof createDb>) =>
+  new HouseholdInviteService(
+    new HouseholdRepository(db as never),
+    new WebsiteRepository(db as never),
+    (work) => db.$transaction(work as never) as never
+  )
+
+const uniqueViolation = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+  code: 'P2002',
+  clientVersion: 'test',
+})
 
 const INVITE_CODE = 'al-4f9k2c'
 const INVITE_CODE_EXPIRES_AT = new Date('2027-06-18T12:00:00.000Z')
@@ -97,7 +114,7 @@ describe('HouseholdInviteService', () => {
       guests: [{ firstName: 'Ada', lastName: 'Lovelace' }],
     })
     db.website.findFirst.mockResolvedValue({ subUrl: 'harry-and-hermione' })
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     const result = await service.generateInviteLink(authz, 'wedding-123', {
       householdId: 'household-123',
@@ -129,6 +146,44 @@ describe('HouseholdInviteService', () => {
     })
   })
 
+  describe('when the generated invite code is already taken', () => {
+    const generate = (db: ReturnType<typeof createDb>) => {
+      db.household.findFirst.mockResolvedValue({ id: 'household-123', guests: [] })
+      db.website.findFirst.mockResolvedValue({ subUrl: 'harry-and-hermione' })
+      return createService(db).generateInviteLink(authz, 'wedding-123', {
+        householdId: 'household-123',
+        baseUrl: 'https://example.com',
+      })
+    }
+
+    it('retries with a new code', async () => {
+      const db = createDb()
+      db.household.update.mockRejectedValueOnce(uniqueViolation)
+
+      await expect(generate(db)).resolves.toHaveProperty('url')
+      expect(db.household.update).toHaveBeenCalledTimes(2)
+    })
+
+    it('gives up after five attempts', async () => {
+      const db = createDb()
+      db.household.update.mockRejectedValue(uniqueViolation)
+
+      await expect(generate(db)).rejects.toMatchObject({
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Could not generate a unique invite code',
+      })
+      expect(db.household.update).toHaveBeenCalledTimes(5)
+    })
+
+    it('does not retry other failures', async () => {
+      const db = createDb()
+      db.household.update.mockRejectedValue(new Error('connection lost'))
+
+      await expect(generate(db)).rejects.toThrow('connection lost')
+      expect(db.household.update).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('returns public couple names, date, and venue for a website slug without a code', async () => {
     const weddingDate = new Date('2027-05-30T12:00:00.000Z')
     const db = createDb()
@@ -140,7 +195,7 @@ describe('HouseholdInviteService', () => {
         events: [{ date: weddingDate, venue: 'Puebla, Mexico' }],
       },
     })
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     await expect(service.getPublicWeddingSummary('harry-and-hermione')).resolves.toEqual({
       groomFirstName: 'Diego',
@@ -179,7 +234,7 @@ describe('HouseholdInviteService', () => {
         events: [],
       },
     })
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     await expect(service.getPublicWeddingSummary('harry-and-hermione')).resolves.toEqual({
       groomFirstName: 'Diego',
@@ -193,7 +248,7 @@ describe('HouseholdInviteService', () => {
   it('returns null public summary when no website matches the slug', async () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue(null)
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     await expect(service.getPublicWeddingSummary('unknown-slug')).resolves.toBeNull()
   })
@@ -211,7 +266,7 @@ describe('HouseholdInviteService', () => {
       ],
     })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
     const code = INVITE_CODE
 
     const inviteData = await service.getInviteData('harry-and-hermione', code)
@@ -231,7 +286,7 @@ describe('HouseholdInviteService', () => {
       websiteSections: [{ isEnabled: false, content: { eyebrow: 'Hidden' } }],
     })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
     const code = INVITE_CODE
 
     const inviteData = await service.getInviteData('harry-and-hermione', code)
@@ -257,7 +312,7 @@ describe('HouseholdInviteService', () => {
         },
       ],
     })
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     const inviteData = await service.getInviteData('harry-and-hermione', INVITE_CODE)
 
@@ -275,7 +330,7 @@ describe('HouseholdInviteService', () => {
       inviteCodeExpiresAt: INVITE_CODE_EXPIRES_AT,
     })
     db.website.findFirst.mockResolvedValue({ weddingId: 'different-wedding' })
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     await expect(service.getInviteData('harry-and-hermione', INVITE_CODE)).resolves.toBeNull()
     expect(db.household.findFirst).toHaveBeenCalledTimes(1)
@@ -287,7 +342,7 @@ describe('HouseholdInviteService', () => {
 
   it('returns null for an unknown or expired invite code', async () => {
     const db = createDb()
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     db.household.findFirst.mockResolvedValueOnce(null)
     await expect(service.getInviteData('harry-and-hermione', 'no-such-code')).resolves.toBeNull()
@@ -304,7 +359,7 @@ describe('HouseholdInviteService', () => {
 
   it('returns null when no code is supplied', async () => {
     const db = createDb()
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
 
     await expect(service.getInviteData('harry-and-hermione', undefined)).resolves.toBeNull()
     expect(db.household.findFirst).not.toHaveBeenCalled()
@@ -314,7 +369,7 @@ describe('HouseholdInviteService', () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123' })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
     const code = INVITE_CODE
 
     await expect(
@@ -350,7 +405,7 @@ describe('HouseholdInviteService', () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123' })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
     const code = INVITE_CODE
 
     await expect(
@@ -407,7 +462,7 @@ describe('HouseholdInviteService', () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123' })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
     const code = INVITE_CODE
 
     mockCaptureServerEvent.mockClear()
@@ -464,7 +519,7 @@ describe('HouseholdInviteService', () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123' })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
     const code = INVITE_CODE
 
     await expect(
@@ -505,7 +560,7 @@ describe('HouseholdInviteService', () => {
         },
       ],
     })
-    const service = new HouseholdInviteService(db as never)
+    const service = createService(db)
     const code = INVITE_CODE
 
     await expect(
@@ -537,6 +592,59 @@ describe('HouseholdInviteService', () => {
     expect(db.$transaction).not.toHaveBeenCalled()
   })
 
+  describe('conflicts found while saving', () => {
+    const save = (db: ReturnType<typeof createDb>) => {
+      db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123' })
+      db.household.findFirst.mockResolvedValue(inviteHousehold)
+      return createService(db).updateHouseholdDetails('harry-and-hermione', INVITE_CODE, {
+        address1: null,
+        address2: null,
+        city: null,
+        state: null,
+        zipCode: null,
+        country: null,
+        guests: [
+          {
+            guestId: 1,
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            email: 'ada@example.com',
+            phone: null,
+          },
+        ],
+      })
+    }
+    const duplicateEmail = {
+      code: 'CONFLICT',
+      message: 'Each email address can only be used once for this wedding',
+    }
+
+    it('rejects an email another guest already uses, without writing', async () => {
+      const db = createDb()
+      db.__tx.guest.findFirst.mockResolvedValue({ id: 9 })
+
+      await expect(save(db)).rejects.toMatchObject(duplicateEmail)
+      expect(db.__tx.household.updateMany).not.toHaveBeenCalled()
+    })
+
+    it('gives the same answer when only the database catches the duplicate', async () => {
+      const db = createDb()
+      db.__tx.guest.updateMany.mockRejectedValue(uniqueViolation)
+
+      await expect(save(db)).rejects.toMatchObject(duplicateEmail)
+    })
+
+    it.each([
+      'household',
+      'guest',
+    ] as const)('rejects when the %s is no longer in scope', async (model) => {
+      const db = createDb()
+      db.__tx[model].updateMany.mockResolvedValue({ count: 0 })
+
+      await expect(save(db)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    })
+  })
+
   describe('getRecognizedRsvpHousehold', () => {
     const rsvpHousehold = {
       id: 'household-123',
@@ -563,7 +671,7 @@ describe('HouseholdInviteService', () => {
         })
         .mockResolvedValueOnce(rsvpHousehold)
       db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123' })
-      const service = new HouseholdInviteService(db as never)
+      const service = createService(db)
 
       const result = await service.getRecognizedRsvpHousehold('harry-and-hermione', INVITE_CODE)
 
@@ -583,7 +691,7 @@ describe('HouseholdInviteService', () => {
         inviteCodeExpiresAt: INVITE_CODE_EXPIRES_AT,
       })
       db.website.findFirst.mockResolvedValue({ weddingId: 'different-wedding' })
-      const service = new HouseholdInviteService(db as never)
+      const service = createService(db)
 
       await expect(
         service.getRecognizedRsvpHousehold('harry-and-hermione', INVITE_CODE)
@@ -594,7 +702,7 @@ describe('HouseholdInviteService', () => {
 
     it('returns null without any lookups when no code is present', async () => {
       const db = createDb()
-      const service = new HouseholdInviteService(db as never)
+      const service = createService(db)
 
       await expect(
         service.getRecognizedRsvpHousehold('harry-and-hermione', undefined)

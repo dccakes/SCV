@@ -115,6 +115,12 @@ export const mockFindByWeddingIdWithGuestsAndGifts = jest.fn()
 export const mockCreate = jest.fn()
 export const mockCreateWithGifts = jest.fn()
 export const mockUpdate = jest.fn()
+export const mockReplaceAddressInWedding = jest.fn()
+export const mockFindForInviteCode = jest.fn()
+export const mockSetInviteCode = jest.fn()
+export const mockFindByInviteCode = jest.fn()
+export const mockFindForRsvp = jest.fn()
+export const mockFindInviteDetails = jest.fn()
 export const mockDelete = jest.fn()
 export const mockSearch = jest.fn()
 export const mockExists = jest.fn()
@@ -129,6 +135,12 @@ export const HouseholdRepository = jest.fn().mockImplementation(() => ({
   create: mockCreate,
   createWithGifts: mockCreateWithGifts,
   update: mockUpdate,
+  replaceAddressInWedding: mockReplaceAddressInWedding,
+  findForInviteCode: mockFindForInviteCode,
+  setInviteCode: mockSetInviteCode,
+  findByInviteCode: mockFindByInviteCode,
+  findForRsvp: mockFindForRsvp,
+  findInviteDetails: mockFindInviteDetails,
   delete: mockDelete,
   search: mockSearch,
   exists: mockExists,
@@ -145,6 +157,12 @@ export const resetMocks = (): void => {
   mockCreate.mockReset()
   mockCreateWithGifts.mockReset()
   mockUpdate.mockReset()
+  mockReplaceAddressInWedding.mockReset()
+  mockFindForInviteCode.mockReset()
+  mockSetInviteCode.mockReset()
+  mockFindByInviteCode.mockReset()
+  mockFindForRsvp.mockReset()
+  mockFindInviteDetails.mockReset()
   mockDelete.mockReset()
   mockSearch.mockReset()
   mockExists.mockReset()

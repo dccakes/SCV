@@ -1,5 +1,3 @@
-// biome-ignore lint/style/noRestrictedImports: Application service owns a cross-domain public flow.
-import { Prisma, type PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
@@ -7,17 +5,16 @@ import { ANALYTICS_ACTIONS, ANALYTICS_SCOPES, buildEventName } from '~/lib/analy
 import { createHouseholdInviteCode } from '~/server/application/household-invite/household-invite-code'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
-import { rsvpHouseholdSelect } from '~/server/domains/household/household.repository'
+import { GuestRepository } from '~/server/domains/guest/guest.repository'
+import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import type { HouseholdSearchResult } from '~/server/domains/household/household.types'
-import {
-  type SaveTheDateSectionContent,
-  WebsiteSectionType,
-} from '~/server/domains/website-section/website-section.types'
+import type { WebsiteRepository } from '~/server/domains/website/website.repository'
+import type { SaveTheDateSectionContent } from '~/server/domains/website-section/website-section.types'
 import { saveTheDateSectionContentSchema } from '~/server/domains/website-section/website-section.validator'
 import { captureServerEvent } from '~/server/infrastructure/analytics/capture'
 import { sanitizePayload } from '~/server/infrastructure/analytics/payload'
-
-type HouseholdInviteDb = Pick<PrismaClient, 'household' | 'website' | 'guest' | '$transaction'>
+import type { RunInTransaction } from '~/server/infrastructure/transaction'
+import { ConflictError } from '~/server/shared/domain-error'
 
 export type HouseholdInviteGuestInput = {
   guestId: number
@@ -165,11 +162,12 @@ const normalizeBaseUrl = (baseUrl: string) => {
   }
 }
 
-const isUniqueConstraintError = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
-
 export class HouseholdInviteService {
-  constructor(private db: HouseholdInviteDb) {}
+  constructor(
+    private householdRepo: HouseholdRepository,
+    private websiteRepo: WebsiteRepository,
+    private runInTransaction: RunInTransaction
+  ) {}
 
   async generateInviteLink(
     ctx: AuthzContext,
@@ -178,18 +176,7 @@ export class HouseholdInviteService {
   ): Promise<{ url: string; expiresAt: Date }> {
     requirePermission(ctx, { guest_invitation: ['send'] })
 
-    const household = await this.db.household.findFirst({
-      where: { id: input.householdId, weddingId },
-      select: {
-        id: true,
-        weddingId: true,
-        guests: {
-          orderBy: { id: 'asc' },
-          take: 1,
-          select: { firstName: true, lastName: true },
-        },
-      },
-    })
+    const household = await this.householdRepo.findForInviteCode(input.householdId, weddingId)
 
     if (!household) {
       throw new TRPCError({
@@ -198,10 +185,7 @@ export class HouseholdInviteService {
       })
     }
 
-    const website = await this.db.website.findFirst({
-      where: { weddingId },
-      select: { subUrl: true },
-    })
+    const website = await this.websiteRepo.findByWeddingId(weddingId)
 
     if (!website) {
       throw new TRPCError({
@@ -235,14 +219,10 @@ export class HouseholdInviteService {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const code = createHouseholdInviteCode(guests)
       try {
-        await this.db.household.update({
-          where: { id: householdId },
-          data: { inviteCode: code, inviteCodeExpiresAt: expiresAt },
-        })
+        await this.householdRepo.setInviteCode(householdId, code, expiresAt)
         return code
       } catch (error) {
-        if (isUniqueConstraintError(error) && attempt < maxAttempts - 1) continue
-        throw error
+        if (!(error instanceof ConflictError)) throw error
       }
     }
 
@@ -259,24 +239,7 @@ export class HouseholdInviteService {
     date: Date | null
     venue: string | null
   } | null> {
-    const website = await this.db.website.findFirst({
-      where: { subUrl },
-      select: {
-        wedding: {
-          select: {
-            groomFirstName: true,
-            brideFirstName: true,
-            nameOrder: true,
-            events: {
-              where: { name: WEDDING_DAY_EVENT_NAME },
-              orderBy: { date: 'asc' },
-              take: 1,
-              select: { date: true, venue: true },
-            },
-          },
-        },
-      },
-    })
+    const website = await this.websiteRepo.findWeddingSummary(subUrl, WEDDING_DAY_EVENT_NAME)
 
     if (!website) return null
 
@@ -315,10 +278,7 @@ export class HouseholdInviteService {
     const scopedInvite = await this.resolveInviteScope(subUrl, code)
     if (!scopedInvite) return null
 
-    return this.db.household.findFirst({
-      where: { id: scopedInvite.householdId, weddingId: scopedInvite.weddingId },
-      select: rsvpHouseholdSelect,
-    })
+    return this.householdRepo.findForRsvp(scopedInvite.householdId, scopedInvite.weddingId)
   }
 
   async updateHouseholdDetails(
@@ -361,22 +321,22 @@ export class HouseholdInviteService {
     }
 
     try {
-      await this.db.$transaction(async (tx) => {
+      await this.runInTransaction(async (tx) => {
+        const guestRepo = new GuestRepository(tx)
+        const householdRepo = new HouseholdRepository(tx)
+
         const submittedEmails = normalizedInput.guests
           .map((guest) => guest.email)
           .filter((email): email is string => Boolean(email))
 
         if (submittedEmails.length > 0) {
-          const existingGuest = await tx.guest.findFirst({
-            where: {
-              weddingId: inviteData.weddingId,
-              email: { in: submittedEmails },
-              id: { notIn: normalizedInput.guests.map((guest) => guest.guestId) },
-            },
-            select: { id: true },
-          })
+          const isEmailTaken = await guestRepo.isAnyEmailTaken(
+            inviteData.weddingId,
+            submittedEmails,
+            normalizedInput.guests.map((guest) => guest.guestId)
+          )
 
-          if (existingGuest) {
+          if (isEmailTaken) {
             throw new TRPCError({
               code: 'CONFLICT',
               message: 'Each email address can only be used once for this wedding',
@@ -384,19 +344,13 @@ export class HouseholdInviteService {
           }
         }
 
-        const householdUpdate = await tx.household.updateMany({
-          where: { id: inviteData.household.id, weddingId: inviteData.weddingId },
-          data: {
-            address1: normalizedInput.address1,
-            address2: normalizedInput.address2,
-            city: normalizedInput.city,
-            state: normalizedInput.state,
-            zipCode: normalizedInput.zipCode,
-            country: normalizedInput.country,
-          },
-        })
+        const isHouseholdUpdated = await householdRepo.replaceAddressInWedding(
+          inviteData.household.id,
+          inviteData.weddingId,
+          normalizedInput
+        )
 
-        if (householdUpdate.count !== 1) {
+        if (!isHouseholdUpdated) {
           throw new TRPCError({
             code: 'FORBIDDEN',
             message: 'Invalid or expired household invite',
@@ -405,21 +359,18 @@ export class HouseholdInviteService {
 
         await Promise.all(
           normalizedInput.guests.map(async (guest) => {
-            const guestUpdate = await tx.guest.updateMany({
-              where: {
-                id: guest.guestId,
-                householdId: inviteData.household.id,
-                weddingId: inviteData.weddingId,
-              },
-              data: {
+            const isGuestUpdated = await guestRepo.updateContactInHousehold(
+              guest.guestId,
+              { householdId: inviteData.household.id, weddingId: inviteData.weddingId },
+              {
                 firstName: guest.firstName,
                 lastName: guest.lastName ?? '',
                 email: guest.email,
                 phone: guest.phone,
-              },
-            })
+              }
+            )
 
-            if (guestUpdate.count !== 1) {
+            if (!isGuestUpdated) {
               throw new TRPCError({
                 code: 'FORBIDDEN',
                 message: 'Guest update is outside this household invite',
@@ -430,7 +381,7 @@ export class HouseholdInviteService {
       })
     } catch (error) {
       if (error instanceof TRPCError) throw error
-      if (isUniqueConstraintError(error)) {
+      if (error instanceof ConflictError) {
         throw new TRPCError({
           code: 'CONFLICT',
           message: 'Each email address can only be used once for this wedding',
@@ -476,10 +427,7 @@ export class HouseholdInviteService {
   } | null> {
     if (!code) return null
 
-    const household = await this.db.household.findFirst({
-      where: { inviteCode: code },
-      select: { id: true, weddingId: true, inviteCodeExpiresAt: true },
-    })
+    const household = await this.householdRepo.findByInviteCode(code)
 
     if (!household?.inviteCodeExpiresAt) return null
     if (household.inviteCodeExpiresAt.getTime() <= Date.now()) return null
@@ -505,10 +453,7 @@ export class HouseholdInviteService {
     const household = await this.findActiveHouseholdByInviteCode(code)
     if (!household) return null
 
-    const website = await this.db.website.findFirst({
-      where: { subUrl },
-      select: { weddingId: true },
-    })
+    const website = await this.websiteRepo.findBySubUrl(subUrl)
 
     if (!website || website.weddingId !== household.weddingId) return null
 
@@ -525,55 +470,11 @@ export class HouseholdInviteService {
     expiresAt: Date
   ): Promise<HouseholdInviteData | null> {
     const [household, website] = await Promise.all([
-      this.db.household.findFirst({
-        where: { id: householdId, weddingId },
-        select: {
-          id: true,
-          address1: true,
-          address2: true,
-          city: true,
-          state: true,
-          zipCode: true,
-          country: true,
-          wedding: {
-            select: {
-              groomFirstName: true,
-              groomLastName: true,
-              brideFirstName: true,
-              nameOrder: true,
-              brideLastName: true,
-              events: {
-                orderBy: { date: 'asc' },
-                select: { name: true, date: true, venue: true },
-              },
-            },
-          },
-          guests: {
-            orderBy: { id: 'asc' },
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              phone: true,
-              isTagAlong: true,
-            },
-          },
-        },
-      }),
+      this.householdRepo.findInviteDetails(householdId, weddingId),
       // The selected template and Save the Date copy live on the website; load
       // them so the invite card mirrors the public Save the Date / Invitation
       // surfaces instead of falling back to the app's default look.
-      this.db.website.findFirst({
-        where: { weddingId },
-        select: {
-          templateId: true,
-          websiteSections: {
-            where: { type: WebsiteSectionType.SAVE_THE_DATE },
-            select: { isEnabled: true, content: true },
-          },
-        },
-      }),
+      this.websiteRepo.findInviteTheme(weddingId),
     ])
 
     if (!household) return null
