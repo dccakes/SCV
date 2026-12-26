@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.6.0](https://github.com/dccakes/SCV/compare/oswp-v0.5.0...oswp-v0.6.0) (2026-12-26)
+
+
+### Features
+
+* **wedding:** persist couple name order and event time format ([#364](https://github.com/dccakes/SCV/issues/364)) ([5b78809](https://github.com/dccakes/SCV/commit/5b7880925daa961d4c02e1fe4db94c8686d7791b))
+
+
+### Bug Fixes
+
+* **communication-log:** hide stale RSVPs after invitation changes and refresh the log ([#322](https://github.com/dccakes/SCV/issues/322)) ([b0c1b4d](https://github.com/dccakes/SCV/commit/b0c1b4dca70cff5c61c53db8f88087575202b9bb))
+* **rsvp:** validate question and option ownership during submission ([#332](https://github.com/dccakes/SCV/issues/332)) ([da66723](https://github.com/dccakes/SCV/commit/da667236b1b2569b18e5c293df354b2550086c2b))
+* **vendors:** enforce image ownership checks ([#334](https://github.com/dccakes/SCV/issues/334)) ([4be428f](https://github.com/dccakes/SCV/commit/4be428fc1d9aa6c172b39463fdad80f11b839480))
+
+
+### Documentation
+
+* **license:** align all license copy with AGPL-3.0 and add attribution terms ([#347](https://github.com/dccakes/SCV/issues/347)) ([bf0eee3](https://github.com/dccakes/SCV/commit/bf0eee37819ff788d53c7e0c7d3efe1b66edd1a5))
+* make AGENTS.md the single source of truth for agents ([#376](https://github.com/dccakes/SCV/issues/376)) ([6c7022e](https://github.com/dccakes/SCV/commit/6c7022ebd88a72e78f07a8e57e6d9027f59abf4b))
+
 ## [0.5.0](https://github.com/dccakes/SCV/compare/oswp-v0.4.0...oswp-v0.5.0) (2026-12-06)
 
 
