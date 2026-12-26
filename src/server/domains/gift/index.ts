@@ -14,8 +14,6 @@ export const giftService = new GiftService(giftRepository)
 
 // Export classes for testing/DI
 export { GiftRepository } from '~/server/domains/gift/gift.repository'
-// Export router
-export { giftRouter } from '~/server/domains/gift/gift.router'
 export { GiftService } from '~/server/domains/gift/gift.service'
 // Export types
 export type {

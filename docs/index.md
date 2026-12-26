@@ -12,6 +12,7 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 |----------|-------------|
 | [Self-Hosting Guide](./self-hosting.md) | Deploy to Vercel, Docker, or Fly.io |
 | [Architecture Overview](./api/architecture.md) | System architecture and design patterns |
+| [Architecture Boundaries](./api/architecture-boundaries.md) | Enforced layer rules and the violations baseline |
 | [Domain Guide](./api/domains/README.md) | Business domain documentation |
 | [Application Services](./api/application-services/README.md) | Cross-domain orchestration services |
 | [Database Schema](./code/database/schema.md) | Prisma schema documentation |

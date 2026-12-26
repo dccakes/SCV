@@ -30,8 +30,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint with Biome
+      - name: Lint with Biome and architecture rules
         run: npm run lint
+
+      - name: Verify architecture baseline only shrinks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          node --test scripts/ci/architecture-baseline.test.mjs
+          node scripts/ci/architecture-baseline.mjs "$BASE_SHA"
 
       - name: Check formatting with Biome
         run: npm run format

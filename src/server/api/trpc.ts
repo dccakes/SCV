@@ -12,6 +12,7 @@ import superjson from 'superjson'
 import { z } from 'zod'
 import { resolveTrpcEventName } from '~/lib/analytics/events'
 import { auth } from '~/lib/auth'
+import { toTRPCError } from '~/server/api/domain-error'
 import { resolveWorkspaceScope } from '~/server/application/workspace/workspace-scope'
 import type { ActiveOrganization, AuthzContext } from '~/server/authz/authorization.types'
 import { db } from '~/server/db'
@@ -20,6 +21,7 @@ import { captureServerEvent } from '~/server/infrastructure/analytics/capture'
 import { sanitizePayload } from '~/server/infrastructure/analytics/payload'
 import { withProcedureSpan } from '~/server/infrastructure/observability/trpc-tracing'
 import { enforceRateLimit, getClientIp, RateLimitError } from '~/server/infrastructure/rate-limit'
+import { DomainError } from '~/server/shared/domain-error'
 
 /**
  * 1. CONTEXT
@@ -161,10 +163,28 @@ const tracingMiddleware = t.middleware(({ ctx, path, type, next }) =>
 )
 
 /**
- * Base procedure with tracing and analytics instrumentation applied. All public
- * and protected procedures build on this so instrumentation is universal.
+ * Domain error middleware
+ *
+ * Services throw transport-agnostic errors from `~/server/shared/domain-error`. tRPC wraps any
+ * non-tRPC error as INTERNAL_SERVER_ERROR with the original as `cause`; this turns those back into
+ * the right client-facing code. It sits inside tracing so spans record the final status.
  */
-const baseProcedure = t.procedure.use(tracingMiddleware).use(analyticsMiddleware)
+const domainErrorMiddleware = t.middleware(async ({ next }) => {
+  const result = await next()
+  if (!result.ok && result.error.cause instanceof DomainError) {
+    throw toTRPCError(result.error.cause)
+  }
+  return result
+})
+
+/**
+ * Base procedure with tracing, domain error translation and analytics applied. All public
+ * and protected procedures build on this so they behave the same everywhere.
+ */
+const baseProcedure = t.procedure
+  .use(tracingMiddleware)
+  .use(domainErrorMiddleware)
+  .use(analyticsMiddleware)
 
 /** Public procedures guarding a guessable secret get a much stricter limit. */
 const STRICT_PUBLIC_PROCEDURES = new Set(['website.verifyWebsitePassword'])

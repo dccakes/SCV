@@ -1,0 +1,2257 @@
+[
+  {
+    "type": "dependency",
+    "from": "src/app/api/cron/purge-rate-limits/route.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/api/etta/approve/[suggestionId]/route.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/auth.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/memory/pgvector.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/provision.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/budget.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/concierge.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/outbound.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/suggestions.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/vendors.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/utils/audit.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/utils/resolve-context.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/infrastructure/database/index.ts",
+    "unresolvedTo": "~/server/infrastructure/database",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
+    "to": "src/server/infrastructure/database/index.ts",
+    "unresolvedTo": "~/server/infrastructure/database",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "db-only-in-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/event-management/event-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/guest-insights/guest-insights.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/household-invite/household-invite.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/household-management/household-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/member-management/member-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/self-fill-registration/self-fill-registration.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/website-management/website-management.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/budget/budget.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/communication-log/communication-log.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/event/event.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/gift/gift.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/guest-tag/guest-tag.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/guest/guest.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/invitation/invitation.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/messaging/messaging.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/milestone/milestone.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/question/question.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/seating/seating.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/task/task.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/user/user.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/vendor/vendor.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website-section/website-section.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.service.ts",
+    "to": "node_modules/@trpc/server/dist/index.d.mts",
+    "unresolvedTo": "@trpc/server",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-does-not-throw-transport-errors"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/household/household.router.ts",
+    "to": "src/server/domains/event/index.ts",
+    "unresolvedTo": "~/server/domains/event",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/self-fill/self-fill.router.ts",
+    "to": "src/server/domains/wedding/index.ts",
+    "unresolvedTo": "~/server/domains/wedding",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.types.ts",
+    "to": "src/server/domains/question/index.ts",
+    "unresolvedTo": "~/server/domains/question",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/index.ts",
+    "to": "src/server/domains/event/index.ts",
+    "unresolvedTo": "~/server/domains/event",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/index.ts",
+    "to": "src/server/domains/guest-tag/index.ts",
+    "unresolvedTo": "~/server/domains/guest-tag",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.router.ts",
+    "to": "src/server/domains/event/index.ts",
+    "unresolvedTo": "~/server/domains/event",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.service.ts",
+    "to": "src/server/domains/checklist/index.ts",
+    "unresolvedTo": "~/server/domains/checklist",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.service.ts",
+    "to": "src/server/domains/event/event.service.ts",
+    "unresolvedTo": "~/server/domains/event/event.service",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.service.ts",
+    "to": "src/server/domains/guest-tag/guest-tag.service.ts",
+    "unresolvedTo": "~/server/domains/guest-tag/guest-tag.service",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "domain-isolation"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/event-management/event-management.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/household-invite/household-invite.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/household-management/household-management.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/self-fill-registration/self-fill-registration.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/checklist/checklist-seeding.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/communication-log/communication-log.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/event/event.service.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-prisma-in-services-or-routers"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/event/event.repository.ts",
+    "unresolvedTo": "~/server/domains/event/event.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/guest/guest.repository.ts",
+    "unresolvedTo": "~/server/domains/guest/guest.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/household/household.repository.ts",
+    "unresolvedTo": "~/server/domains/household/household.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/invitation/invitation.repository.ts",
+    "unresolvedTo": "~/server/domains/invitation/invitation.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/milestone/milestone.repository.ts",
+    "unresolvedTo": "~/server/domains/milestone/milestone.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/question/question.repository.ts",
+    "unresolvedTo": "~/server/domains/question/question.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/task/task.repository.ts",
+    "unresolvedTo": "~/server/domains/task/task.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/user/user.repository.ts",
+    "unresolvedTo": "~/server/domains/user/user.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/website/website.repository.ts",
+    "unresolvedTo": "~/server/domains/website/website.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.router.ts",
+    "to": "src/server/domains/wedding/wedding.repository.ts",
+    "unresolvedTo": "~/server/domains/wedding/wedding.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
+    "to": "src/server/domains/guest/guest.repository.ts",
+    "unresolvedTo": "~/server/domains/guest/guest.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
+    "to": "src/server/domains/household/household.repository.ts",
+    "unresolvedTo": "~/server/domains/household/household.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
+    "to": "src/server/domains/invitation/invitation.repository.ts",
+    "unresolvedTo": "~/server/domains/invitation/invitation.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
+    "to": "src/server/domains/question/question.repository.ts",
+    "unresolvedTo": "~/server/domains/question/question.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
+    "to": "src/server/domains/wedding/wedding.repository.ts",
+    "unresolvedTo": "~/server/domains/wedding/wedding.repository",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "routers-do-not-use-repositories"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.service.ts",
+    "to": "src/app/utils/helpers.ts",
+    "unresolvedTo": "~/app/utils/helpers",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "server-does-not-import-ui"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/website-management/website-management.service.ts",
+    "to": "src/app/utils/helpers.ts",
+    "unresolvedTo": "~/app/utils/helpers",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "server-does-not-import-ui"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.service.ts",
+    "to": "src/templates/catalog.ts",
+    "unresolvedTo": "~/templates/catalog",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "server-does-not-import-ui"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.validator.ts",
+    "to": "src/templates/catalog.ts",
+    "unresolvedTo": "~/templates/catalog",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "server-does-not-import-ui"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/components/layout/authenticated-layout-frame.tsx",
+    "to": "src/server/application/workspace/workspace-scope.ts",
+    "unresolvedTo": "~/server/application/workspace/workspace-scope",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "ui-does-not-use-server-internals"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/components/layout/authenticated-layout-frame.tsx",
+    "to": "src/server/authz/auth-error-helpers.ts",
+    "unresolvedTo": "~/server/authz/auth-error-helpers",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "ui-does-not-use-server-internals"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/components/layout/authenticated-layout-frame.tsx",
+    "to": "src/server/authz/workspace-capabilities.ts",
+    "unresolvedTo": "~/server/authz/workspace-capabilities",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "ui-does-not-use-server-internals"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/checklist/checklist-seeding.service.ts",
+    "to": "src/server/domains/milestone/milestone.seed.ts",
+    "unresolvedTo": "~/server/domains/milestone/milestone.seed",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/checklist/checklist-seeding.service.ts",
+    "to": "src/server/domains/task/task.seed.ts",
+    "unresolvedTo": "~/server/domains/task/task.seed",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/guest/guest.types.ts",
+    "to": "src/server/domains/invitation/invitation.types.ts",
+    "unresolvedTo": "~/server/domains/invitation/invitation.types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/household/household.types.ts",
+    "to": "src/server/domains/gift/gift.types.ts",
+    "unresolvedTo": "~/server/domains/gift/gift.types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/household/household.types.ts",
+    "to": "src/server/domains/guest/guest.types.ts",
+    "unresolvedTo": "~/server/domains/guest/guest.types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/household/household.validator.ts",
+    "to": "src/server/domains/guest/guest.validator.ts",
+    "unresolvedTo": "~/server/domains/guest/guest.validator",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/task/task.seed.ts",
+    "to": "src/server/domains/milestone/milestone.seed.ts",
+    "unresolvedTo": "~/server/domains/milestone/milestone.seed",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.repository.ts",
+    "to": "src/server/domains/website-section/website-section.types.ts",
+    "unresolvedTo": "~/server/domains/website-section/website-section.types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.repository.ts",
+    "to": "src/server/domains/website-section/website-section.validator.ts",
+    "unresolvedTo": "~/server/domains/website-section/website-section.validator",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.types.ts",
+    "to": "src/server/domains/website-section/website-section.types.ts",
+    "unresolvedTo": "~/server/domains/website-section/website-section.types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "domain-model-coupling"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/checklist.ts",
+    "to": "src/server/domains/task/index.ts",
+    "unresolvedTo": "~/server/domains/task",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/communication-log.ts",
+    "to": "src/server/domains/communication-log/index.ts",
+    "unresolvedTo": "~/server/domains/communication-log",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/guests.ts",
+    "to": "src/server/application/guest-insights/index.ts",
+    "unresolvedTo": "~/server/application/guest-insights",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/guests.ts",
+    "to": "src/server/application/household-management/index.ts",
+    "unresolvedTo": "~/server/application/household-management",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/guests.ts",
+    "to": "src/server/domains/guest/index.ts",
+    "unresolvedTo": "~/server/domains/guest",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/timeline.ts",
+    "to": "src/server/domains/milestone/index.ts",
+    "unresolvedTo": "~/server/domains/milestone",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/vendors.ts",
+    "to": "src/server/application/vendor-insights/index.ts",
+    "unresolvedTo": "~/server/application/vendor-insights",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/vendors.ts",
+    "to": "src/server/domains/vendor/index.ts",
+    "unresolvedTo": "~/server/domains/vendor",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/utils/auth.ts",
+    "to": "src/server/application/workspace/workspace-scope.ts",
+    "unresolvedTo": "~/server/application/workspace/workspace-scope",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "lib-is-not-a-feature-layer"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/api/etta/approve/[suggestionId]/route.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/utils/shared-types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/checklist.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/suggestions.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/vendors.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/utils/audit.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/guest-export/guest-export-csv.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/dashboard/dashboard.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/guest-export/guest-export.reader.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/event/event.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/guest-tag/guest-tag.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/guest/guest.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/messaging/messaging.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/milestone/milestone.derivation.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/milestone/milestone.seed.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/milestone/milestone.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/seating/seating.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/task/task.seed.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/task/task.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/task/task.validator.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/vendor/vendor.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/vendor/vendor.validator.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/website/website.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/domains/wedding/wedding.types.ts",
+    "to": "node_modules/@prisma/client/default.d.ts",
+    "unresolvedTo": "@prisma/client",
+    "dependencyTypes": [
+      "npm",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "prisma-leaks-into-domain-model"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/api/cron/purge-rate-limits/route.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/api/etta/approve/[suggestionId]/route.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/auth.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/memory/pgvector.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/provision.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/budget.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/concierge.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/outbound.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/suggestions.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/tools/vendors.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/utils/audit.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/lib/etta/utils/resolve-context.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/api/trpc.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/application/household-invite/index.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/authz/workspace-scope.repository.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/infrastructure/rate-limit/enforce.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/scripts/clear-invalid-active-organizations.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/scripts/migrate-user-weddings-to-organizations.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/scripts/repair-workspace-scope-data.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/server/scripts/report-workspace-scope-drift.ts",
+    "to": "src/server/db.ts",
+    "unresolvedTo": "~/server/db",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-import"
+    ],
+    "rule": {
+      "severity": "warn",
+      "name": "use-infrastructure-database-entrypoint"
+    }
+  }
+]
