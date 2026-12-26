@@ -1,80 +1,65 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { EmailVerificationForm } from '~/components/auth/email-verification-form'
+import { authDestination } from '~/lib/auth-handoff'
 
-const mockFetch = jest.fn()
 const mockReplace = jest.fn()
-
-jest.mock('~/lib/auth-client', () => ({
-  authClient: { $fetch: (...args: unknown[]) => mockFetch(...args) },
-}))
-
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
 }))
 
-describe('EmailVerificationForm', () => {
-  beforeEach(() => {
-    mockFetch.mockReset().mockResolvedValue({ data: { status: true } })
-    mockReplace.mockReset()
+describe('Email verification', () => {
+  it('lets the visitor correct a malformed email from a link', () => {
+    render(<EmailVerificationForm email='invalid recipient' handoff={{}} />)
+    expect(screen.getByLabelText('Email address')).toBeVisible()
+    expect(screen.queryByText(/invalid recipient/)).not.toBeInTheDocument()
   })
 
-  async function submitVerification() {
+  it('keeps the invitation ahead of the proxy callback', () => {
+    const redirectTo = '/auth/accept-invitation?invitationId=inv_1'
+    expect(authDestination({ redirectTo, callbackUrl: '/dashboard' })).toBe(redirectTo)
+  })
+
+  it('preserves query and hash fragments in a callback', () => {
+    const callbackUrl = '/dashboard?welcome=1#details'
+    expect(authDestination({ callbackUrl })).toBe(callbackUrl)
+  })
+
+  it.each([
+    undefined,
+    'https://attacker.example/path',
+    '//attacker.example',
+    '/\\attacker.example',
+    '/a/..//attacker.example',
+    'javascript:alert(1)',
+  ])('uses the home page for an invalid or missing destination %s', (target) => {
+    expect(authDestination({ redirectTo: target })).toBe('/')
+    expect(authDestination({ callbackUrl: target })).toBe('/')
+  })
+
+  it('keeps both destinations when going back or entering an email manually', async () => {
+    const query =
+      'redirectTo=%2Fauth%2Faccept-invitation%3FinvitationId%3Dinv_1&callbackUrl=%2Fevents'
+    render(
+      <EmailVerificationForm
+        handoff={{
+          redirectTo: '/auth/accept-invitation?invitationId=inv_1',
+          callbackUrl: '/events',
+        }}
+      />
+    )
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute(
+      'href',
+      `/auth/sign-in?${query}`
+    )
     fireEvent.change(screen.getByLabelText('Email address'), {
-      target: { value: 'person@example.com' },
+      target: { value: 'person+guest@example.com' },
     })
-    fireEvent.change(screen.getByLabelText('Verification code'), {
-      target: { value: '123456' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Verify email' }))
-    await waitFor(() => expect(mockReplace).toHaveBeenCalled())
-  }
-
-  it('redirects to redirectTo after successful verification', async () => {
-    render(<EmailVerificationForm redirectTo='/auth/accept-invitation?invitationId=inv_1' />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/auth/accept-invitation?invitationId=inv_1')
-  })
-
-  it('uses callbackUrl when redirectTo is absent', async () => {
-    render(<EmailVerificationForm callbackUrl='/dashboard?welcome=1' />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/dashboard?welcome=1')
-  })
-
-  it('preserves query and hash fragments in the callbackUrl', async () => {
-    render(<EmailVerificationForm callbackUrl='/dashboard?welcome=1#details' />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/dashboard?welcome=1#details')
-  })
-
-  it('falls back to the home page for an external redirect', async () => {
-    render(<EmailVerificationForm redirectTo='https://attacker.example/path' />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/')
-  })
-
-  it('falls back to the home page for an external callbackUrl', async () => {
-    render(<EmailVerificationForm callbackUrl='https://attacker.example/path' />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/')
-  })
-
-  it('falls back to the home page for a protocol-relative redirect', async () => {
-    render(<EmailVerificationForm redirectTo='//attacker.example/path' />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/')
-  })
-
-  it('falls back to the home page for a protocol-relative callbackUrl', async () => {
-    render(<EmailVerificationForm callbackUrl='//attacker.example/path' />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/')
-  })
-
-  it('uses the home page when no redirect destination is supplied', async () => {
-    render(<EmailVerificationForm />)
-    await submitVerification()
-    expect(mockReplace).toHaveBeenCalledWith('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith(
+        `/auth/email-verification?${query}&email=person%2Bguest%40example.com`
+      )
+    )
   })
 })

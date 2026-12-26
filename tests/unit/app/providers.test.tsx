@@ -49,7 +49,7 @@ describe('Providers', () => {
     expect(mockAuthUIProvider).toHaveBeenCalledWith(
       expect.objectContaining({
         emailOTP: true,
-        emailVerification: true,
+        emailVerification: { otp: true },
         organization: {
           customRoles: [
             { role: 'member', label: 'Member' },
@@ -152,6 +152,12 @@ describe('Providers', () => {
       renderAndGetNavigate()('/auth/email-verification?email=a%40b.com')
 
       expect(mockPush).toHaveBeenCalledWith('/auth/email-verification?email=a%40b.com')
+    })
+
+    it('leaves intentional sign-in navigation from sign-up alone', () => {
+      window.history.pushState({}, '', '/auth/sign-up')
+      renderAndGetNavigate()('/auth/sign-in?redirectTo=%2Fevents')
+      expect(mockPush).toHaveBeenCalledWith('/auth/sign-in?redirectTo=%2Fevents')
     })
 
     it('does not touch other paths', () => {

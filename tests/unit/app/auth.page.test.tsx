@@ -24,7 +24,7 @@ const mockAuthView = jest.fn(({ path }: { path: string }) => (
 ))
 
 jest.mock('@daveyplate/better-auth-ui', () => ({
-  AuthView: ({ path }: { path: string }) => mockAuthView({ path }),
+  AuthView: (props: { path: string; redirectTo?: string }) => mockAuthView(props),
 }))
 
 describe('AuthPage', () => {
@@ -45,7 +45,7 @@ describe('AuthPage', () => {
     const page = await AuthPage({ params: Promise.resolve({ path: 'sign-in' }) })
     render(page)
 
-    expect(mockAuthView).toHaveBeenCalledWith({ path: 'sign-in' })
+    expect(mockAuthView).toHaveBeenCalledWith({ path: 'sign-in', redirectTo: '/' })
     expect(screen.getByTestId('auth-view')).toBeInTheDocument()
     expect(screen.getByText('Demo Accounts')).toBeInTheDocument()
     expect(screen.getByText(/shrek@swamp\.wed/)).toBeInTheDocument()
@@ -54,11 +54,37 @@ describe('AuthPage', () => {
     expect(screen.getByText(/password123/)).toBeInTheDocument()
   })
 
+  it('keeps the default sign-out destination even when a login callback is present', async () => {
+    render(
+      await AuthPage({
+        params: Promise.resolve({ path: 'sign-out' }),
+        searchParams: Promise.resolve({ callbackUrl: '/events' }),
+      })
+    )
+    expect(mockAuthView).toHaveBeenCalledWith({ path: 'sign-out', redirectTo: undefined })
+  })
+
+  it('preserves only the two destinations when opening manual verification', async () => {
+    const page = await AuthPage({
+      params: Promise.resolve({ path: 'sign-in' }),
+      searchParams: Promise.resolve({
+        redirectTo: ['/auth/accept-invitation?invitationId=inv_123', '/ignored'],
+        callbackUrl: '/events?tab=guests#details',
+        notice: 'unrelated',
+      }),
+    })
+    render(page)
+    expect(screen.getByRole('link', { name: 'Enter verification code' })).toHaveAttribute(
+      'href',
+      '/auth/email-verification?redirectTo=%2Fauth%2Faccept-invitation%3FinvitationId%3Dinv_123&callbackUrl=%2Fevents%3Ftab%3Dguests%23details'
+    )
+  })
+
   it('does not render demo note for other auth paths', async () => {
     const page = await AuthPage({ params: Promise.resolve({ path: 'sign-up' }) })
     render(page)
 
-    expect(mockAuthView).toHaveBeenCalledWith({ path: 'sign-up' })
+    expect(mockAuthView).toHaveBeenCalledWith({ path: 'sign-up', redirectTo: '/' })
     expect(screen.queryByText('Demo Accounts')).not.toBeInTheDocument()
     expect(mockRedirect).not.toHaveBeenCalled()
   })

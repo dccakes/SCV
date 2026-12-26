@@ -133,7 +133,7 @@ test.describe('Email verification flow', () => {
       })
     )
 
-    const callbackUrl = '/dashboard?tab=events'
+    const callbackUrl = '/pricing?tab=events#details'
     await page.goto(`/auth/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`)
     await waitForHydration(page)
 
@@ -145,5 +145,11 @@ test.describe('Email verification flow', () => {
     const verificationUrl = new URL(page.url())
     expect(verificationUrl.searchParams.get('email')).toBe('unverified@example.com')
     expect(verificationUrl.searchParams.get('callbackUrl')).toBe(callbackUrl)
+
+    await page.route('**/api/auth/email-otp/verify-email', (route) =>
+      route.fulfill({ json: { status: true, token: 'stub' } })
+    )
+    await page.getByLabel('Email Code').fill('123456')
+    await expect(page).toHaveURL(callbackUrl)
   })
 })

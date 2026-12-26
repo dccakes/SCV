@@ -79,6 +79,11 @@ jobs:
 
       - name: Run E2E tests
         run: npx playwright test
+        env:
+          INVITE_TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
+          RESEND_BASE_URL: "http://127.0.0.1:39333"
+          RESEND_API_KEY: "re_local_test"
+          EMAIL_FROM: "test@example.com"
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
