@@ -38,6 +38,7 @@ jest.mock('~/trpc/server', () => ({
       getDetails: () => mockGetDetails(),
       getActive: jest.fn().mockResolvedValue({
         id: 'wedding-123',
+        organizationId: 'org-123',
         enabledAddOns: ['website_builder'],
       }),
     },
@@ -85,6 +86,7 @@ describe('SettingsPage', () => {
     mockGetRequiredWedding.mockReset()
     mockGetRequiredWedding.mockResolvedValue({
       id: 'wedding-123',
+      organizationId: 'org-123',
       enabledAddOns: ['website_builder'],
     })
     mockWeddingSettingsFormMountId = 0
@@ -154,6 +156,7 @@ describe('SettingsPage', () => {
 
     mockGetRequiredWedding.mockResolvedValue({
       id: 'wedding-456',
+      organizationId: 'org-456',
       enabledAddOns: ['website_builder'],
     })
     const switchedPage = await SettingsPage()

@@ -19,7 +19,10 @@ jest.mock('~/server/application/workspace/workspace-scope', () => ({
 }))
 jest.mock('~/server/domains/event')
 
-import { listMyWorkspaces as mockListMyWorkspaces } from '~/server/application/workspace/workspace-scope'
+import {
+  listMyWorkspaces as mockListMyWorkspaces,
+  switchWorkspace,
+} from '~/server/application/workspace/workspace-scope'
 // We need to mock eventService at the module level
 // @ts-expect-error - Importing mock from mocked module
 import { eventService } from '~/server/domains/event'
@@ -70,6 +73,23 @@ describe('weddingRouter', () => {
     mockUpdateEvent.mockReset()
   })
 
+  it('rejects a switch that the workspace service did not authorize', async () => {
+    jest.mocked(switchWorkspace).mockResolvedValueOnce(null)
+    await expect(
+      makeAuthCaller().switchWorkspace({ organizationId: 'viewer' })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
+  it('returns the target capabilities instead of the previous role', async () => {
+    jest.mocked(switchWorkspace).mockResolvedValueOnce({
+      activeWeddingId: 'other',
+      activeOrganization: { organizationId: 'next', role: 'member' },
+    })
+    const result = await makeAuthCaller().switchWorkspace({ organizationId: 'next' })
+    expect(result.capabilities.canManageMembers).toBe(false)
+    expect(result.activeWeddingId).toBe('other')
+  })
+
   describe('listMyWorkspaces', () => {
     it('formats workspace names in the configured order and identifies the active workspace', async () => {
       mockListMyWorkspacesFn.mockResolvedValue([
@@ -101,6 +121,11 @@ describe('weddingRouter', () => {
       const result = await caller.listMyWorkspaces()
 
       expect(mockListMyWorkspacesFn).toHaveBeenCalledWith('user-123')
+      expect(result[0]).toEqual({
+        organizationId: 'org-123',
+        displayName: 'Jane Smith & John Doe',
+        isActive: true,
+      })
       expect(result).toEqual([
         expect.objectContaining({
           displayName: 'Jane Smith & John Doe',

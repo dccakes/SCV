@@ -22,6 +22,7 @@ import { RateLimitError } from '~/server/infrastructure/rate-limit'
 const createContext = async (req: NextRequest) => {
   return createTRPCContext({
     headers: req.headers,
+    source: 'http',
   })
 }
 

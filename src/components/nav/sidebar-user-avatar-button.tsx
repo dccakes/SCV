@@ -1,7 +1,7 @@
-import { useWorkspace } from '~/hooks/use-workspace'
 import { getOrganizationRoleLabel } from '~/lib/organization-roles'
 
 type SidebarUserAvatarButtonProps = {
+  workspaceRole?: string | null
   firstName?: string
   initials?: string
   isCollapsed: boolean
@@ -10,8 +10,7 @@ type SidebarUserAvatarButtonProps = {
 
 export default function SidebarUserAvatarButton(props: Readonly<SidebarUserAvatarButtonProps>) {
   const { firstName = 'User', initials = 'U', isCollapsed, onSignOut } = props
-  const { workspace } = useWorkspace()
-  const roleLabel = getOrganizationRoleLabel(workspace.role ?? 'member')
+  const roleLabel = getOrganizationRoleLabel(props.workspaceRole ?? 'member')
 
   return (
     <div className='flex flex-col gap-1.5 border-sidebar-border border-t p-3'>

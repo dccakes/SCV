@@ -7,7 +7,7 @@
 
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { formatCoupleFullNames } from '~/app/utils/helpers'
+import { formatCoupleFullNames } from '~/lib/couple-names'
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc'
 import { listMyWorkspaces, switchWorkspace } from '~/server/application/workspace/workspace-scope'
 import { requireActiveWeddingId } from '~/server/authz/active-wedding'
@@ -144,7 +144,7 @@ export const weddingRouter = createTRPCRouter({
     const workspaces = await listMyWorkspaces(ctx.auth.userId)
 
     return workspaces.map((workspace) => ({
-      ...workspace,
+      organizationId: workspace.organizationId,
       displayName: formatCoupleFullNames(workspace).join(' & ') || 'Wedding',
       isActive: workspace.organizationId === ctx.auth.activeOrganization?.organizationId,
     }))

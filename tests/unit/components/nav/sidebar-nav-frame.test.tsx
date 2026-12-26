@@ -124,10 +124,19 @@ describe('SidebarNavFrame', () => {
 
     fireEvent.change(selector, { target: { value: 'org-2' } })
 
-    expect(switchWorkspace).toHaveBeenCalledWith(
-      { organizationId: 'org-2' },
-      { onSuccess: expect.any(Function) }
-    )
+    expect(switchWorkspace).toHaveBeenCalledWith({ organizationId: 'org-2' })
+  })
+
+  it('shows the switcher even when wedding details are empty', () => {
+    useWorkspace.mockReturnValue({
+      workspace: { organizationId: 'a', role: 'owner', capabilities: { canViewPlanning: true } },
+      workspaces: [
+        { organizationId: 'a', displayName: 'A' },
+        { organizationId: 'b', displayName: 'B' },
+      ],
+    })
+    render(<SidebarNavFrame isOpen={false} setIsOpen={jest.fn()} />)
+    expect(screen.getByRole('combobox', { name: 'Switch wedding' })).toHaveValue('a')
   })
 
   it('positions mobile close button away from header divider', () => {

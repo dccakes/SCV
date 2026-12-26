@@ -122,18 +122,25 @@ export class WorkspaceScopeRepository {
     return rows[0]?.lastActiveOrganizationId ?? null
   }
 
-  async setLastActiveOrganizationId(userId: string, organizationId: string | null): Promise<void> {
-    await db.$executeRaw`
-      UPDATE "User"
-      SET "lastActiveOrganizationId" = ${organizationId}
-      WHERE "id" = ${userId}
-        AND "lastActiveOrganizationId" IS DISTINCT FROM ${organizationId}
-    `
+  async persistSwitch(userId: string, token: string, organizationId: string): Promise<boolean> {
+    return db.$transaction(async (tx) => {
+      const { count } = await tx.session.updateMany({
+        where: { userId, token, expiresAt: { gt: new Date() } },
+        data: { activeOrganizationId: organizationId },
+      })
+      if (count !== 1) return false
+      await tx.user.update({
+        where: { id: userId },
+        data: { lastActiveOrganizationId: organizationId },
+      })
+      return true
+    })
   }
 
   async setActiveOrganizationId(
     sessionToken: string | null,
-    organizationId: string | null
+    organizationId: string | null,
+    previousOrganizationId: string | null = null
   ): Promise<void> {
     if (!sessionToken) {
       return
@@ -143,7 +150,7 @@ export class WorkspaceScopeRepository {
       UPDATE "Session"
       SET "activeOrganizationId" = ${organizationId}
       WHERE "token" = ${sessionToken}
-        AND "activeOrganizationId" IS DISTINCT FROM ${organizationId}
+        AND "activeOrganizationId" IS NOT DISTINCT FROM ${previousOrganizationId}
     `
   }
 

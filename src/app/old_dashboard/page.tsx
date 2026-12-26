@@ -1,9 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import Dashboard from '@/components/old_dashboard'
 import { env } from '~/env'
-import { api } from '~/trpc/server'
+import { api, createWorkspaceCaller } from '~/trpc/server'
 
 // Check if S3 is configured
 const isS3Enabled = !!(
@@ -27,80 +27,61 @@ const s3 = isS3Enabled
     })
   : null
 
-const uploadImage = async (formData: FormData): Promise<{ ok: boolean }> => {
+const uploadImage = async (weddingId: string, formData: FormData): Promise<{ ok: boolean }> => {
   'use server'
-
-  if (!isS3Enabled || !s3) {
-    return { ok: false }
-  }
-
-  const files = formData.getAll('file') as File[]
-  const fileType = formData.get('type') as string
-
-  return Promise.all(
-    files.map(async (file) => {
-      const arrayBuffer = await file.arrayBuffer()
-      const Body = Buffer.from(arrayBuffer)
-      await s3.send(
-        new PutObjectCommand({
-          Bucket,
-          Key: file.name,
-          Body,
-          ContentType: fileType,
-          ContentEncoding: 'base64',
-        })
-      )
-    })
-  )
-    .then(async () => {
-      const photoName = files[0]?.name
-      const objectUrl = `https://${Bucket}.s3.${region}.amazonaws.com/${photoName}`
-      await api.website.updateCoverPhoto({
-        coverPhotoUrl: objectUrl,
-      })
-      return { ok: true }
-    })
-    .catch(() => {
-      return { ok: false }
-    })
-}
-
-const deleteImage = async (imageKey: string): Promise<{ ok: boolean }> => {
-  'use server'
-
-  if (!isS3Enabled || !s3) {
-    return { ok: false }
-  }
-
-  return new Promise((resolve) => {
-    s3.send(
-      new DeleteObjectCommand({
-        Bucket: Bucket,
-        Key: imageKey,
+  if (!s3) return { ok: false }
+  const caller = await createWorkspaceCaller(weddingId)
+  const file = formData.get('file')
+  if (!caller || !(file instanceof File)) return { ok: false }
+  const key = `${weddingId}-${randomUUID()}`
+  try {
+    await s3.send(
+      new PutObjectCommand({
+        Bucket,
+        Key: key,
+        Body: Buffer.from(await file.arrayBuffer()),
+        ContentType: file.type,
       })
     )
-      .then(async () => {
-        await api.website.updateCoverPhoto({
-          coverPhotoUrl: null,
-        })
-        resolve({ ok: true })
-      })
-      .catch(() => {
-        resolve({ ok: false })
-      })
-  })
+    await caller.website.updateCoverPhoto({
+      coverPhotoUrl: `https://${Bucket}.s3.${region}.amazonaws.com/${key}`,
+    })
+    return { ok: true }
+  } catch {
+    return { ok: false }
+  }
+}
+
+const deleteImage = async (weddingId: string, imageKey: string): Promise<{ ok: boolean }> => {
+  'use server'
+  if (!s3) return { ok: false }
+  const caller = await createWorkspaceCaller(weddingId)
+  if (!caller) return { ok: false }
+  try {
+    const website = await caller.website.getByUserId()
+    if (website?.coverPhotoUrl !== `https://${Bucket}.s3.${region}.amazonaws.com/${imageKey}`)
+      return { ok: false }
+    // Old cover names were user supplied. Unlink them without deleting an unscoped object.
+    if (imageKey.startsWith(`${weddingId}-`)) {
+      await s3.send(new DeleteObjectCommand({ Bucket, Key: imageKey }))
+    }
+    await caller.website.updateCoverPhoto({ coverPhotoUrl: null })
+    return { ok: true }
+  } catch {
+    return { ok: false }
+  }
 }
 
 export default async function DashboardPage() {
-  headers() // Make this page dynamic (requires authentication)
-
+  const { weddingId } = await api.wedding.getWorkspace()
+  if (!weddingId) redirect('/')
   const dashboardData = await api.dashboard.getForActiveWorkspace()
-
-  if (dashboardData === null) {
-    redirect('/')
-  }
-
+  if (dashboardData === null) redirect('/')
   return (
-    <Dashboard dashboardData={dashboardData} uploadImage={uploadImage} deleteImage={deleteImage} />
+    <Dashboard
+      dashboardData={dashboardData}
+      uploadImage={uploadImage.bind(null, weddingId)}
+      deleteImage={deleteImage.bind(null, weddingId)}
+    />
   )
 }

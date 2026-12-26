@@ -81,8 +81,15 @@ export default async function SettingsPage() {
                   Invite collaborators and manage access to this workspace.
                 </p>
               </div>
-              <OrganizationMembersSettingsCard />
-              <OrganizationOutstandingInvitesCard />
+              {wedding.organizationId && (
+                <>
+                  <OrganizationMembersSettingsCard
+                    key={wedding.organizationId}
+                    organizationId={wedding.organizationId}
+                  />
+                  <OrganizationOutstandingInvitesCard organizationId={wedding.organizationId} />
+                </>
+              )}
             </div>
             <div className='space-y-3'>
               <div>

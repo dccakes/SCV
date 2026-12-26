@@ -6,7 +6,8 @@ function makeRepository() {
     findScopeForOrganization: jest.fn(),
     findCandidateScopes: jest.fn(),
     getLastActiveOrganizationId: jest.fn().mockResolvedValue(null),
-    setLastActiveOrganizationId: jest.fn(),
+    persistSwitch: jest.fn().mockResolvedValue(true),
+    findWorkspaceChoices: jest.fn(),
     setActiveOrganizationId: jest.fn(),
     findOrganizationlessWedding: jest.fn().mockResolvedValue(null),
     attachOrganization: jest.fn().mockResolvedValue(true),
@@ -31,7 +32,7 @@ const legacyWedding = {
 }
 
 describe('WorkspaceScopeService', () => {
-  it('returns valid session scope and remembers it as the last active organization', async () => {
+  it('uses a valid session without reading or writing the saved choice', async () => {
     const repository = makeRepository()
     repository.findScopeForOrganization.mockResolvedValue({
       organizationId: 'org-1',
@@ -48,11 +49,11 @@ describe('WorkspaceScopeService', () => {
       sessionActiveOrganizationId: 'org-1',
     })
 
-    expect(repository.getLastActiveOrganizationId).toHaveBeenCalledWith('user-1')
+    expect(repository.getLastActiveOrganizationId).not.toHaveBeenCalled()
     expect(repository.findScopeForOrganization).toHaveBeenCalledWith('user-1', 'org-1')
     expect(repository.findCandidateScopes).not.toHaveBeenCalled()
     expect(repository.setActiveOrganizationId).not.toHaveBeenCalled()
-    expect(repository.setLastActiveOrganizationId).toHaveBeenCalledWith('user-1', 'org-1')
+    expect(repository.persistSwitch).not.toHaveBeenCalled()
     expect(result).toEqual({
       activeOrganization: { organizationId: 'org-1', role: 'admin' },
       activeWeddingId: 'wedding-1',
@@ -78,10 +79,7 @@ describe('WorkspaceScopeService', () => {
     })
 
     expect(repository.setActiveOrganizationId).not.toHaveBeenCalled()
-    expect(repository.setLastActiveOrganizationId).toHaveBeenCalledWith(
-      'user-1',
-      'org-current-session'
-    )
+    expect(repository.persistSwitch).not.toHaveBeenCalled()
     expect(result).toEqual({
       activeOrganization: { organizationId: 'org-current-session', role: 'admin' },
       activeWeddingId: 'wedding-current-session',
@@ -106,7 +104,7 @@ describe('WorkspaceScopeService', () => {
       sessionActiveOrganizationId: 'org-1',
     })
 
-    expect(repository.setLastActiveOrganizationId).not.toHaveBeenCalled()
+    expect(repository.persistSwitch).not.toHaveBeenCalled()
     expect(repository.setActiveOrganizationId).not.toHaveBeenCalled()
   })
 
@@ -137,8 +135,12 @@ describe('WorkspaceScopeService', () => {
       sessionActiveOrganizationId: 'org-stale',
     })
 
-    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith('tok-1', 'org-preferred')
-    expect(repository.setLastActiveOrganizationId).not.toHaveBeenCalled()
+    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith(
+      'tok-1',
+      'org-preferred',
+      'org-stale'
+    )
+    expect(repository.persistSwitch).not.toHaveBeenCalled()
     expect(result).toEqual({
       activeOrganization: { organizationId: 'org-preferred', role: 'admin' },
       activeWeddingId: 'wedding-preferred',
@@ -165,8 +167,12 @@ describe('WorkspaceScopeService', () => {
       sessionActiveOrganizationId: 'org-stale',
     })
 
-    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith('tok-1', 'org-primary')
-    expect(repository.setLastActiveOrganizationId).toHaveBeenCalledWith('user-1', 'org-primary')
+    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith(
+      'tok-1',
+      'org-primary',
+      'org-stale'
+    )
+    expect(repository.persistSwitch).not.toHaveBeenCalled()
     expect(result).toEqual({
       activeOrganization: { organizationId: 'org-primary', role: 'owner' },
       activeWeddingId: 'wedding-primary',
@@ -199,8 +205,8 @@ describe('WorkspaceScopeService', () => {
       sessionActiveOrganizationId: null,
     })
 
-    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith('tok-1', 'org-preferred')
-    expect(repository.setLastActiveOrganizationId).not.toHaveBeenCalled()
+    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith('tok-1', 'org-preferred', null)
+    expect(repository.persistSwitch).not.toHaveBeenCalled()
     expect(result).toEqual({
       activeOrganization: { organizationId: 'org-preferred', role: 'admin' },
       activeWeddingId: 'wedding-preferred',
@@ -232,14 +238,65 @@ describe('WorkspaceScopeService', () => {
       sessionActiveOrganizationId: null,
     })
 
-    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith('tok-1', 'org-1')
-    expect(repository.setLastActiveOrganizationId).toHaveBeenCalledWith('user-1', 'org-1')
+    expect(repository.setActiveOrganizationId).toHaveBeenCalledWith('tok-1', 'org-1', null)
+    expect(repository.persistSwitch).not.toHaveBeenCalled()
     expect(result).toEqual({
       activeOrganization: { organizationId: 'org-1', role: 'owner' },
       activeWeddingId: 'wedding-1',
     })
   })
+  it('prefers an accessible wedding over a viewer session and saved choice', async () => {
+    const repository = makeRepository()
+    const viewer = {
+      ...ownerScope,
+      role: 'viewer',
+      organizationId: 'restricted',
+      weddingId: 'other',
+    }
+    repository.findScopeForOrganization.mockResolvedValue(viewer)
+    repository.getLastActiveOrganizationId.mockResolvedValue('restricted')
+    repository.findCandidateScopes.mockResolvedValue([viewer, ownerScope])
+    repository.findWorkspaceChoices.mockResolvedValue([viewer, ownerScope])
+    const service = new WorkspaceScopeService(repository)
+    expect(await service.listMyWorkspaces('user-1')).toEqual([ownerScope])
+    for (const sessionActiveOrganizationId of ['restricted', null]) {
+      const resolved = await service.resolve({
+        userId: 'user-1',
+        sessionToken: 'tok',
+        sessionActiveOrganizationId,
+      })
+      expect(resolved.activeWeddingId).toBe(ownerScope.weddingId)
+    }
+  })
+
   describe('switchWorkspace', () => {
+    it.each([
+      ['viewer', 'tok'],
+      ['owner', null],
+    ])('rejects role %s with token %s', async (role, sessionToken) => {
+      const repo = makeRepository()
+      repo.findScopeForOrganization.mockResolvedValue({ ...ownerScope, role })
+      expect(
+        await new WorkspaceScopeService(repo).switchWorkspace({
+          userId: 'u',
+          sessionToken,
+          organizationId: 'org-new',
+        })
+      ).toBeNull()
+      expect(repo.persistSwitch).not.toHaveBeenCalled()
+    })
+    it('rejects expired sessions', async () => {
+      const repo = makeRepository()
+      repo.findScopeForOrganization.mockResolvedValue(ownerScope)
+      repo.persistSwitch.mockResolvedValue(false)
+      expect(
+        await new WorkspaceScopeService(repo).switchWorkspace({
+          userId: 'u',
+          sessionToken: 'expired',
+          organizationId: 'org-new',
+        })
+      ).toBeNull()
+    })
     it('switches to a workspace the user belongs to and persists the preference', async () => {
       const repository = makeRepository()
       repository.findScopeForOrganization.mockResolvedValue({
@@ -258,8 +315,7 @@ describe('WorkspaceScopeService', () => {
       })
 
       expect(repository.findScopeForOrganization).toHaveBeenCalledWith('user-1', 'org-2')
-      expect(repository.setActiveOrganizationId).toHaveBeenCalledWith('tok-1', 'org-2')
-      expect(repository.setLastActiveOrganizationId).toHaveBeenCalledWith('user-1', 'org-2')
+      expect(repository.persistSwitch).toHaveBeenCalledWith('user-1', 'tok-1', 'org-2')
       expect(result).toEqual({
         activeOrganization: { organizationId: 'org-2', role: 'admin' },
         activeWeddingId: 'wedding-2',
@@ -280,7 +336,7 @@ describe('WorkspaceScopeService', () => {
 
       expect(result).toBeNull()
       expect(repository.setActiveOrganizationId).not.toHaveBeenCalled()
-      expect(repository.setLastActiveOrganizationId).not.toHaveBeenCalled()
+      expect(repository.persistSwitch).not.toHaveBeenCalled()
     })
 
     it('rejects a membership whose organization has no linked wedding', async () => {
@@ -302,7 +358,7 @@ describe('WorkspaceScopeService', () => {
 
       expect(result).toBeNull()
       expect(repository.setActiveOrganizationId).not.toHaveBeenCalled()
-      expect(repository.setLastActiveOrganizationId).not.toHaveBeenCalled()
+      expect(repository.persistSwitch).not.toHaveBeenCalled()
     })
   })
 

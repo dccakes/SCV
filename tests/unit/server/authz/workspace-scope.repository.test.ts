@@ -119,20 +119,27 @@ describe('WorkspaceScopeRepository', () => {
     expect(mockQueryRaw).toHaveBeenCalledTimes(1)
   })
 
-  it('setLastActiveOrganizationId writes the saved preference', async () => {
-    mockExecuteRaw.mockResolvedValue(1)
-
-    await repository.setLastActiveOrganizationId('user-1', 'org-1')
-
-    expect(mockExecuteRaw).toHaveBeenCalledTimes(1)
-  })
-
-  it('setLastActiveOrganizationId can clear the saved preference', async () => {
-    mockExecuteRaw.mockResolvedValue(1)
-
-    await repository.setLastActiveOrganizationId('user-1', null)
-
-    expect(mockExecuteRaw).toHaveBeenCalledTimes(1)
+  it('saves both changes in one transaction for the live session owner', async () => {
+    const tx = {
+      session: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user: { update: jest.fn() },
+    }
+    const transaction = db.$transaction as unknown as jest.Mock
+    transaction.mockImplementation((fn) => fn(tx))
+    expect(await repository.persistSwitch('u', 'tok', 'org')).toBe(true)
+    expect(tx.session.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u', token: 'tok', expiresAt: { gt: expect.any(Date) } },
+      data: { activeOrganizationId: 'org' },
+    })
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: 'u' },
+      data: { lastActiveOrganizationId: 'org' },
+    })
+    tx.user.update.mockRejectedValueOnce(new Error('rollback'))
+    await expect(repository.persistSwitch('u', 'tok', 'org')).rejects.toThrow('rollback')
+    tx.session.updateMany.mockResolvedValueOnce({ count: 0 })
+    expect(await repository.persistSwitch('u', 'tok', 'org')).toBe(false)
+    expect(tx.user.update).toHaveBeenCalledTimes(2)
   })
 
   it('setActiveOrganizationId is a no-op when session token is missing', async () => {

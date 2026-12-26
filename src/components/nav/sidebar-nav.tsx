@@ -11,8 +11,9 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { useConfirmWorkspaceSwitch } from '~/components/layout/workspace-boundary'
 import SidebarNavContent, { type SidebarSection } from '~/components/nav/sidebar-nav-content'
 import SidebarUserAvatarButton from '~/components/nav/sidebar-user-avatar-button'
 import WeddingChipCard from '~/components/nav/wedding-chip-card'
@@ -84,6 +85,7 @@ type SidebarNavProps = Readonly<{
   weddingDate?: string
   weddingLocation?: string
   workspaces?: { organizationId: string; displayName: string; isActive: boolean }[]
+  role?: string | null
   activeOrganizationId?: string | null
   onSwitchWorkspace?: (organizationId: string) => void
   isSwitchingWorkspace?: boolean
@@ -105,6 +107,7 @@ function SidebarNav({
   weddingDate,
   weddingLocation,
   workspaces,
+  role,
   activeOrganizationId,
   onSwitchWorkspace,
   isSwitchingWorkspace,
@@ -195,17 +198,18 @@ function SidebarNav({
       </div>
 
       {/* Wedding chip — hidden when collapsed */}
-      {!isCollapsed && (coupleName ?? weddingDate ?? weddingLocation) && (
-        <WeddingChipCard
-          coupleName={coupleName}
-          weddingDate={weddingDate}
-          weddingLocation={weddingLocation}
-          workspaces={workspaces}
-          activeOrganizationId={activeOrganizationId}
-          onSwitchWorkspace={onSwitchWorkspace}
-          isSwitchingWorkspace={isSwitchingWorkspace}
-        />
-      )}
+      {!isCollapsed &&
+        (coupleName || weddingDate || weddingLocation || (workspaces?.length ?? 0) > 1) && (
+          <WeddingChipCard
+            coupleName={coupleName}
+            weddingDate={weddingDate}
+            weddingLocation={weddingLocation}
+            workspaces={workspaces}
+            activeOrganizationId={activeOrganizationId}
+            onSwitchWorkspace={onSwitchWorkspace}
+            isSwitchingWorkspace={isSwitchingWorkspace}
+          />
+        )}
 
       <SidebarNavContent
         sections={sections}
@@ -215,6 +219,7 @@ function SidebarNav({
       />
 
       <SidebarUserAvatarButton
+        workspaceRole={role}
         firstName={userFirstName}
         initials={userInitials}
         isCollapsed={isCollapsed}
@@ -237,7 +242,6 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
     weddingLocation,
   } = props
   const pathname = usePathname()
-  const router = useRouter()
   const { workspace, workspaces, switchWorkspace, isSwitchingWorkspace } = useWorkspace()
   const sidebarSections = getSidebarSections({
     role: workspace.role,
@@ -254,17 +258,13 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
   const resolvedWeddingDate = weddingDate
   const resolvedWeddingLocation = weddingLocation
 
+  const confirmSwitch = useConfirmWorkspaceSwitch()
   const handleSwitchWorkspace = (organizationId: string) => {
     if (!organizationId || organizationId === workspace.organizationId) {
       return
     }
 
-    switchWorkspace(
-      { organizationId },
-      {
-        onSuccess: () => router.refresh(),
-      }
-    )
+    if (confirmSwitch()) switchWorkspace({ organizationId })
   }
 
   useEffect(() => {
@@ -351,6 +351,7 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
           weddingDate={resolvedWeddingDate}
           weddingLocation={resolvedWeddingLocation}
           workspaces={workspaces}
+          role={workspace.role}
           activeOrganizationId={workspace.organizationId}
           onSwitchWorkspace={handleSwitchWorkspace}
           isSwitchingWorkspace={isSwitchingWorkspace}
@@ -386,6 +387,7 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
               weddingDate={resolvedWeddingDate}
               weddingLocation={resolvedWeddingLocation}
               workspaces={workspaces}
+              role={workspace.role}
               activeOrganizationId={workspace.organizationId}
               onSwitchWorkspace={handleSwitchWorkspace}
               isSwitchingWorkspace={isSwitchingWorkspace}

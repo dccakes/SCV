@@ -1,5 +1,7 @@
 'use client'
 
+import { toast } from 'sonner'
+import { completeWorkspaceSwitch } from '~/components/layout/workspace-boundary'
 import { api } from '~/trpc/react'
 
 const fallbackWorkspace = {
@@ -15,13 +17,19 @@ const fallbackWorkspace = {
 }
 
 export function useWorkspace() {
-  const utils = api.useUtils()
   const query = api.wedding.getWorkspace.useQuery()
   const workspacesQuery = api.wedding.listMyWorkspaces.useQuery()
 
   const switchMutation = api.wedding.switchWorkspace.useMutation({
-    onSuccess: async () => {
-      await utils.invalidate()
+    onSuccess: ({ activeWeddingId }) => {
+      if (activeWeddingId) completeWorkspaceSwitch(activeWeddingId)
+    },
+    onError: (error) => {
+      toast.error(
+        error.data?.code === 'CONFLICT'
+          ? error.message
+          : 'Unable to switch weddings. Reload and try again.'
+      )
     },
   })
 

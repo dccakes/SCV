@@ -33,7 +33,6 @@ describe('workspace scope resolver', () => {
   })
 
   it('resolves an explicit session organization when it has a linked wedding', async () => {
-    mockQueryRaw.mockResolvedValueOnce([])
     mockQueryRaw.mockResolvedValueOnce([
       {
         isPrimaryWedding: false,
@@ -52,7 +51,8 @@ describe('workspace scope resolver', () => {
       activeOrganization: { organizationId: 'org-1', role: 'admin' },
       activeWeddingId: 'wedding-1',
     })
-    expect(mockExecuteRaw).toHaveBeenCalledTimes(1)
+    expect(mockExecuteRaw).not.toHaveBeenCalled()
+    expect(mockQueryRaw).toHaveBeenCalledTimes(1)
   })
 
   it('replaces an invalid session organization with the primary wedding organization', async () => {
