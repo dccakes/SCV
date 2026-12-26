@@ -9,6 +9,7 @@ import type {
   WorkspaceScopeRepository,
 } from '~/server/authz/workspace-scope.repository'
 import { decideWorkspaceScope } from '~/server/authz/workspace-scope-resolver'
+import { ConflictError } from '~/server/shared/domain-error'
 
 type WorkspaceScope = {
   activeOrganization: {
@@ -25,6 +26,7 @@ type ResolveWorkspaceScopeInput = {
 }
 
 type SwitchWorkspaceInput = {
+  expectedOrganizationId: string | null
   userId: string
   sessionToken: string | null
   organizationId: string
@@ -57,7 +59,8 @@ export class WorkspaceScopeService {
     // while onboarding skipped them). Give it one, then resolve into it.
     // Brand-new users have no wedding and fall through to onboarding.
     if (await this.attachWorkspaceToOrganizationlessWedding(input.userId)) {
-      return this.resolveOnce(input)
+      // An empty first resolution cleared any stale organization before this retry.
+      return this.resolveOnce({ ...input, sessionActiveOrganizationId: null })
     }
     return scope
   }
@@ -140,7 +143,14 @@ export class WorkspaceScopeService {
     const scope = await this.repository.findScopeForOrganization(userId, organizationId)
 
     if (!scope || !canPlan(scope)) return null
-    if (!(await this.repository.persistSwitch(userId, sessionToken, organizationId))) return null
+    // Two tabs may both have passed the HTTP guard before either transaction ran.
+    const switched = await this.repository.persistSwitch(
+      userId,
+      sessionToken,
+      organizationId,
+      input.expectedOrganizationId
+    )
+    if (!switched) throw new ConflictError('Your active wedding changed. Reload before continuing.')
 
     return {
       activeOrganization: {

@@ -86,6 +86,9 @@ describe('weddingRouter', () => {
       activeOrganization: { organizationId: 'next', role: 'member' },
     })
     const result = await makeAuthCaller().switchWorkspace({ organizationId: 'next' })
+    expect(switchWorkspace).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedOrganizationId: 'org-123' })
+    )
     expect(result.capabilities.canManageMembers).toBe(false)
     expect(result.activeWeddingId).toBe('other')
   })

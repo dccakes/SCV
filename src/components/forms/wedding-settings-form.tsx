@@ -52,6 +52,7 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
       form.reset(form.getValues())
       void utils.dashboard.getForActiveWorkspace.invalidate()
       void utils.wedding.getDetails.invalidate()
+      void utils.wedding.listMyWorkspaces.invalidate()
       router.refresh()
     },
     onError: () => {

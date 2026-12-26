@@ -126,9 +126,14 @@ describe('WorkspaceScopeRepository', () => {
     }
     const transaction = db.$transaction as unknown as jest.Mock
     transaction.mockImplementation((fn) => fn(tx))
-    expect(await repository.persistSwitch('u', 'tok', 'org')).toBe(true)
+    expect(await repository.persistSwitch('u', 'tok', 'org', 'previous')).toBe(true)
     expect(tx.session.updateMany).toHaveBeenCalledWith({
-      where: { userId: 'u', token: 'tok', expiresAt: { gt: expect.any(Date) } },
+      where: {
+        userId: 'u',
+        token: 'tok',
+        activeOrganizationId: 'previous',
+        expiresAt: { gt: expect.any(Date) },
+      },
       data: { activeOrganizationId: 'org' },
     })
     expect(tx.user.update).toHaveBeenCalledWith({
@@ -136,9 +141,11 @@ describe('WorkspaceScopeRepository', () => {
       data: { lastActiveOrganizationId: 'org' },
     })
     tx.user.update.mockRejectedValueOnce(new Error('rollback'))
-    await expect(repository.persistSwitch('u', 'tok', 'org')).rejects.toThrow('rollback')
+    await expect(repository.persistSwitch('u', 'tok', 'org', 'previous')).rejects.toThrow(
+      'rollback'
+    )
     tx.session.updateMany.mockResolvedValueOnce({ count: 0 })
-    expect(await repository.persistSwitch('u', 'tok', 'org')).toBe(false)
+    expect(await repository.persistSwitch('u', 'tok', 'org', 'previous')).toBe(false)
     expect(tx.user.update).toHaveBeenCalledTimes(2)
   })
 

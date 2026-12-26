@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { useState } from 'react'
-
 import SettingsPage from '~/app/(authenicated)/settings/page'
+import { WorkspaceBoundary } from '~/components/layout/workspace-boundary'
 
 const mockGetDetails = jest.fn()
 const mockGetRequiredWedding = jest.fn()
@@ -96,6 +96,25 @@ describe('SettingsPage', () => {
     mockOrganizationOutstandingInvitesCard.mockClear()
     mockPluginsSettingsCard.mockClear()
     mockTelegramConnectCard.mockClear()
+  })
+
+  it('never mounts a different wedding’s member controls inside a retained layout', async () => {
+    mockGetDetails.mockResolvedValue(null)
+    const view = render(
+      <WorkspaceBoundary weddingId='wedding-123'>{await SettingsPage()}</WorkspaceBoundary>
+    )
+    expect(mockOrganizationMembersSettingsCard).toHaveBeenCalledTimes(1)
+    mockGetRequiredWedding.mockResolvedValue({
+      id: 'other',
+      organizationId: 'other-org',
+      enabledAddOns: [],
+    })
+    view.rerender(
+      <WorkspaceBoundary weddingId='wedding-123'>{await SettingsPage()}</WorkspaceBoundary>
+    )
+    expect(mockOrganizationMembersSettingsCard).toHaveBeenCalledTimes(1)
+    expect(mockOrganizationOutstandingInvitesCard).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Your active wedding changed.')).toBeVisible()
   })
 
   it('renders wedding settings and organization members section when details exist', async () => {

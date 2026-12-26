@@ -1,12 +1,26 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
+import { SectionsEditor } from '~/app/_components/website/sections-editor'
 import {
   completeWorkspaceSwitch,
+  useConfirmWorkspaceSwitch,
   useWorkspaceDraft,
   WorkspaceBoundary,
 } from '~/components/layout/workspace-boundary'
+import { useWorkspace } from '~/hooks/use-workspace'
+
+const mockGetWorkspace = jest.fn()
+jest.mock('~/app/_components/website/image-upload', () => ({ SingleImageUpload: () => null }))
 
 jest.mock('~/trpc/react', () => ({
+  api: {
+    websiteSection: { upsertSection: { useMutation: () => ({ isPending: false }) } },
+    wedding: {
+      getWorkspace: { useQuery: (...args: unknown[]) => mockGetWorkspace(...args) },
+      listMyWorkspaces: { useQuery: () => ({ data: [] }) },
+      switchWorkspace: { useMutation: () => ({}) },
+    },
+  },
   TRPCReactProvider: ({
     children,
     weddingId,
@@ -70,4 +84,64 @@ it('retains unsaved text for copying after another tab switches', () => {
   })
   expect(screen.getByText('Unsaved headline')).toBeVisible()
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+it('retires the layout on a conflict even when a tab missed the storage event', () => {
+  function Sidebar() {
+    useWorkspace()
+    return <p>Old sidebar</p>
+  }
+  mockGetWorkspace.mockReturnValue({ error: { data: { code: 'CONFLICT' } } })
+  render(
+    <WorkspaceBoundary weddingId='a'>
+      <Sidebar />
+    </WorkspaceBoundary>
+  )
+  expect(screen.queryByText('Old sidebar')).toBeNull()
+  expect(screen.getByText('Your active wedding changed.')).toBeVisible()
+})
+
+it('confirms a section-only edit and recovers multiple unsaved drafts on a remote switch', () => {
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false)
+  const changed = jest.fn()
+  function Switch() {
+    const canSwitch = useConfirmWorkspaceSwitch()
+    return (
+      <button
+        type='button'
+        onClick={() => {
+          if (canSwitch()) changed()
+        }}
+      >
+        Switch
+      </button>
+    )
+  }
+  try {
+    render(
+      <WorkspaceBoundary weddingId='a'>
+        <Switch />
+        <SectionsEditor initialSections={[]} />
+      </WorkspaceBoundary>
+    )
+    const story = screen.getAllByPlaceholderText(/Write a few paragraphs/)[0]
+    fireEvent.change(story, { target: { value: 'A very long story' } })
+    fireEvent.click(screen.getByText('Switch'))
+    expect(changed).not.toHaveBeenCalled()
+    expect(confirm).toHaveBeenCalled()
+    expect(story).toHaveValue('A very long story')
+    fireEvent.click(screen.getByText('Add question'))
+    fireEvent.change(screen.getByPlaceholderText('Question'), {
+      target: { value: 'Where to park?' },
+    })
+    fireEvent.change(screen.getByPlaceholderText('Answer'), { target: { value: 'Lot four' } })
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'active-wedding', newValue: 'b' }))
+    })
+    expect(screen.getByText(/A very long story/)).toBeVisible()
+    expect(screen.getByText(/Where to park/)).toHaveTextContent('Lot four')
+    expect(screen.queryByRole('button')).toBeNull()
+  } finally {
+    confirm.mockRestore()
+  }
 })

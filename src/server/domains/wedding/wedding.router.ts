@@ -157,6 +157,7 @@ export const weddingRouter = createTRPCRouter({
     .input(z.object({ organizationId: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
       const workspace = await switchWorkspace({
+        expectedOrganizationId: ctx.auth.activeOrganization?.organizationId ?? null,
         session: ctx.auth.session,
         userId: ctx.auth.userId,
         organizationId: input.organizationId,

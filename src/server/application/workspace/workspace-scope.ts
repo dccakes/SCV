@@ -78,11 +78,13 @@ export async function listMyWorkspaces(userId: string) {
 }
 
 export async function switchWorkspace(input: {
+  expectedOrganizationId: string | null
   session: unknown
   userId: string
   organizationId: string
 }) {
   return workspaceScopeService.switchWorkspace({
+    expectedOrganizationId: input.expectedOrganizationId,
     userId: input.userId,
     sessionToken: getSessionToken(input.session),
     organizationId: input.organizationId,

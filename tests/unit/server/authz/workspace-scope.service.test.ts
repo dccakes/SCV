@@ -278,6 +278,7 @@ describe('WorkspaceScopeService', () => {
       repo.findScopeForOrganization.mockResolvedValue({ ...ownerScope, role })
       expect(
         await new WorkspaceScopeService(repo).switchWorkspace({
+          expectedOrganizationId: 'org-1',
           userId: 'u',
           sessionToken,
           organizationId: 'org-new',
@@ -285,17 +286,18 @@ describe('WorkspaceScopeService', () => {
       ).toBeNull()
       expect(repo.persistSwitch).not.toHaveBeenCalled()
     })
-    it('rejects expired sessions', async () => {
+    it('reports a conflict when the active session changed before the write', async () => {
       const repo = makeRepository()
       repo.findScopeForOrganization.mockResolvedValue(ownerScope)
       repo.persistSwitch.mockResolvedValue(false)
-      expect(
-        await new WorkspaceScopeService(repo).switchWorkspace({
+      await expect(
+        new WorkspaceScopeService(repo).switchWorkspace({
+          expectedOrganizationId: 'org-1',
           userId: 'u',
-          sessionToken: 'expired',
+          sessionToken: 'tok',
           organizationId: 'org-new',
         })
-      ).toBeNull()
+      ).rejects.toMatchObject({ kind: 'CONFLICT' })
     })
     it('switches to a workspace the user belongs to and persists the preference', async () => {
       const repository = makeRepository()
@@ -309,13 +311,14 @@ describe('WorkspaceScopeService', () => {
       const service = new WorkspaceScopeService(repository)
 
       const result = await service.switchWorkspace({
+        expectedOrganizationId: 'org-1',
         userId: 'user-1',
         sessionToken: 'tok-1',
         organizationId: 'org-2',
       })
 
       expect(repository.findScopeForOrganization).toHaveBeenCalledWith('user-1', 'org-2')
-      expect(repository.persistSwitch).toHaveBeenCalledWith('user-1', 'tok-1', 'org-2')
+      expect(repository.persistSwitch).toHaveBeenCalledWith('user-1', 'tok-1', 'org-2', 'org-1')
       expect(result).toEqual({
         activeOrganization: { organizationId: 'org-2', role: 'admin' },
         activeWeddingId: 'wedding-2',
@@ -329,6 +332,7 @@ describe('WorkspaceScopeService', () => {
       const service = new WorkspaceScopeService(repository)
 
       const result = await service.switchWorkspace({
+        expectedOrganizationId: 'org-1',
         userId: 'user-1',
         sessionToken: 'tok-1',
         organizationId: 'org-unauthorized',
@@ -351,6 +355,7 @@ describe('WorkspaceScopeService', () => {
       const service = new WorkspaceScopeService(repository)
 
       const result = await service.switchWorkspace({
+        expectedOrganizationId: 'org-1',
         userId: 'user-1',
         sessionToken: 'tok-1',
         organizationId: 'org-no-wedding',
@@ -363,6 +368,22 @@ describe('WorkspaceScopeService', () => {
   })
 
   describe('weddings created without a workspace (before organizations existed)', () => {
+    it('uses the cleared session value when attaching a legacy wedding after a stale membership', async () => {
+      const repo = makeRepository()
+      repo.findCandidateScopes.mockResolvedValueOnce([]).mockResolvedValueOnce([ownerScope])
+      repo.findOrganizationlessWedding.mockResolvedValue(legacyWedding)
+      const result = await new WorkspaceScopeService(repo).resolve({
+        userId: 'u',
+        sessionToken: 'tok',
+        sessionActiveOrganizationId: 'removed',
+      })
+      expect(result.activeWeddingId).toBe(ownerScope.weddingId)
+      expect(repo.setActiveOrganizationId.mock.calls).toEqual([
+        ['tok', null, 'removed'],
+        ['tok', ownerScope.organizationId, null],
+      ])
+    })
+
     it('gives the wedding its workspace, with legacy roles mapped, then resolves into it', async () => {
       const repository = makeRepository()
       repository.findCandidateScopes.mockResolvedValueOnce([]).mockResolvedValueOnce([ownerScope])

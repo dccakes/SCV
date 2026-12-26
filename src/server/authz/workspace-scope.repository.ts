@@ -122,10 +122,20 @@ export class WorkspaceScopeRepository {
     return rows[0]?.lastActiveOrganizationId ?? null
   }
 
-  async persistSwitch(userId: string, token: string, organizationId: string): Promise<boolean> {
+  async persistSwitch(
+    userId: string,
+    token: string,
+    organizationId: string,
+    expectedOrganizationId: string | null
+  ): Promise<boolean> {
     return db.$transaction(async (tx) => {
       const { count } = await tx.session.updateMany({
-        where: { userId, token, expiresAt: { gt: new Date() } },
+        where: {
+          userId,
+          token,
+          activeOrganizationId: expectedOrganizationId,
+          expiresAt: { gt: new Date() },
+        },
         data: { activeOrganizationId: organizationId },
       })
       if (count !== 1) return false
