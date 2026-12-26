@@ -12,6 +12,7 @@ jest.mock('~/server/domains/invitation/invitation.repository')
 jest.mock('~/server/domains/question/question.repository')
 jest.mock('~/server/domains/guest/guest.repository')
 jest.mock('~/server/domains/household/household.repository')
+jest.mock('~/server/domains/website/website.repository')
 jest.mock('~/server/domains/wedding/wedding.repository')
 
 import { RsvpSubmissionService } from '~/server/application/rsvp-submission/rsvp-submission.service'
@@ -45,6 +46,12 @@ import {
   resetMocks as resetQuestionMocks,
 } from '~/server/domains/question/question.repository'
 import {
+  mockFindBySubUrl,
+  mockWebsite,
+  resetMocks as resetWebsiteMocks,
+  WebsiteRepository,
+} from '~/server/domains/website/website.repository'
+import {
   mockFindWeddingIdByValidTokenAndSubUrl,
   resetMocks as resetWeddingMocks,
   WeddingRepository,
@@ -52,18 +59,11 @@ import {
 
 const mockRequirePermission = requirePermission as jest.Mock
 
-const createMockDb = () => ({
-  $transaction: jest.fn().mockImplementation(async (fn: (tx: unknown) => unknown) => {
-    return fn({ __tx: true })
-  }),
-  website: {
-    findFirst: jest.fn().mockResolvedValue({ weddingId: 'wedding-123', isRsvpEnabled: true }),
-  },
-})
+const tx = { __tx: true }
+const mockRunInTransaction = jest.fn()
 
 describe('RsvpSubmissionService', () => {
   let service: RsvpSubmissionService
-  let mockDb: ReturnType<typeof createMockDb>
 
   const actorContext = {
     userId: 'actor-1',
@@ -88,7 +88,10 @@ describe('RsvpSubmissionService', () => {
     resetHouseholdMocks()
     resetWeddingMocks()
 
-    mockDb = createMockDb()
+    resetWebsiteMocks()
+
+    mockRunInTransaction.mockImplementation((work: (handle: unknown) => unknown) => work(tx))
+    mockFindBySubUrl.mockResolvedValue(mockWebsite)
     mockRequirePermission.mockReset()
     mockRequirePermission.mockReturnValue({ organizationId: 'org-1', role: 'admin' })
 
@@ -104,6 +107,7 @@ describe('RsvpSubmissionService', () => {
     const guestRepo = new GuestRepository({} as never)
     const householdRepo = new HouseholdRepository({} as never)
     const weddingRepo = new WeddingRepository({} as never)
+    const websiteRepo = new WebsiteRepository({} as never)
 
     service = new RsvpSubmissionService(
       invitationRepo,
@@ -111,7 +115,8 @@ describe('RsvpSubmissionService', () => {
       guestRepo,
       householdRepo,
       weddingRepo,
-      mockDb as never
+      websiteRepo,
+      mockRunInTransaction
     )
   })
 
@@ -137,7 +142,7 @@ describe('RsvpSubmissionService', () => {
       })
     ).rejects.toThrow('forbidden')
 
-    expect(mockDb.$transaction).not.toHaveBeenCalled()
+    expect(mockRunInTransaction).not.toHaveBeenCalled()
   })
 
   it('updates invitations and question answers via repositories inside transaction', async () => {
@@ -166,7 +171,9 @@ describe('RsvpSubmissionService', () => {
     })
 
     expect(result).toEqual({ success: true })
-    expect(mockDb.$transaction).toHaveBeenCalledTimes(1)
+    expect(mockRunInTransaction).toHaveBeenCalledTimes(1)
+    expect(InvitationRepository).toHaveBeenLastCalledWith(tx)
+    expect(QuestionRepository).toHaveBeenLastCalledWith(tx)
     expect(mockUpdate).toHaveBeenCalledWith(1, 'event-123', {
       rsvp: 'Attending',
       submittedAt: expect.any(Date),
@@ -315,16 +322,13 @@ describe('RsvpSubmissionService', () => {
     })
 
     expect(result).toEqual({ success: true })
-    expect(mockDb.website.findFirst).toHaveBeenCalledWith({
-      where: { subUrl: 'ash-and-jamie' },
-      select: { weddingId: true, isRsvpEnabled: true },
-    })
+    expect(mockFindBySubUrl).toHaveBeenCalledWith('ash-and-jamie')
     // subUrl resolution succeeded, so the token path is not used.
     expect(mockFindWeddingIdByValidTokenAndSubUrl).not.toHaveBeenCalled()
   })
 
   it('falls back to a valid token when the site has RSVP disabled', async () => {
-    mockDb.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123', isRsvpEnabled: false })
+    mockFindBySubUrl.mockResolvedValue({ ...mockWebsite, isRsvpEnabled: false })
 
     const result = await service.submitPublicRsvp({
       subUrl: 'ash-and-jamie',
@@ -341,7 +345,7 @@ describe('RsvpSubmissionService', () => {
   })
 
   it('rejects when the site is unknown or RSVP is disabled and no token is supplied', async () => {
-    mockDb.website.findFirst.mockResolvedValue(null)
+    mockFindBySubUrl.mockResolvedValue(null)
 
     await expect(
       service.submitPublicRsvp({
@@ -356,7 +360,7 @@ describe('RsvpSubmissionService', () => {
   })
 
   it('rejects a fallback token that is invalid or expired', async () => {
-    mockDb.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123', isRsvpEnabled: false })
+    mockFindBySubUrl.mockResolvedValue({ ...mockWebsite, isRsvpEnabled: false })
     mockFindWeddingIdByValidTokenAndSubUrl.mockResolvedValue(null)
 
     await expect(
@@ -382,7 +386,7 @@ describe('RsvpSubmissionService', () => {
       })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
-    expect(mockDb.$transaction).not.toHaveBeenCalled()
+    expect(mockRunInTransaction).not.toHaveBeenCalled()
   })
 
   describe.each(['public', 'managed'])('%s RSVP answer validation', (route) => {
@@ -399,7 +403,7 @@ describe('RsvpSubmissionService', () => {
         submit([{ questionId: 'foreign', questionType: 'Text', response: 'Answer', guestId: 1 }])
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
       expect(mockFindForRsvpSubmission).toHaveBeenCalledWith('wedding-123', ['foreign'], [])
-      expect(mockDb.$transaction).not.toHaveBeenCalled()
+      expect(mockRunInTransaction).not.toHaveBeenCalled()
     })
 
     it('rejects an option belonging to a different question in the same batch', async () => {
@@ -423,7 +427,7 @@ describe('RsvpSubmissionService', () => {
         ['question-123', 'other'],
         ['option-456']
       )
-      expect(mockDb.$transaction).not.toHaveBeenCalled()
+      expect(mockRunInTransaction).not.toHaveBeenCalled()
     })
 
     it('rejects text when Other is disabled', async () => {
@@ -432,7 +436,7 @@ describe('RsvpSubmissionService', () => {
           { questionId: 'question-123', questionType: 'Text', response: 'Custom', guestId: 1 },
         ])
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-      expect(mockDb.$transaction).not.toHaveBeenCalled()
+      expect(mockRunInTransaction).not.toHaveBeenCalled()
     })
 
     it('rejects blank Other answers', async () => {
@@ -440,7 +444,7 @@ describe('RsvpSubmissionService', () => {
       await expect(
         submit([{ questionId: 'question-123', questionType: 'Text', response: '  ', guestId: 1 }])
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-      expect(mockDb.$transaction).not.toHaveBeenCalled()
+      expect(mockRunInTransaction).not.toHaveBeenCalled()
     })
 
     it('rejects an option for a text question even if an old option still exists', async () => {
@@ -455,7 +459,7 @@ describe('RsvpSubmissionService', () => {
           },
         ])
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-      expect(mockDb.$transaction).not.toHaveBeenCalled()
+      expect(mockRunInTransaction).not.toHaveBeenCalled()
     })
 
     it('validates repeated selections and Other answers with one deduplicated lookup', async () => {

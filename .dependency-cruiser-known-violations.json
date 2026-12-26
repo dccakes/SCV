@@ -222,23 +222,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
-    "to": "src/server/infrastructure/database/index.ts",
-    "unresolvedTo": "~/server/infrastructure/database",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "db-only-in-repositories"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/server/application/event-management/event-management.service.ts",
     "to": "node_modules/@trpc/server/dist/index.d.mts",
     "unresolvedTo": "@trpc/server",
@@ -789,21 +772,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.service.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-prisma-in-services-or-routers"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/server/application/self-fill-registration/self-fill-registration.service.ts",
     "to": "node_modules/@prisma/client/default.d.ts",
     "unresolvedTo": "@prisma/client",
@@ -1018,91 +986,6 @@
   {
     "type": "dependency",
     "from": "src/server/application/dashboard/dashboard.router.ts",
-    "to": "src/server/domains/wedding/wedding.repository.ts",
-    "unresolvedTo": "~/server/domains/wedding/wedding.repository",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "routers-do-not-use-repositories"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
-    "to": "src/server/domains/guest/guest.repository.ts",
-    "unresolvedTo": "~/server/domains/guest/guest.repository",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "routers-do-not-use-repositories"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
-    "to": "src/server/domains/household/household.repository.ts",
-    "unresolvedTo": "~/server/domains/household/household.repository",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "routers-do-not-use-repositories"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
-    "to": "src/server/domains/invitation/invitation.repository.ts",
-    "unresolvedTo": "~/server/domains/invitation/invitation.repository",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "routers-do-not-use-repositories"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
-    "to": "src/server/domains/question/question.repository.ts",
-    "unresolvedTo": "~/server/domains/question/question.repository",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "routers-do-not-use-repositories"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/rsvp-submission/rsvp-submission.router.ts",
     "to": "src/server/domains/wedding/wedding.repository.ts",
     "unresolvedTo": "~/server/domains/wedding/wedding.repository",
     "dependencyTypes": [

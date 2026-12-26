@@ -9,14 +9,17 @@ import { GuestRepository } from '~/server/domains/guest/guest.repository'
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import { InvitationRepository } from '~/server/domains/invitation/invitation.repository'
 import { QuestionRepository } from '~/server/domains/question/question.repository'
+import { WebsiteRepository } from '~/server/domains/website/website.repository'
 import { WeddingRepository } from '~/server/domains/wedding/wedding.repository'
 import { db } from '~/server/infrastructure/database'
+import { runInTransaction } from '~/server/infrastructure/transaction'
 
 const invitationRepo = new InvitationRepository(db)
 const questionRepo = new QuestionRepository(db)
 const guestRepo = new GuestRepository(db)
 const householdRepo = new HouseholdRepository(db)
 const weddingRepo = new WeddingRepository(db)
+const websiteRepo = new WebsiteRepository(db)
 
 export const rsvpSubmissionService = new RsvpSubmissionService(
   invitationRepo,
@@ -24,7 +27,8 @@ export const rsvpSubmissionService = new RsvpSubmissionService(
   guestRepo,
   householdRepo,
   weddingRepo,
-  db
+  websiteRepo,
+  runInTransaction
 )
 
 // Export classes for testing/DI
