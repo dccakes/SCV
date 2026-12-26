@@ -65,6 +65,90 @@ describe('WorkspaceScopeRepository', () => {
     expect(mockQueryRaw).toHaveBeenCalledTimes(1)
   })
 
+  it('findWorkspaceChoices returns workspace names and configured name order', async () => {
+    const rows = [
+      {
+        organizationId: 'org-bride-first',
+        isPrimaryWedding: true,
+        role: 'owner',
+        weddingId: 'wedding-1',
+        groomFirstName: 'John',
+        groomLastName: 'Doe',
+        brideFirstName: 'Jane',
+        brideLastName: 'Smith',
+        nameOrder: 'BRIDE_FIRST',
+      },
+      {
+        organizationId: 'org-groom-first',
+        isPrimaryWedding: false,
+        role: 'member',
+        weddingId: 'wedding-2',
+        groomFirstName: 'Alex',
+        groomLastName: 'Jones',
+        brideFirstName: 'Taylor',
+        brideLastName: 'Brown',
+        nameOrder: 'GROOM_FIRST',
+      },
+    ]
+    mockQueryRaw.mockResolvedValue(rows)
+
+    const result = await repository.findWorkspaceChoices('user-1')
+
+    expect(result).toEqual(rows)
+    expect(mockQueryRaw).toHaveBeenCalledTimes(1)
+    const sql = mockQueryRaw.mock.calls[0][0].join('')
+    expect(sql).toContain('w."nameOrder" AS "nameOrder"')
+    expect(sql).toContain('w."nameOrder"')
+  })
+
+  it('getLastActiveOrganizationId returns the saved organization ID', async () => {
+    mockQueryRaw.mockResolvedValue([{ lastActiveOrganizationId: 'org-1' }])
+
+    const result = await repository.getLastActiveOrganizationId('user-1')
+
+    expect(result).toBe('org-1')
+    expect(mockQueryRaw).toHaveBeenCalledTimes(1)
+  })
+
+  it('getLastActiveOrganizationId returns null when no preference exists', async () => {
+    mockQueryRaw.mockResolvedValue([])
+
+    const result = await repository.getLastActiveOrganizationId('user-1')
+
+    expect(result).toBeNull()
+    expect(mockQueryRaw).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves both changes in one transaction for the live session owner', async () => {
+    const tx = {
+      session: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user: { update: jest.fn() },
+    }
+    const transaction = db.$transaction as unknown as jest.Mock
+    transaction.mockImplementation((fn) => fn(tx))
+    expect(await repository.persistSwitch('u', 'tok', 'org', 'previous')).toBe(true)
+    expect(tx.session.updateMany).toHaveBeenCalledWith({
+      where: {
+        userId: 'u',
+        token: 'tok',
+        activeOrganizationId: 'previous',
+        expiresAt: { gt: expect.any(Date) },
+      },
+      data: { activeOrganizationId: 'org' },
+    })
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: 'u' },
+      data: { lastActiveOrganizationId: 'org' },
+    })
+    tx.user.update.mockRejectedValueOnce(new Error('rollback'))
+    await expect(repository.persistSwitch('u', 'tok', 'org', 'previous')).rejects.toThrow(
+      'rollback'
+    )
+    tx.session.updateMany.mockResolvedValueOnce({ count: 0 })
+    expect(await repository.persistSwitch('u', 'tok', 'org', 'previous')).toBe(false)
+    expect(tx.user.update).toHaveBeenCalledTimes(2)
+  })
+
   it('setActiveOrganizationId is a no-op when session token is missing', async () => {
     await repository.setActiveOrganizationId(null, 'org-1')
 

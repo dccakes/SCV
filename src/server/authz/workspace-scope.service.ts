@@ -3,8 +3,13 @@ import {
   buildWeddingOrganizationSlug,
   mapLegacyRole,
 } from '~/server/authz/wedding-organization'
-import type { WorkspaceScopeRepository } from '~/server/authz/workspace-scope.repository'
+import { readWorkspaceCapabilities } from '~/server/authz/workspace-capabilities'
+import type {
+  WorkspaceChoiceRow,
+  WorkspaceScopeRepository,
+} from '~/server/authz/workspace-scope.repository'
 import { decideWorkspaceScope } from '~/server/authz/workspace-scope-resolver'
+import { ConflictError } from '~/server/shared/domain-error'
 
 type WorkspaceScope = {
   activeOrganization: {
@@ -20,14 +25,28 @@ type ResolveWorkspaceScopeInput = {
   sessionActiveOrganizationId: string | null
 }
 
+type SwitchWorkspaceInput = {
+  expectedOrganizationId: string | null
+  userId: string
+  sessionToken: string | null
+  organizationId: string
+}
+
 type WorkspaceScopeRepositoryContract = Pick<
   WorkspaceScopeRepository,
   | 'findCandidateScopes'
   | 'findScopeForOrganization'
+  | 'findWorkspaceChoices'
   | 'setActiveOrganizationId'
+  | 'getLastActiveOrganizationId'
+  | 'persistSwitch'
   | 'findOrganizationlessWedding'
   | 'attachOrganization'
 >
+
+function canPlan(scope: { weddingId: string | null; role: string | null }) {
+  return Boolean(scope.weddingId) && readWorkspaceCapabilities(scope.role).canViewPlanning
+}
 
 export class WorkspaceScopeService {
   constructor(private repository: WorkspaceScopeRepositoryContract) {}
@@ -40,7 +59,8 @@ export class WorkspaceScopeService {
     // while onboarding skipped them). Give it one, then resolve into it.
     // Brand-new users have no wedding and fall through to onboarding.
     if (await this.attachWorkspaceToOrganizationlessWedding(input.userId)) {
-      return this.resolveOnce(input)
+      // An empty first resolution cleared any stale organization before this retry.
+      return this.resolveOnce({ ...input, sessionActiveOrganizationId: null })
     }
     return scope
   }
@@ -74,28 +94,70 @@ export class WorkspaceScopeService {
       ? await this.repository.findScopeForOrganization(userId, sessionActiveOrganizationId)
       : undefined
 
-    const hasValidSessionScope = Boolean(scopedSessionRow?.weddingId)
-    const candidateScopes =
-      sessionActiveOrganizationId && hasValidSessionScope
-        ? []
-        : await this.repository.findCandidateScopes(userId)
+    // A background request from another device must never change the user's choice.
+    if (scopedSessionRow && canPlan(scopedSessionRow)) {
+      return {
+        activeOrganization: {
+          organizationId: scopedSessionRow.organizationId,
+          role: scopedSessionRow.role,
+        },
+        activeWeddingId: scopedSessionRow.weddingId,
+      }
+    }
 
+    const [lastActiveOrganizationId, candidates] = await Promise.all([
+      this.repository.getLastActiveOrganizationId(userId),
+      this.repository.findCandidateScopes(userId),
+    ])
+    const accessible = candidates.filter(canPlan)
+    // Preserve the non-planning home for viewer-only users, never prefer it over a usable wedding.
     const decision = decideWorkspaceScope({
       sessionActiveOrganizationId,
-      scopedSessionRow,
-      candidateScopes,
+      lastActiveOrganizationId: accessible.length ? lastActiveOrganizationId : null,
+      scopedSessionRow: accessible.length ? undefined : scopedSessionRow,
+      candidateScopes: accessible.length ? accessible : candidates,
     })
-
     if (decision.clearSessionActiveOrganizationId || decision.persistActiveOrganizationId) {
+      // Only repair the session we read. A concurrent explicit switch takes precedence.
       await this.repository.setActiveOrganizationId(
         sessionToken,
-        decision.persistActiveOrganizationId
+        decision.persistActiveOrganizationId,
+        sessionActiveOrganizationId
       )
     }
 
     return {
       activeOrganization: decision.activeOrganization,
       activeWeddingId: decision.activeWeddingId,
+    }
+  }
+
+  async listMyWorkspaces(userId: string): Promise<WorkspaceChoiceRow[]> {
+    return (await this.repository.findWorkspaceChoices(userId)).filter(canPlan)
+  }
+
+  async switchWorkspace(input: SwitchWorkspaceInput): Promise<WorkspaceScope | null> {
+    const { userId, sessionToken, organizationId } = input
+
+    if (!sessionToken) return null
+    const scope = await this.repository.findScopeForOrganization(userId, organizationId)
+
+    if (!scope || !canPlan(scope)) return null
+    // Two tabs may both have passed the HTTP guard before either transaction ran.
+    const switched = await this.repository.persistSwitch(
+      userId,
+      sessionToken,
+      organizationId,
+      input.expectedOrganizationId
+    )
+    if (!switched) throw new ConflictError('Your active wedding changed. Reload before continuing.')
+
+    return {
+      activeOrganization: {
+        organizationId: scope.organizationId,
+        role: scope.role,
+      },
+      activeWeddingId: scope.weddingId,
     }
   }
 }

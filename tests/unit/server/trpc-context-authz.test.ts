@@ -17,7 +17,7 @@ jest.mock('server/db', () => ({
 }))
 
 import { auth } from 'lib/auth'
-import { createTRPCContext } from 'server/api/trpc'
+import { createTRPCContext, createTRPCRouter, protectedProcedure } from 'server/api/trpc'
 import { db } from 'server/db'
 
 const mockGetSession = auth.api.getSession as jest.Mock
@@ -54,6 +54,7 @@ describe('createTRPCContext active organization resolution', () => {
       user: { id: 'user-1' },
       session: { token: 'tok-1' },
     })
+    mockQueryRaw.mockResolvedValueOnce([{ lastActiveOrganizationId: null }])
     mockQueryRaw.mockResolvedValueOnce([
       { isPrimaryWedding: true, organizationId: 'org-1', role: 'owner', weddingId: 'wedding-1' },
     ])
@@ -70,6 +71,7 @@ describe('createTRPCContext active organization resolution', () => {
       user: { id: 'user-1' },
       session: { token: 'tok-1' },
     })
+    mockQueryRaw.mockResolvedValueOnce([{ lastActiveOrganizationId: null }])
     mockQueryRaw.mockResolvedValueOnce([])
 
     const context = await createTRPCContext({ headers: new Headers() })
@@ -84,6 +86,7 @@ describe('createTRPCContext active organization resolution', () => {
       session: { activeOrganizationId: 'org-stale', token: 'tok-1' },
     })
     mockQueryRaw.mockResolvedValueOnce([])
+    mockQueryRaw.mockResolvedValueOnce([{ lastActiveOrganizationId: null }])
     mockQueryRaw.mockResolvedValueOnce([
       { isPrimaryWedding: true, organizationId: 'org-1', role: 'owner', weddingId: 'wedding-1' },
     ])
@@ -118,5 +121,36 @@ describe('createTRPCContext active organization resolution', () => {
     const context = await createTRPCContext({ headers: new Headers() })
 
     expect(context.auth.userId).toBe('user-42')
+  })
+})
+
+describe('requests from a tab displaying another wedding', () => {
+  it.each([
+    null,
+    'wedding-a',
+    'wedding-b',
+  ])('checks the rendered wedding %s before writing', async (expected) => {
+    const write = jest.fn(() => true)
+    const router = createTRPCRouter({
+      save: protectedProcedure.mutation(write),
+      read: protectedProcedure.query(() => true),
+    })
+    mockGetSession.mockResolvedValue({
+      user: { id: 'u' },
+      session: { activeOrganizationId: 'org-b' },
+    })
+    mockQueryRaw.mockResolvedValue([
+      { organizationId: 'org-b', role: 'admin', weddingId: 'wedding-b' },
+    ])
+    const headers = new Headers()
+    if (expected) headers.set('x-expected-wedding-id', expected)
+    const caller = router.createCaller(await createTRPCContext({ headers, source: 'http' }))
+    if (expected === 'wedding-b') {
+      await expect(caller.save()).resolves.toBe(true)
+    } else {
+      await expect(caller.save()).rejects.toMatchObject({ code: 'CONFLICT' })
+      expect(write).not.toHaveBeenCalled()
+      if (expected) await expect(caller.read()).rejects.toMatchObject({ code: 'CONFLICT' })
+    }
   })
 })

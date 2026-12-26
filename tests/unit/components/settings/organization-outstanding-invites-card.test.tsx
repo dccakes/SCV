@@ -18,6 +18,17 @@ jest.mock('sonner', () => ({
 }))
 
 describe('OrganizationOutstandingInvitesCard', () => {
+  it('pins the request to the rendered organization and rejects a mismatched response', async () => {
+    mockFetch.mockResolvedValue({ data: { id: 'other' } })
+    render(<OrganizationOutstandingInvitesCard organizationId='rendered' />)
+    await waitFor(() =>
+      expect(mockFetch).toHaveBeenCalledWith('/organization/get-full-organization', {
+        query: { organizationId: 'rendered' },
+      })
+    )
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
   beforeEach(() => {
     mockFetch.mockReset()
   })
@@ -25,7 +36,9 @@ describe('OrganizationOutstandingInvitesCard', () => {
   it('renders nothing before initial invitation requests resolve', () => {
     mockFetch.mockImplementation(() => new Promise(() => undefined))
 
-    const { container } = render(<OrganizationOutstandingInvitesCard />)
+    const { container } = render(
+      <OrganizationOutstandingInvitesCard organizationId='org-seed-shrek-fiona' />
+    )
 
     expect(container).toBeEmptyDOMElement()
   })
@@ -68,7 +81,7 @@ describe('OrganizationOutstandingInvitesCard', () => {
       }
     )
 
-    render(<OrganizationOutstandingInvitesCard />)
+    render(<OrganizationOutstandingInvitesCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.queryByText('Outstanding Invites')).not.toBeInTheDocument()
@@ -166,7 +179,7 @@ describe('OrganizationOutstandingInvitesCard', () => {
       }
     )
 
-    render(<OrganizationOutstandingInvitesCard />)
+    render(<OrganizationOutstandingInvitesCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('pending@example.com')).toBeInTheDocument()
@@ -256,7 +269,7 @@ describe('OrganizationOutstandingInvitesCard', () => {
       }
     )
 
-    render(<OrganizationOutstandingInvitesCard />)
+    render(<OrganizationOutstandingInvitesCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('pending@example.com')).toBeInTheDocument()

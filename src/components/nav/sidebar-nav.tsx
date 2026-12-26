@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { useConfirmWorkspaceSwitch } from '~/components/layout/workspace-boundary'
 import SidebarNavContent, { type SidebarSection } from '~/components/nav/sidebar-nav-content'
 import SidebarUserAvatarButton from '~/components/nav/sidebar-user-avatar-button'
 import WeddingChipCard from '~/components/nav/wedding-chip-card'
@@ -83,6 +84,11 @@ type SidebarNavProps = Readonly<{
   ettaPanelOpen?: boolean
   weddingDate?: string
   weddingLocation?: string
+  workspaces?: { organizationId: string; displayName: string; isActive: boolean }[]
+  role?: string | null
+  activeOrganizationId?: string | null
+  onSwitchWorkspace?: (organizationId: string) => void
+  isSwitchingWorkspace?: boolean
   onSignOut: () => void
   onToggleEttaPanel?: () => void
   onNavClick?: () => void
@@ -100,6 +106,11 @@ function SidebarNav({
   ettaPanelOpen = false,
   weddingDate,
   weddingLocation,
+  workspaces,
+  role,
+  activeOrganizationId,
+  onSwitchWorkspace,
+  isSwitchingWorkspace,
   onSignOut,
   onToggleEttaPanel,
   onNavClick,
@@ -187,13 +198,18 @@ function SidebarNav({
       </div>
 
       {/* Wedding chip — hidden when collapsed */}
-      {!isCollapsed && (coupleName ?? weddingDate ?? weddingLocation) && (
-        <WeddingChipCard
-          coupleName={coupleName}
-          weddingDate={weddingDate}
-          weddingLocation={weddingLocation}
-        />
-      )}
+      {!isCollapsed &&
+        (coupleName || weddingDate || weddingLocation || (workspaces?.length ?? 0) > 1) && (
+          <WeddingChipCard
+            coupleName={coupleName}
+            weddingDate={weddingDate}
+            weddingLocation={weddingLocation}
+            workspaces={workspaces}
+            activeOrganizationId={activeOrganizationId}
+            onSwitchWorkspace={onSwitchWorkspace}
+            isSwitchingWorkspace={isSwitchingWorkspace}
+          />
+        )}
 
       <SidebarNavContent
         sections={sections}
@@ -203,6 +219,7 @@ function SidebarNav({
       />
 
       <SidebarUserAvatarButton
+        workspaceRole={role}
         firstName={userFirstName}
         initials={userInitials}
         isCollapsed={isCollapsed}
@@ -225,7 +242,7 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
     weddingLocation,
   } = props
   const pathname = usePathname()
-  const { workspace } = useWorkspace()
+  const { workspace, workspaces, switchWorkspace, isSwitchingWorkspace } = useWorkspace()
   const sidebarSections = getSidebarSections({
     role: workspace.role,
     capabilities: {
@@ -240,6 +257,15 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
   const resolvedCoupleName = coupleName
   const resolvedWeddingDate = weddingDate
   const resolvedWeddingLocation = weddingLocation
+
+  const confirmSwitch = useConfirmWorkspaceSwitch()
+  const handleSwitchWorkspace = (organizationId: string) => {
+    if (!organizationId || organizationId === workspace.organizationId) {
+      return
+    }
+
+    if (confirmSwitch()) switchWorkspace({ organizationId })
+  }
 
   useEffect(() => {
     const saved = localStorage.getItem('sidebar-collapsed') === 'true'
@@ -324,6 +350,11 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
           ettaPanelOpen={ettaPanelOpen}
           weddingDate={resolvedWeddingDate}
           weddingLocation={resolvedWeddingLocation}
+          workspaces={workspaces}
+          role={workspace.role}
+          activeOrganizationId={workspace.organizationId}
+          onSwitchWorkspace={handleSwitchWorkspace}
+          isSwitchingWorkspace={isSwitchingWorkspace}
           onSignOut={handleSignOut}
           onToggleEttaPanel={onToggleEttaPanel}
           sections={sidebarSections}
@@ -355,6 +386,11 @@ export default function SidebarNavFrame(props: SidebarNavFrameProps) {
               ettaPanelOpen={ettaPanelOpen}
               weddingDate={resolvedWeddingDate}
               weddingLocation={resolvedWeddingLocation}
+              workspaces={workspaces}
+              role={workspace.role}
+              activeOrganizationId={workspace.organizationId}
+              onSwitchWorkspace={handleSwitchWorkspace}
+              isSwitchingWorkspace={isSwitchingWorkspace}
               onSignOut={handleSignOut}
               onToggleEttaPanel={onToggleEttaPanel}
               onNavClick={() => setIsOpen(false)}
