@@ -8,6 +8,7 @@ jest.mock('~/server/authz/permission-checker', () => ({
   requirePermission: jest.fn(),
 }))
 
+jest.mock('~/server/domains/event/event.repository')
 jest.mock('~/server/domains/household/household.repository')
 jest.mock('~/server/domains/guest/guest.repository')
 jest.mock('~/server/domains/invitation/invitation.repository')
@@ -16,6 +17,10 @@ jest.mock('~/server/domains/website/website.repository')
 
 import { HouseholdManagementService } from '~/server/application/household-management/household-management.service'
 import { requirePermission } from '~/server/authz/permission-checker'
+import {
+  mockFindIdsByWeddingId,
+  resetMocks as resetEventMocks,
+} from '~/server/domains/event/event.repository'
 import { GiftRepository, resetMocks as resetGiftMocks } from '~/server/domains/gift/gift.repository'
 import {
   GuestRepository,
@@ -78,21 +83,8 @@ const mockGuestWithInvitations = {
   guestTagAssignments: [],
 }
 
-const createMockDb = () => {
-  const tx = {
-    __tx: true,
-    event: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'event-123' }]),
-    },
-  }
-
-  return {
-    tx,
-    $transaction: jest
-      .fn()
-      .mockImplementation(async (callback: (txArg: typeof tx) => unknown) => callback(tx)),
-  }
-}
+const tx = { __tx: true }
+const mockRunInTransaction = jest.fn()
 
 const SINGLE_GUEST_HOUSEHOLD = {
   guestParty: [
@@ -116,7 +108,6 @@ const SECOND_HOUSEHOLD = {
 
 describe('HouseholdManagementService.bulkCreateHouseholds()', () => {
   let service: HouseholdManagementService
-  let mockDb: ReturnType<typeof createMockDb>
 
   const actorContext = {
     userId: 'actor-1',
@@ -129,7 +120,9 @@ describe('HouseholdManagementService.bulkCreateHouseholds()', () => {
     resetInvitationMocks()
     resetGiftMocks()
 
-    mockDb = createMockDb()
+    resetEventMocks()
+    mockRunInTransaction.mockImplementation((work: (handle: unknown) => unknown) => work(tx))
+    mockFindIdsByWeddingId.mockResolvedValue(['event-123'])
 
     mockRequirePermission.mockReset()
     mockRequirePermission.mockReturnValue({ organizationId: 'org-1', role: 'admin' })
@@ -152,7 +145,7 @@ describe('HouseholdManagementService.bulkCreateHouseholds()', () => {
       mockInvitationRepo,
       mockGiftRepo,
       mockWebsiteRepo,
-      mockDb as never
+      mockRunInTransaction
     )
   })
 
@@ -234,7 +227,7 @@ describe('HouseholdManagementService.bulkCreateHouseholds()', () => {
     it('should not call the database when given an empty array', async () => {
       await service.bulkCreateHouseholds(actorContext, 'wedding-123', [])
 
-      expect(mockDb.$transaction).not.toHaveBeenCalled()
+      expect(mockRunInTransaction).not.toHaveBeenCalled()
     })
   })
 

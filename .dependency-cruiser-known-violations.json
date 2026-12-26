@@ -728,41 +728,11 @@
   },
   {
     "type": "dependency",
-    "from": "src/server/application/event-management/event-management.service.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-prisma-in-services-or-routers"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/server/application/household-invite/household-invite.service.ts",
     "to": "node_modules/@prisma/client/default.d.ts",
     "unresolvedTo": "@prisma/client",
     "dependencyTypes": [
       "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-prisma-in-services-or-routers"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/server/application/household-management/household-management.service.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
-      "type-only",
       "import"
     ],
     "rule": {

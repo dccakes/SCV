@@ -8,6 +8,7 @@ jest.mock('~/server/authz/permission-checker', () => ({
   requirePermission: jest.fn(),
 }))
 
+jest.mock('~/server/domains/event/event.repository')
 jest.mock('~/server/domains/household/household.repository')
 jest.mock('~/server/domains/guest/guest.repository')
 jest.mock('~/server/domains/invitation/invitation.repository')
@@ -16,6 +17,11 @@ jest.mock('~/server/domains/website/website.repository')
 
 import { HouseholdManagementService } from '~/server/application/household-management/household-management.service'
 import { requirePermission } from '~/server/authz/permission-checker'
+import {
+  EventRepository,
+  mockFindIdsByWeddingId,
+  resetMocks as resetEventMocks,
+} from '~/server/domains/event/event.repository'
 import {
   GiftRepository,
   mockUpsert as mockGiftUpsert,
@@ -74,25 +80,11 @@ const mockGuestWithInvitations = {
   guestTagAssignments: [],
 }
 
-const createMockDb = () => {
-  const tx = {
-    __tx: true,
-    event: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'event-123' }, { id: 'event-456' }]),
-    },
-  }
-
-  return {
-    tx,
-    $transaction: jest.fn().mockImplementation(async (fn: (txArg: typeof tx) => unknown) => {
-      return fn(tx)
-    }),
-  }
-}
+const tx = { __tx: true }
+const mockRunInTransaction = jest.fn()
 
 describe('HouseholdManagementService', () => {
   let service: HouseholdManagementService
-  let mockDb: ReturnType<typeof createMockDb>
 
   const actorContext = {
     userId: 'actor-1',
@@ -105,7 +97,9 @@ describe('HouseholdManagementService', () => {
     resetInvitationMocks()
     resetGiftMocks()
 
-    mockDb = createMockDb()
+    resetEventMocks()
+    mockRunInTransaction.mockImplementation((work: (handle: unknown) => unknown) => work(tx))
+    mockFindIdsByWeddingId.mockResolvedValue(['event-123', 'event-456'])
     mockRequirePermission.mockReset()
     mockRequirePermission.mockReturnValue({ organizationId: 'org-1', role: 'admin' })
 
@@ -140,7 +134,7 @@ describe('HouseholdManagementService', () => {
       invitationRepo,
       giftRepo,
       websiteRepo,
-      mockDb as never
+      mockRunInTransaction
     )
   })
 
@@ -155,7 +149,7 @@ describe('HouseholdManagementService', () => {
       })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
-    expect(mockDb.$transaction).not.toHaveBeenCalled()
+    expect(mockRunInTransaction).not.toHaveBeenCalled()
   })
 
   it('rejects create when invitation event is outside wedding scope', async () => {
@@ -167,7 +161,7 @@ describe('HouseholdManagementService', () => {
       })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
-    expect(mockDb.$transaction).not.toHaveBeenCalled()
+    expect(mockRunInTransaction).not.toHaveBeenCalled()
   })
 
   it('creates household and guests using repositories inside a transaction', async () => {
@@ -185,7 +179,7 @@ describe('HouseholdManagementService', () => {
       ],
     })
 
-    expect(mockDb.$transaction).toHaveBeenCalledTimes(1)
+    expect(mockRunInTransaction).toHaveBeenCalledTimes(1)
     expect(mockCreateWithGifts).toHaveBeenCalledWith(
       expect.objectContaining({ weddingId: 'wedding-123' }),
       ['event-123']
@@ -206,10 +200,8 @@ describe('HouseholdManagementService', () => {
       guestParty: [{ firstName: 'Taylor', lastName: 'Doe', invites: {} }],
     })
 
-    expect(mockDb.tx.event.findMany).toHaveBeenCalledWith({
-      where: { weddingId: 'wedding-123' },
-      select: { id: true },
-    })
+    expect(EventRepository).toHaveBeenLastCalledWith(tx)
+    expect(mockFindIdsByWeddingId).toHaveBeenCalledWith('wedding-123')
     expect(mockGuestCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         firstName: 'Taylor',
@@ -239,7 +231,7 @@ describe('HouseholdManagementService', () => {
       gifts: [{ eventId: 'event-123', description: 'Toaster', thankyou: true }],
     })
 
-    expect(mockDb.$transaction).toHaveBeenCalledTimes(1)
+    expect(mockRunInTransaction).toHaveBeenCalledTimes(1)
     expect(mockUpdate).toHaveBeenCalledWith('household-123', expect.any(Object))
     expect(mockGuestDeleteMany).toHaveBeenCalledWith([9, 10])
     expect(mockClearPrimaryContactsByHousehold).toHaveBeenCalledWith('household-123')
@@ -269,10 +261,8 @@ describe('HouseholdManagementService', () => {
       gifts: [],
     })
 
-    expect(mockDb.tx.event.findMany).toHaveBeenCalledWith({
-      where: { weddingId: 'wedding-123' },
-      select: { id: true },
-    })
+    expect(EventRepository).toHaveBeenLastCalledWith(tx)
+    expect(mockFindIdsByWeddingId).toHaveBeenCalledWith('wedding-123')
     expect(mockGuestUpsert).toHaveBeenCalledWith(
       undefined,
       expect.objectContaining({

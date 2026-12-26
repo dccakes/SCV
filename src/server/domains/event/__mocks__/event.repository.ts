@@ -41,6 +41,7 @@ export const mockGuests = [
 export const mockFindById = jest.fn()
 export const mockFindByIdWithQuestions = jest.fn()
 export const mockFindByWeddingId = jest.fn()
+export const mockFindIdsByWeddingId = jest.fn()
 export const mockFindByWeddingIdWithQuestions = jest.fn()
 export const mockFindByWeddingIdWithStats = jest.fn()
 export const mockCreate = jest.fn()
@@ -55,6 +56,7 @@ export const EventRepository = jest.fn().mockImplementation(() => ({
   findById: mockFindById,
   findByIdWithQuestions: mockFindByIdWithQuestions,
   findByWeddingId: mockFindByWeddingId,
+  findIdsByWeddingId: mockFindIdsByWeddingId,
   findByWeddingIdWithQuestions: mockFindByWeddingIdWithQuestions,
   findByWeddingIdWithStats: mockFindByWeddingIdWithStats,
   create: mockCreate,
@@ -71,6 +73,7 @@ export const resetMocks = (): void => {
   mockFindById.mockReset()
   mockFindByIdWithQuestions.mockReset()
   mockFindByWeddingId.mockReset()
+  mockFindIdsByWeddingId.mockReset()
   mockFindByWeddingIdWithQuestions.mockReset()
   mockFindByWeddingIdWithStats.mockReset()
   mockCreate.mockReset()

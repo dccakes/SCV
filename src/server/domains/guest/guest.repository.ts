@@ -8,6 +8,15 @@
 import type { GuestAgeGroup, Prisma, PrismaClient } from '@prisma/client'
 
 import type { Guest, GuestWithInvitations } from '~/server/domains/guest/guest.types'
+import { isUniqueConstraintError } from '~/server/infrastructure/prisma-errors'
+import { ConflictError } from '~/server/shared/domain-error'
+
+const toDuplicateGuestError = (error: unknown): unknown =>
+  isUniqueConstraintError(error)
+    ? new ConflictError('A guest with these details already exists for this wedding', {
+        cause: error,
+      })
+    : error
 
 export class GuestRepository {
   constructor(private db: PrismaClient | Prisma.TransactionClient) {}
@@ -48,6 +57,31 @@ export class GuestRepository {
   }
 
   /**
+   * Find the IDs of all guests for a wedding
+   */
+  async findIdsByWeddingId(
+    weddingId: string,
+    options?: { excludeTagAlongs?: boolean }
+  ): Promise<number[]> {
+    const guests = await this.db.guest.findMany({
+      where: { weddingId, ...(options?.excludeTagAlongs ? { isTagAlong: false } : {}) },
+      select: { id: true },
+    })
+    return guests.map((guest) => guest.id)
+  }
+
+  /**
+   * Find the IDs of tag-along guests who have no invitation to an event yet
+   */
+  async findUninvitedTagAlongIds(weddingId: string, eventId: string): Promise<number[]> {
+    const guests = await this.db.guest.findMany({
+      where: { weddingId, isTagAlong: true, invitations: { none: { eventId } } },
+      select: { id: true },
+    })
+    return guests.map((guest) => guest.id)
+  }
+
+  /**
    * Find all guests for a household
    */
   async findByHouseholdId(householdId: string): Promise<Guest[]> {
@@ -70,6 +104,8 @@ export class GuestRepository {
 
   /**
    * Create a new guest with optional invitations and tags
+   *
+   * @throws ConflictError when the guest duplicates an existing one (same email in the wedding)
    */
   async create(data: {
     firstName: string
@@ -88,33 +124,37 @@ export class GuestRepository {
     }>
     tagIds?: string[]
   }): Promise<Guest> {
-    return this.db.guest.create({
-      data: {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email ?? null,
-        phone: data.phone ?? null,
-        householdId: data.householdId,
-        weddingId: data.weddingId,
-        isPrimaryContact: data.isPrimaryContact ?? false,
-        ageGroup: data.ageGroup ?? null,
-        isTagAlong: data.isTagAlong ?? false,
-        invitations: data.invitations
-          ? {
-              createMany: {
-                data: data.invitations,
-              },
-            }
-          : undefined,
-        guestTagAssignments: data.tagIds
-          ? {
-              createMany: {
-                data: data.tagIds.map((tagId) => ({ guestTagId: tagId })),
-              },
-            }
-          : undefined,
-      },
-    })
+    try {
+      return await this.db.guest.create({
+        data: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email ?? null,
+          phone: data.phone ?? null,
+          householdId: data.householdId,
+          weddingId: data.weddingId,
+          isPrimaryContact: data.isPrimaryContact ?? false,
+          ageGroup: data.ageGroup ?? null,
+          isTagAlong: data.isTagAlong ?? false,
+          invitations: data.invitations
+            ? {
+                createMany: {
+                  data: data.invitations,
+                },
+              }
+            : undefined,
+          guestTagAssignments: data.tagIds
+            ? {
+                createMany: {
+                  data: data.tagIds.map((tagId) => ({ guestTagId: tagId })),
+                },
+              }
+            : undefined,
+        },
+      })
+    } catch (error) {
+      throw toDuplicateGuestError(error)
+    }
   }
 
   /**
@@ -144,6 +184,33 @@ export class GuestRepository {
         isTagAlong: data.isTagAlong,
       },
     })
+  }
+
+  /**
+   * Update a guest's contact details, only if the guest is in the given household and wedding.
+   *
+   * @returns false when no such guest exists in that scope
+   * @throws ConflictError when another guest in the wedding already uses the email
+   */
+  async updateContactInHousehold(
+    id: number,
+    scope: { householdId: string; weddingId: string },
+    data: { firstName: string; lastName: string; email: string | null; phone: string | null }
+  ): Promise<boolean> {
+    try {
+      const { count } = await this.db.guest.updateMany({
+        where: { id, householdId: scope.householdId, weddingId: scope.weddingId },
+        data: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          phone: data.phone,
+        },
+      })
+      return count === 1
+    } catch (error) {
+      throw toDuplicateGuestError(error)
+    }
   }
 
   /**
@@ -291,6 +358,21 @@ export class GuestRepository {
     return this.db.guest.findFirst({
       where: { email, weddingId },
     })
+  }
+
+  /**
+   * Check if any of the emails belongs to a guest in the wedding, ignoring the given guests
+   */
+  async isAnyEmailTaken(
+    weddingId: string,
+    emails: string[],
+    ignoredGuestIds: number[]
+  ): Promise<boolean> {
+    const guest = await this.db.guest.findFirst({
+      where: { weddingId, email: { in: emails }, id: { notIn: ignoredGuestIds } },
+      select: { id: true },
+    })
+    return guest !== null
   }
 
   /**

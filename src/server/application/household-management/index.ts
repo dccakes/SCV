@@ -11,6 +11,7 @@ import { HouseholdRepository } from '~/server/domains/household/household.reposi
 import { InvitationRepository } from '~/server/domains/invitation/invitation.repository'
 import { WebsiteRepository } from '~/server/domains/website/website.repository'
 import { db } from '~/server/infrastructure/database'
+import { runInTransaction } from '~/server/infrastructure/transaction'
 
 // Create repository instances
 const householdRepo = new HouseholdRepository(db)
@@ -26,7 +27,7 @@ export const householdManagementService = new HouseholdManagementService(
   invitationRepo,
   giftRepo,
   websiteRepo,
-  db
+  runInTransaction
 )
 
 // Export classes for testing/DI

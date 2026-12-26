@@ -8,8 +8,6 @@
  * - Gift domain (gift tracking)
  */
 
-// biome-ignore lint/style/noRestrictedImports: Application services use PrismaClient for cross-domain transactions
-import type { PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
 import type {
   CreateHouseholdResult,
@@ -19,12 +17,14 @@ import type {
 } from '~/server/application/household-management/household-management.types'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
+import { EventRepository } from '~/server/domains/event/event.repository'
 import { GiftRepository } from '~/server/domains/gift/gift.repository'
 import { GuestRepository } from '~/server/domains/guest/guest.repository'
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import type { Household, HouseholdSearchResult } from '~/server/domains/household/household.types'
 import { InvitationRepository } from '~/server/domains/invitation/invitation.repository'
 import type { WebsiteRepository } from '~/server/domains/website/website.repository'
+import type { RunInTransaction } from '~/server/infrastructure/transaction'
 
 export class HouseholdManagementService {
   constructor(
@@ -33,7 +33,7 @@ export class HouseholdManagementService {
     private invitationRepo: InvitationRepository,
     _giftRepo: GiftRepository,
     private websiteRepo: WebsiteRepository,
-    private db: PrismaClient
+    private runInTransaction: RunInTransaction
   ) {}
 
   async createHouseholdWithGuests(
@@ -47,18 +47,14 @@ export class HouseholdManagementService {
       weddingId
     )
 
-    return this.db.$transaction(async (tx) => {
+    return this.runInTransaction(async (tx) => {
       const txHouseholdRepo = new HouseholdRepository(tx)
       const txGuestRepo = new GuestRepository(tx)
+      const txEventRepo = new EventRepository(tx)
 
       let defaultEventIds: string[] | undefined
       const getDefaultEventIds = async () => {
-        defaultEventIds ??= (
-          await tx.event.findMany({
-            where: { weddingId },
-            select: { id: true },
-          })
-        ).map((event) => event.id)
+        defaultEventIds ??= await txEventRepo.findIdsByWeddingId(weddingId)
         return defaultEventIds
       }
 
@@ -161,19 +157,15 @@ export class HouseholdManagementService {
       weddingId
     )
 
-    return this.db.$transaction(async (tx) => {
+    return this.runInTransaction(async (tx) => {
       const txHouseholdRepo = new HouseholdRepository(tx)
       const txGuestRepo = new GuestRepository(tx)
+      const txEventRepo = new EventRepository(tx)
       const txInvitationRepo = new InvitationRepository(tx)
       const txGiftRepo = new GiftRepository(tx)
       let defaultEventIds: string[] | undefined
       const getDefaultEventIds = async () => {
-        defaultEventIds ??= (
-          await tx.event.findMany({
-            where: { weddingId },
-            select: { id: true },
-          })
-        ).map((event) => event.id)
+        defaultEventIds ??= await txEventRepo.findIdsByWeddingId(weddingId)
         return defaultEventIds
       }
 

@@ -44,6 +44,10 @@ export const mockGuestWithInvitations: GuestWithInvitations = {
 export const mockFindById = jest.fn()
 export const mockFindByIdWithInvitations = jest.fn()
 export const mockFindByWeddingId = jest.fn()
+export const mockFindIdsByWeddingId = jest.fn()
+export const mockFindUninvitedTagAlongIds = jest.fn()
+export const mockIsAnyEmailTaken = jest.fn()
+export const mockUpdateContactInHousehold = jest.fn()
 export const mockFindByHouseholdId = jest.fn()
 export const mockFindByHouseholdIdWithInvitations = jest.fn()
 export const mockFindByEmailAndWeddingId = jest.fn()
@@ -63,6 +67,10 @@ export const GuestRepository = jest.fn().mockImplementation(() => ({
   findById: mockFindById,
   findByIdWithInvitations: mockFindByIdWithInvitations,
   findByWeddingId: mockFindByWeddingId,
+  findIdsByWeddingId: mockFindIdsByWeddingId,
+  findUninvitedTagAlongIds: mockFindUninvitedTagAlongIds,
+  isAnyEmailTaken: mockIsAnyEmailTaken,
+  updateContactInHousehold: mockUpdateContactInHousehold,
   findByHouseholdId: mockFindByHouseholdId,
   findByHouseholdIdWithInvitations: mockFindByHouseholdIdWithInvitations,
   findByEmailAndWeddingId: mockFindByEmailAndWeddingId,
@@ -84,6 +92,10 @@ export const resetMocks = (): void => {
   mockFindById.mockReset()
   mockFindByIdWithInvitations.mockReset()
   mockFindByWeddingId.mockReset()
+  mockFindIdsByWeddingId.mockReset()
+  mockFindUninvitedTagAlongIds.mockReset()
+  mockIsAnyEmailTaken.mockReset()
+  mockUpdateContactInHousehold.mockReset()
   mockFindByHouseholdId.mockReset()
   mockFindByHouseholdIdWithInvitations.mockReset()
   mockFindByEmailAndWeddingId.mockReset()

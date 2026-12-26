@@ -9,22 +9,23 @@
  * from application-level orchestration.
  */
 
-// biome-ignore lint/style/noRestrictedImports: Application services use PrismaClient for cross-domain transactions
-import type { PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
 
 import { RSVP_STATUS } from '~/lib/constants'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
 import { checklistSeedingService } from '~/server/domains/checklist'
-import type { EventRepository } from '~/server/domains/event/event.repository'
+import { EventRepository } from '~/server/domains/event/event.repository'
 import type { Event } from '~/server/domains/event/event.types'
 import type { CreateEventInput, UpdateEventInput } from '~/server/domains/event/event.validator'
+import { GuestRepository } from '~/server/domains/guest/guest.repository'
+import { InvitationRepository } from '~/server/domains/invitation/invitation.repository'
+import type { RunInTransaction, TransactionHandle } from '~/server/infrastructure/transaction'
 
 export class EventManagementService {
   constructor(
     private eventRepo: EventRepository,
-    private db: PrismaClient
+    private runInTransaction: RunInTransaction
   ) {}
 
   /**
@@ -49,40 +50,28 @@ export class EventManagementService {
       allowTagAlongs,
     } = data
 
-    return this.db.$transaction(async (tx) => {
-      const newEvent = await tx.event.create({
-        data: {
-          name,
-          weddingId,
-          date: date ? new Date(date) : undefined,
-          startTime,
-          endTime,
-          venue,
-          attire,
-          description,
-          collectRsvp: collectRsvp ?? false,
-          allowTagAlongs: allowTagAlongs ?? false,
-        },
+    return this.runInTransaction(async (tx) => {
+      const newEvent = await new EventRepository(tx).create({
+        name,
+        weddingId,
+        date: date ? new Date(date) : undefined,
+        startTime,
+        endTime,
+        venue,
+        attire,
+        description,
+        collectRsvp,
+        allowTagAlongs,
       })
 
-      const guests = await tx.guest.findMany({
-        where: { weddingId, ...(allowTagAlongs ? {} : { isTagAlong: false }) },
+      const guestIds = await new GuestRepository(tx).findIdsByWeddingId(weddingId, {
+        excludeTagAlongs: !allowTagAlongs,
       })
-
-      if (guests.length > 0) {
-        await tx.invitation.createMany({
-          data: guests.map((guest) => ({
-            weddingId,
-            guestId: guest.id,
-            eventId: newEvent.id,
-            rsvp: RSVP_STATUS.NOT_INVITED,
-          })),
-        })
-      }
+      await this.addNotInvitedRows(tx, weddingId, newEvent.id, guestIds)
 
       await checklistSeedingService.ensureSeeded(weddingId, tx)
 
-      return newEvent as Event
+      return newEvent
     })
   }
 
@@ -104,48 +93,31 @@ export class EventManagementService {
       })
     }
 
-    return this.db.$transaction(async (tx) => {
-      const currentEvent = await tx.event.findUnique({ where: { id: data.eventId } })
+    return this.runInTransaction(async (tx) => {
+      const txEventRepo = new EventRepository(tx)
+      const currentEvent = await txEventRepo.findById(data.eventId)
       const wasAllowed = currentEvent?.allowTagAlongs ?? false
       const nowAllowed = data.allowTagAlongs ?? false
 
       if (!wasAllowed && nowAllowed) {
-        const tagAlongGuests = await tx.guest.findMany({
-          where: {
-            weddingId,
-            isTagAlong: true,
-            invitations: { none: { eventId: data.eventId } },
-          },
-        })
-
-        if (tagAlongGuests.length > 0) {
-          await tx.invitation.createMany({
-            data: tagAlongGuests.map((guest) => ({
-              weddingId,
-              guestId: guest.id,
-              eventId: data.eventId,
-              rsvp: RSVP_STATUS.NOT_INVITED,
-            })),
-          })
-        }
+        const tagAlongIds = await new GuestRepository(tx).findUninvitedTagAlongIds(
+          weddingId,
+          data.eventId
+        )
+        await this.addNotInvitedRows(tx, weddingId, data.eventId, tagAlongIds)
       }
 
-      const updated = await tx.event.update({
-        where: { id: data.eventId },
-        data: {
-          name: data.eventName,
-          date: data.date ? new Date(data.date) : undefined,
-          startTime: data.startTime,
-          endTime: data.endTime,
-          venue: data.venue,
-          attire: data.attire,
-          description: data.description,
-          collectRsvp: data.collectRsvp,
-          allowTagAlongs: data.allowTagAlongs,
-        },
+      return txEventRepo.update(data.eventId, {
+        name: data.eventName,
+        date: data.date ? new Date(data.date) : undefined,
+        startTime: data.startTime,
+        endTime: data.endTime,
+        venue: data.venue,
+        attire: data.attire,
+        description: data.description,
+        collectRsvp: data.collectRsvp,
+        allowTagAlongs: data.allowTagAlongs,
       })
-
-      return updated as Event
     })
   }
 
@@ -167,6 +139,19 @@ export class EventManagementService {
 
     const deleted = await this.eventRepo.delete(eventId)
     return deleted.id
+  }
+
+  private async addNotInvitedRows(
+    tx: TransactionHandle,
+    weddingId: string,
+    eventId: string,
+    guestIds: number[]
+  ): Promise<void> {
+    if (guestIds.length === 0) return
+
+    await new InvitationRepository(tx).createMany(
+      guestIds.map((guestId) => ({ weddingId, guestId, eventId, rsvp: RSVP_STATUS.NOT_INVITED }))
+    )
   }
 
   private requireEventPermission(ctx: AuthzContext, action: 'create' | 'update' | 'delete'): void {
