@@ -110,6 +110,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       publicTrpc: { limit: 120, windowMs: 60_000 },
       publicTrpcStrict: { limit: 10, windowMs: 60_000 },
       etta: { limit: 20, windowMs: 60_000 },
+      mcp: { limit: 120, windowMs: 60_000 },
     })
   })
 })

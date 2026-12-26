@@ -81,36 +81,4 @@ describe('getSuggestionTools', () => {
       expect(result).toEqual(suggestions)
     })
   })
-
-  describe('create_suggestion', () => {
-    it('creates with correct tier and status', async () => {
-      mockDb.ettaSuggestion.create.mockResolvedValue({ id: 'sug-new' })
-
-      const params = {
-        actionType: 'add_vendor',
-        tier: 'T1' as const,
-        summary: 'Add a photographer',
-        payload: { name: 'Photo Pro', category: 'PHOTOGRAPHER' },
-      }
-
-      const result = await tools.create_suggestion.execute(params, toolOpts)
-
-      expect(mockDb.ettaSuggestion.create).toHaveBeenCalledWith({
-        data: {
-          weddingId: 'wedding-123',
-          actorId: 'actor-123',
-          actionType: 'add_vendor',
-          tier: 'T1',
-          summary: 'Add a photographer',
-          payload: { name: 'Photo Pro', category: 'PHOTOGRAPHER' },
-          status: 'pending',
-        },
-      })
-      expect(result).toEqual({
-        suggestionId: 'sug-new',
-        status: 'pending',
-        message: 'Suggestion created for review',
-      })
-    })
-  })
 })

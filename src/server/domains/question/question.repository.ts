@@ -299,6 +299,30 @@ export class QuestionRepository {
     return { answers, optionResponses }
   }
 
+  /** Every question in a wedding (or one of its events) with all its answers. */
+  async findAnswersByWeddingId(weddingId: string, eventId?: string) {
+    const guest = { guestId: true, guestFirstName: true, guestLastName: true } as const
+
+    return this.db.question.findMany({
+      where: eventId
+        ? { eventId, event: { weddingId } }
+        : { OR: [{ event: { weddingId } }, { website: { weddingId } }] },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        text: true,
+        event: { select: { id: true, name: true } },
+        answers: { select: { ...guest, response: true }, orderBy: { createdAt: 'asc' } },
+        options: {
+          select: {
+            text: true,
+            optionResponses: { select: guest, orderBy: { createdAt: 'asc' } },
+          },
+        },
+      },
+    })
+  }
+
   /**
    * Find a single option response by question + guest/household composite key.
    */

@@ -51,13 +51,13 @@ describe('getOutboundTools', () => {
 
   const tools = getOutboundTools(mockCtx)
 
-  // ── send_whatsapp_blast ───────────────────────────────────────────────
+  // ── draft_whatsapp_message ───────────────────────────────────────────────
 
-  describe('send_whatsapp_blast', () => {
+  describe('draft_whatsapp_message', () => {
     it('creates a T2 suggestion with correct payload', async () => {
       mockDb.ettaSuggestion.create.mockResolvedValue({ id: 'sug-wa-1' })
 
-      await tools.send_whatsapp_blast.execute(
+      await tools.draft_whatsapp_message.execute(
         { message: 'Save the date!', recipientFilter: 'all' },
         toolOpts
       )
@@ -66,9 +66,9 @@ describe('getOutboundTools', () => {
         data: {
           weddingId: 'wedding-123',
           actorId: 'actor-123',
-          actionType: 'send_whatsapp_blast',
+          actionType: 'draft_whatsapp_message',
           tier: 'T2',
-          summary: 'Send WhatsApp blast to guests',
+          summary: 'Draft WhatsApp message to guests',
           payload: { message: 'Save the date!', recipientFilter: 'all' },
           status: 'pending',
         },
@@ -78,19 +78,22 @@ describe('getOutboundTools', () => {
     it('returns suggestionId and pending_approval status', async () => {
       mockDb.ettaSuggestion.create.mockResolvedValue({ id: 'sug-wa-2' })
 
-      const result = await tools.send_whatsapp_blast.execute({ message: 'Hello guests!' }, toolOpts)
+      const result = await tools.draft_whatsapp_message.execute(
+        { message: 'Hello guests!' },
+        toolOpts
+      )
 
       expect(result).toEqual({
         suggestionId: 'sug-wa-2',
-        status: 'pending_approval',
-        message: 'WhatsApp blast draft created. Requires your approval before sending.',
+        status: 'draft_not_sent',
+        message: expect.stringContaining('Nothing was sent'),
       })
     })
 
     it('handles missing recipientFilter', async () => {
       mockDb.ettaSuggestion.create.mockResolvedValue({ id: 'sug-wa-3' })
 
-      await tools.send_whatsapp_blast.execute({ message: 'No filter' }, toolOpts)
+      await tools.draft_whatsapp_message.execute({ message: 'No filter' }, toolOpts)
 
       expect(mockDb.ettaSuggestion.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -161,8 +164,8 @@ describe('getOutboundTools', () => {
 
       expect(result).toEqual({
         suggestionId: 'sug-ve-3',
-        status: 'pending_approval',
-        message: 'Vendor email draft created. Requires your approval before sending.',
+        status: 'draft_not_sent',
+        message: expect.stringContaining('Nothing was sent'),
       })
     })
   })

@@ -159,13 +159,14 @@ export class VendorService {
   }
 
   /**
-   * Update vendor details with ownership verification
+   * Update vendor details with ownership verification. Pass status to change it
+   * together with the details in one write.
    */
   async updateVendor(
     ctx: AuthzContext,
     vendorId: string,
     weddingId: string,
-    data: UpdateVendorInput
+    data: UpdateVendorInput & { status?: VendorStatus }
   ): Promise<Vendor> {
     this.requireVendorPermission(ctx, 'update')
     await this.assertVendorOwnership(vendorId, weddingId)

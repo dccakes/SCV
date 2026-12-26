@@ -23,6 +23,9 @@ jest.mock('better-auth/plugins', () => ({
   organization: jest.fn((options: unknown) => ({ id: 'organization-plugin', options })),
 }))
 
+jest.mock('~/lib/mcp/auth-plugins', () => ({ mcpAuthPlugins: [{ id: 'mcp' }] }))
+jest.mock('~/lib/mcp/oauth-list-fields', () => ({ withOauthListFields: (db: unknown) => db }))
+
 jest.mock('~/env', () => ({
   env: {
     BETTER_AUTH_SECRET: 'test-secret-for-otp-hashing',

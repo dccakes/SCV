@@ -24,6 +24,7 @@ import { buildSystemPrompt } from '~/lib/etta/utils/build-system-prompt'
 import { resolveEttaContext } from '~/lib/etta/utils/resolve-context'
 import { deploymentProperties } from '~/lib/observability/config'
 import { logger } from '~/lib/observability/logger'
+import { agentTools } from '~/server/agent-tools/registry'
 import {
   type AiTelemetryContext,
   ETTA_TELEMETRY_CONTEXT,
@@ -57,6 +58,9 @@ function getAnthropicThinkingOptions(modelId: string) {
     },
   }
 }
+
+// These audit themselves, without copying guest details into the log.
+const SELF_AUDITED_TOOLS = new Set(agentTools.map(({ name }) => name))
 
 const MEMORY_TOOL_NAMES = ['memory_read', 'memory_write'] as const
 
@@ -184,7 +188,7 @@ export async function runEttaAgent(req: EttaRequest) {
       stepCount++
 
       // Log tool invocations
-      const results = toolResults ?? []
+      const results = (toolResults ?? []).filter((r) => !SELF_AUDITED_TOOLS.has(r.toolName))
       if (results.length > 0) {
         await Promise.all(
           results.map((r) =>

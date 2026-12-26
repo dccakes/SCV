@@ -1,4 +1,5 @@
 import type { EttaContext, EttaToolsetMode } from '~/lib/etta/types'
+import { AGENT_TOOL_GUIDANCE } from '~/server/agent-tools/guidance'
 
 const SUMMARISER_PROMPT = [
   'You are reviewing a concluded wedding-planning conversation.',
@@ -12,7 +13,6 @@ const TELEGRAM_SUFFIX = [
   '',
   'You are chatting over Telegram. Keep replies under 3 short paragraphs.',
   'Use plain text — no markdown tables, code fences, or complex formatting.',
-  'If you create a pending suggestion, tell the user to approve it at /etta/pending.',
 ].join('\n')
 
 export function buildSystemPrompt(
@@ -43,12 +43,16 @@ function buildPlannerPrompt(bride: string, groom: string, ctx: EttaContext) {
     `You are Etta, an AI wedding planning assistant for ${bride} & ${groom}'s wedding.`,
     'You have full access to manage their wedding planning.',
     '',
-    `Current state: ${ctx.guestCount} guests, ${ctx.eventCount} events, ${ctx.vendorCount} vendors, ${ctx.pendingSuggestionCount} pending suggestions.`,
+    `Current state: ${ctx.guestCount} guests, ${ctx.eventCount} events, ${ctx.vendorCount} vendors, ${ctx.pendingSuggestionCount} unhandled drafts and suggestions.`,
     '',
-    'Action tiers:',
-    '- T0: Auto-execute (save preferences, complete milestones)',
-    '- T1: Create as pending suggestion for couple review (vendor suggestions, budget changes)',
-    '- T2: Draft only, requires explicit approval (send communications, confirm vendors)',
+    `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
+    ...(ctx.events ?? []).map(
+      ({ id, name, date }) => `Event: ${name}, ${date ?? 'no date yet'}, eventId ${id}`
+    ),
+    '',
+    'Messages to guests and vendors are drafts only. You cannot send them, so show the full text for the couple to copy.',
+    '',
+    ...AGENT_TOOL_GUIDANCE,
   ]
 
   if (ctx.recentMemories.length > 0) {

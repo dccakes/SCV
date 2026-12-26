@@ -86,23 +86,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/lib/etta/tools/budget.ts",
-    "to": "src/server/db.ts",
-    "unresolvedTo": "~/server/db",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "db-only-in-repositories"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/lib/etta/tools/concierge.ts",
     "to": "src/server/db.ts",
     "unresolvedTo": "~/server/db",
@@ -138,23 +121,6 @@
   {
     "type": "dependency",
     "from": "src/lib/etta/tools/suggestions.ts",
-    "to": "src/server/db.ts",
-    "unresolvedTo": "~/server/db",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "db-only-in-repositories"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/vendors.ts",
     "to": "src/server/db.ts",
     "unresolvedTo": "~/server/db",
     "dependencyTypes": [
@@ -1413,142 +1379,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/lib/etta/tools/checklist.ts",
-    "to": "src/server/domains/task/index.ts",
-    "unresolvedTo": "~/server/domains/task",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/communication-log.ts",
-    "to": "src/server/domains/communication-log/index.ts",
-    "unresolvedTo": "~/server/domains/communication-log",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/guests.ts",
-    "to": "src/server/application/guest-insights/index.ts",
-    "unresolvedTo": "~/server/application/guest-insights",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/guests.ts",
-    "to": "src/server/application/household-management/index.ts",
-    "unresolvedTo": "~/server/application/household-management",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/guests.ts",
-    "to": "src/server/domains/guest/index.ts",
-    "unresolvedTo": "~/server/domains/guest",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/timeline.ts",
-    "to": "src/server/domains/milestone/index.ts",
-    "unresolvedTo": "~/server/domains/milestone",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/vendors.ts",
-    "to": "src/server/application/vendor-insights/index.ts",
-    "unresolvedTo": "~/server/application/vendor-insights",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/vendors.ts",
-    "to": "src/server/domains/vendor/index.ts",
-    "unresolvedTo": "~/server/domains/vendor",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "lib-is-not-a-feature-layer"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/lib/etta/utils/auth.ts",
     "to": "src/server/application/workspace/workspace-scope.ts",
     "unresolvedTo": "~/server/application/workspace/workspace-scope",
@@ -1586,49 +1416,6 @@
     "dependencyTypes": [
       "npm",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "prisma-leaks-into-domain-model"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/checklist.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "prisma-leaks-into-domain-model"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/suggestions.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "prisma-leaks-into-domain-model"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/vendors.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
       "import"
     ],
     "rule": {
@@ -2001,23 +1788,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/lib/etta/tools/budget.ts",
-    "to": "src/server/db.ts",
-    "unresolvedTo": "~/server/db",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "use-infrastructure-database-entrypoint"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/lib/etta/tools/concierge.ts",
     "to": "src/server/db.ts",
     "unresolvedTo": "~/server/db",
@@ -2053,23 +1823,6 @@
   {
     "type": "dependency",
     "from": "src/lib/etta/tools/suggestions.ts",
-    "to": "src/server/db.ts",
-    "unresolvedTo": "~/server/db",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "use-infrastructure-database-entrypoint"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/lib/etta/tools/vendors.ts",
     "to": "src/server/db.ts",
     "unresolvedTo": "~/server/db",
     "dependencyTypes": [

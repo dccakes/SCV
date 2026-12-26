@@ -31,6 +31,8 @@ export const RATE_LIMIT_POLICIES = {
   publicTrpcStrict: { limit: 10, windowMs: MINUTE },
   /** Etta chat requests (each one costs LLM spend). Per couple user or guest. */
   etta: { limit: 20, windowMs: MINUTE },
+  /** Requests from connected assistants. Per user, across all their connections. */
+  mcp: { limit: 120, windowMs: MINUTE },
 } as const satisfies Record<string, RateLimiterOptions>
 
 export type RateLimitPolicy = keyof typeof RATE_LIMIT_POLICIES

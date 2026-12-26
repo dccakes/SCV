@@ -322,7 +322,33 @@ describe('CommunicationLogService', () => {
     })
   })
 
+  it('reads only notes written for the same wedding', async () => {
+    mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+    mockFindByHouseholdId.mockResolvedValue([])
+    mockInvitationFindMany.mockResolvedValue([])
+    mockGiftFindMany.mockResolvedValue([])
+
+    await service.getTimelineForHousehold(actorContext, 'wedding-1', 'household-1')
+
+    expect(mockFindByHouseholdId).toHaveBeenCalledWith('household-1', 'wedding-1')
+  })
+
   describe('addNote', () => {
+    beforeEach(() => mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' }))
+
+    it('refuses a household from another wedding', async () => {
+      mockHouseholdFindFirst.mockResolvedValue(null)
+
+      await expect(
+        service.addNote(actorContext, 'wedding-1', 'other-household', 'planted text')
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockHouseholdFindFirst).toHaveBeenCalledWith({
+        where: { id: 'other-household', weddingId: 'wedding-1' },
+        select: { id: true },
+      })
+      expect(mockCreate).not.toHaveBeenCalled()
+    })
+
     it('creates a note with couple actorType', async () => {
       const mockNote = {
         id: 'note-1',

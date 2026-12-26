@@ -125,6 +125,14 @@ export type HouseholdAnswerGroup = {
   responses: HouseholdAnswerResponse[]
 }
 
+export type WeddingAnswerGroup = {
+  question: string
+  /** Null for general questions, which are not about one event. */
+  eventId: string | null
+  eventName: string | null
+  answers: Array<{ guestId: number; guestName: string | null; answer: string }>
+}
+
 /**
  * Website-scoped general questions plus the RSVP-enabled gate, for authoring UI.
  */

@@ -10,7 +10,7 @@
  */
 
 // biome-ignore lint/style/noRestrictedImports: Application services use PrismaClient for cross-domain transactions
-import type { PrismaClient } from '@prisma/client'
+import type { Prisma, PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
 
 import { RSVP_STATUS } from '~/lib/constants'
@@ -20,6 +20,20 @@ import { checklistSeedingService } from '~/server/domains/checklist'
 import type { EventRepository } from '~/server/domains/event/event.repository'
 import type { Event } from '~/server/domains/event/event.types'
 import type { CreateEventInput, UpdateEventInput } from '~/server/domains/event/event.validator'
+
+/** Fields left out are unchanged; null clears an optional field. */
+export type PatchEventInput = {
+  eventId: string
+  name?: string
+  date?: string | null
+  startTime?: string | null
+  endTime?: string | null
+  venue?: string | null
+  attire?: string | null
+  description?: string | null
+  collectRsvp?: boolean
+  allowTagAlongs?: boolean
+}
 
 export class EventManagementService {
   constructor(
@@ -110,24 +124,7 @@ export class EventManagementService {
       const nowAllowed = data.allowTagAlongs ?? false
 
       if (!wasAllowed && nowAllowed) {
-        const tagAlongGuests = await tx.guest.findMany({
-          where: {
-            weddingId,
-            isTagAlong: true,
-            invitations: { none: { eventId: data.eventId } },
-          },
-        })
-
-        if (tagAlongGuests.length > 0) {
-          await tx.invitation.createMany({
-            data: tagAlongGuests.map((guest) => ({
-              weddingId,
-              guestId: guest.id,
-              eventId: data.eventId,
-              rsvp: RSVP_STATUS.NOT_INVITED,
-            })),
-          })
-        }
+        await this.createTagAlongInvitations(tx, weddingId, data.eventId)
       }
 
       const updated = await tx.event.update({
@@ -150,6 +147,39 @@ export class EventManagementService {
   }
 
   /**
+   * Change only the given fields of an event.
+   *
+   * Unlike updateEvent, which saves a whole form, this can clear a field and does not
+   * need the current name.
+   */
+  async patchEvent(
+    ctx: AuthzContext,
+    weddingId: string,
+    { eventId, date, ...fields }: PatchEventInput
+  ): Promise<Event> {
+    this.requireEventPermission(ctx, 'update')
+
+    return this.db.$transaction(async (tx) => {
+      const current = await tx.event.findFirst({ where: { id: eventId, weddingId } })
+      if (!current) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Event not found in this wedding' })
+      }
+      if (fields.allowTagAlongs && !current.allowTagAlongs) {
+        await this.createTagAlongInvitations(tx, weddingId, eventId)
+      }
+
+      const updated = await tx.event.update({
+        where: { id: eventId },
+        data: {
+          ...fields,
+          ...(date === undefined ? {} : { date: date === null ? null : new Date(date) }),
+        },
+      })
+      return updated as Event
+    })
+  }
+
+  /**
    * Delete an event.
    *
    * Note: Cascades to invitations, gifts, and questions via database relations.
@@ -167,6 +197,27 @@ export class EventManagementService {
 
     const deleted = await this.eventRepo.delete(eventId)
     return deleted.id
+  }
+
+  /** Gives every tag-along guest a "Not Invited" row for an event that now allows them. */
+  private async createTagAlongInvitations(
+    tx: Prisma.TransactionClient,
+    weddingId: string,
+    eventId: string
+  ): Promise<void> {
+    const guests = await tx.guest.findMany({
+      where: { weddingId, isTagAlong: true, invitations: { none: { eventId } } },
+    })
+    if (guests.length === 0) return
+
+    await tx.invitation.createMany({
+      data: guests.map((guest) => ({
+        weddingId,
+        guestId: guest.id,
+        eventId,
+        rsvp: RSVP_STATUS.NOT_INVITED,
+      })),
+    })
   }
 
   private requireEventPermission(ctx: AuthzContext, action: 'create' | 'update' | 'delete'): void {
