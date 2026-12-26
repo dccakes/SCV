@@ -742,21 +742,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/server/application/self-fill-registration/self-fill-registration.service.ts",
-    "to": "node_modules/@prisma/client/default.d.ts",
-    "unresolvedTo": "@prisma/client",
-    "dependencyTypes": [
-      "npm",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-prisma-in-services-or-routers"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/server/domains/checklist/checklist-seeding.service.ts",
     "to": "node_modules/@prisma/client/default.d.ts",
     "unresolvedTo": "@prisma/client",

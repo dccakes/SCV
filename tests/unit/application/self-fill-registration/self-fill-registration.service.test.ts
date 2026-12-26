@@ -36,6 +36,7 @@ import {
   resetMocks as resetSelfFillMocks,
   SelfFillRepository,
 } from '~/server/domains/self-fill/self-fill.repository'
+import { ConflictError } from '~/server/shared/domain-error'
 
 // ── Typed aliases ─────────────────────────────────────────────────────────────
 const mockFindByTokenFn = mockFindByToken as jest.Mock
@@ -43,12 +44,8 @@ const mockCreateWithGiftsFn = mockCreateWithGifts as jest.Mock
 const mockCreateFn = mockCreate as jest.Mock
 const mockFindByEmailAndWeddingIdFn = mockFindByEmailAndWeddingId as jest.Mock
 
-// ── Mock db with $transaction ─────────────────────────────────────────────────
-const createMockDb = () => ({
-  $transaction: jest
-    .fn()
-    .mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn({})),
-})
+const tx = { __tx: true }
+const mockRunInTransaction = jest.fn()
 
 const validToken = 'a'.repeat(32)
 const validGuestInput = {
@@ -60,25 +57,15 @@ const validGuestInput = {
 
 describe('SelfFillRegistrationService', () => {
   let service: SelfFillRegistrationService
-  let mockDb: ReturnType<typeof createMockDb>
 
   beforeEach(() => {
     resetSelfFillMocks()
     resetHouseholdMocks()
     resetGuestMocks()
 
-    mockDb = createMockDb()
-    const selfFillRepo = new SelfFillRepository({})
-    const householdRepo = new HouseholdRepository({})
-    const guestRepo = new GuestRepository({})
+    mockRunInTransaction.mockImplementation((work: (handle: unknown) => unknown) => work(tx))
 
-    service = new SelfFillRegistrationService(
-      // biome-ignore lint/suspicious/noExplicitAny: test mock
-      mockDb as any,
-      selfFillRepo,
-      householdRepo,
-      guestRepo
-    )
+    service = new SelfFillRegistrationService(mockRunInTransaction, new SelfFillRepository({}))
   })
 
   // ─── Happy path ─────────────────────────────────────────────────────────────
@@ -149,7 +136,10 @@ describe('SelfFillRegistrationService', () => {
     it('should wrap all operations in a database transaction', async () => {
       await service.registerGuest(validToken, validGuestInput)
 
-      expect(mockDb.$transaction).toHaveBeenCalledTimes(1)
+      expect(mockRunInTransaction).toHaveBeenCalledTimes(1)
+      // Repositories on the regular connection would keep the household if the guest insert failed
+      expect(HouseholdRepository.mock.calls).toEqual([[tx]])
+      expect(GuestRepository.mock.calls).toEqual([[tx]])
     })
 
     it('should log successful guest registration for audit', async () => {
@@ -226,7 +216,7 @@ describe('SelfFillRegistrationService', () => {
 
       await service.registerGuest(validToken, validGuestInput)
 
-      expect(mockDb.$transaction).toHaveBeenCalledTimes(1)
+      expect(mockRunInTransaction).toHaveBeenCalledTimes(1)
       expect(mockFindByEmailAndWeddingIdFn).toHaveBeenCalledWith('alice@example.com', 'wedding-123')
     })
 
@@ -303,6 +293,18 @@ describe('SelfFillRegistrationService', () => {
   // ─── Error handling ────────────────────────────────────────────────────────
 
   describe('registerGuest - error handling', () => {
+    it('should report a duplicate caught by the database as already registered', async () => {
+      mockFindByTokenFn.mockResolvedValue(mockSelfFillWeddingData)
+      mockFindByEmailAndWeddingIdFn.mockResolvedValue(null)
+      mockCreateWithGiftsFn.mockResolvedValue(mockHousehold)
+      mockCreateFn.mockRejectedValue(new ConflictError('A guest with these details exists'))
+
+      await expect(service.registerGuest(validToken, validGuestInput)).rejects.toMatchObject({
+        code: 'CONFLICT',
+        message: 'You are already registered for this wedding.',
+      })
+    })
+
     it('should wrap database errors as INTERNAL_SERVER_ERROR', async () => {
       mockFindByTokenFn.mockResolvedValue(mockSelfFillWeddingData)
       mockFindByEmailAndWeddingIdFn.mockResolvedValue(null)

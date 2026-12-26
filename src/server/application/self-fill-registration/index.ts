@@ -6,21 +6,13 @@
  */
 
 import { SelfFillRegistrationService } from '~/server/application/self-fill-registration/self-fill-registration.service'
-import { GuestRepository } from '~/server/domains/guest/guest.repository'
-import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import { SelfFillRepository } from '~/server/domains/self-fill/self-fill.repository'
 import { db } from '~/server/infrastructure/database'
-
-// Create repository instances
-const selfFillRepo = new SelfFillRepository(db)
-const householdRepo = new HouseholdRepository(db)
-const guestRepo = new GuestRepository(db)
+import { runInTransaction } from '~/server/infrastructure/transaction'
 
 export const selfFillRegistrationService = new SelfFillRegistrationService(
-  db,
-  selfFillRepo,
-  householdRepo,
-  guestRepo
+  runInTransaction,
+  new SelfFillRepository(db)
 )
 
 export { SelfFillRegistrationService } from '~/server/application/self-fill-registration/self-fill-registration.service'

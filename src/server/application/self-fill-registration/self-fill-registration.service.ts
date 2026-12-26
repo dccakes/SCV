@@ -13,20 +13,20 @@
  * @see docs/api/architecture-boundaries.md — cross-domain orchestration is expected here
  */
 
-// biome-ignore lint/style/noRestrictedImports: application service, cross-domain orchestration is expected
-import type { PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
 
 import { logger } from '~/lib/observability/logger'
 
-import type { GuestRepository } from '~/server/domains/guest/guest.repository'
-import type { HouseholdRepository } from '~/server/domains/household/household.repository'
+import { GuestRepository } from '~/server/domains/guest/guest.repository'
+import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import type { SelfFillRepository } from '~/server/domains/self-fill/self-fill.repository'
 import type {
   ISelfFillRegistration,
   SelfFillGuestInput,
   SelfFillRegistrationResult,
 } from '~/server/domains/self-fill/self-fill.types'
+import type { RunInTransaction } from '~/server/infrastructure/transaction'
+import { ConflictError } from '~/server/shared/domain-error'
 
 const log = logger.child({ component: 'self-fill-registration' })
 
@@ -37,10 +37,8 @@ const DEFAULT_IS_PRIMARY_CONTACT = true
 
 export class SelfFillRegistrationService implements ISelfFillRegistration {
   constructor(
-    private db: PrismaClient,
-    private selfFillRepo: SelfFillRepository,
-    private householdRepo: HouseholdRepository,
-    private guestRepo: GuestRepository
+    private runInTransaction: RunInTransaction,
+    private selfFillRepo: SelfFillRepository
   ) {}
 
   /**
@@ -84,10 +82,13 @@ export class SelfFillRegistrationService implements ISelfFillRegistration {
 
     // 3. Transactional: duplicate check + create household + guest + invitations (P2)
     try {
-      const { householdId, guestId } = await this.db.$transaction(async () => {
+      const { householdId, guestId } = await this.runInTransaction(async (tx) => {
+        const householdRepo = new HouseholdRepository(tx)
+        const guestRepo = new GuestRepository(tx)
+
         // Duplicate check inside transaction to reduce TOCTOU window (P2)
         if (normalizedEmail) {
-          const existing = await this.guestRepo.findByEmailAndWeddingId(normalizedEmail, weddingId)
+          const existing = await guestRepo.findByEmailAndWeddingId(normalizedEmail, weddingId)
           if (existing) {
             throw new TRPCError({
               code: 'CONFLICT',
@@ -96,7 +97,7 @@ export class SelfFillRegistrationService implements ISelfFillRegistration {
           }
         }
 
-        const household = await this.householdRepo.createWithGifts(
+        const household = await householdRepo.createWithGifts(
           {
             weddingId,
             address1: data.address1 ?? null,
@@ -109,7 +110,7 @@ export class SelfFillRegistrationService implements ISelfFillRegistration {
           eventIds
         )
 
-        const guest = await this.guestRepo.create({
+        const guest = await guestRepo.create({
           firstName: data.firstName,
           lastName: data.lastName,
           email: normalizedEmail,
@@ -143,14 +144,8 @@ export class SelfFillRegistrationService implements ISelfFillRegistration {
     } catch (error) {
       if (error instanceof TRPCError) throw error
 
-      // DB unique constraint violation — treat as duplicate (P2)
-      // Duck-typed check avoids importing Prisma namespace (generated client not available in tests)
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        (error as { code: string }).code === 'P2002'
-      ) {
+      // A concurrent registration won the race; the DB constraint caught the duplicate (P2)
+      if (error instanceof ConflictError) {
         throw new TRPCError({
           code: 'CONFLICT',
           message: 'You are already registered for this wedding.',
