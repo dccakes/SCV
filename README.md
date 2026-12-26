@@ -169,6 +169,7 @@ Vercel runs `npm install`, generates the Prisma client, and builds automatically
 | `npm run dev` | Start development server |
 | `npm run build` | Production build |
 | `npm run test:unit` | Run unit tests (Jest) |
+| `npm run test:db` | Run repository tests on a real Postgres (see `tests/db/README.md`) |
 | `npm run lint` | ESLint check |
 | `npm run lint:fix` | Fix auto-fixable lint errors |
 | `npm run prettier:fix` | Fix formatting |
@@ -194,6 +195,7 @@ server/
 app/                  # Next.js App Router pages
 components/           # React components
 tests/
+├── db/               # Repository tests on a real Postgres
 └── unit/             # Jest unit tests
 ```
 

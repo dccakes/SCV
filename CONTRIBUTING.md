@@ -242,6 +242,7 @@ Same as commit messages: `type(scope): description`
 | `npm run build` | Production build |
 | `npm run test:unit` | Run unit tests |
 | `npm run test:unit -- --coverage` | Tests with coverage |
+| `npm run test:db` | Repository tests on a real Postgres (see `tests/db/README.md`) |
 | `npm run lint` | ESLint check |
 | `npm run lint:fix` | Fix lint errors |
 | `npm run prettier` | Check formatting |
@@ -262,6 +263,7 @@ server/
 app/                  # Next.js App Router pages
 components/           # React components
 tests/
+├── db/               # Repository tests on a real Postgres
 └── unit/             # Jest unit tests
 prisma/
 └── schema.prisma     # Database schema

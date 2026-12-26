@@ -5,6 +5,9 @@
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
+  "imports": {
+    "#tests/*": "./tests/*.ts"
+  },
   "engines": {
     "node": ">=22"
   },
@@ -30,6 +33,7 @@
     "check:fix": "biome check --write .",
     "lint-staged": "lint-staged",
     "test:unit": "SKIP_ENV_VALIDATION=true jest",
+    "test:db": "SKIP_ENV_VALIDATION=true jest --config jest.db.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "postinstall": "prisma generate",
