@@ -144,7 +144,7 @@ Look for issues labeled:
 
 ### Architecture
 
-OSWP uses a domain-driven structure. Before writing code, read `CLAUDE.md` — it explains where logic goes (router vs. service vs. repository) and how tests should be written.
+OSWP uses a domain-driven structure. Before writing code, read `AGENTS.md` — it explains where logic goes (router vs. service vs. repository) and how tests should be written.
 
 | Layer | Responsibility |
 |---|---|
