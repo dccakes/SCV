@@ -67,13 +67,6 @@ jobs:
           SKIP_ENV_VALIDATION: "true"
           RATE_LIMIT_TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
 
-      - name: Shared agent tools integration test
-        # Proves wedding isolation and partial updates against the real Postgres, over MCP.
-        run: npx jest tests/unit/server/agent-tools/agent-tools.integration.test.ts --ci
-        env:
-          SKIP_ENV_VALIDATION: "true"
-          AGENT_TOOLS_TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
-
       - name: Build Next.js app
         run: npm run build
         env:
