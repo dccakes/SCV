@@ -12,8 +12,10 @@ import { z } from 'zod'
 import type { AuditEntry } from '~/lib/etta/types'
 import { logAudit } from '~/lib/etta/utils/audit'
 import { logger } from '~/lib/observability/logger'
+import { toTRPCError } from '~/server/api/domain-error'
 import type { AuthzContext, PermissionInput } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
+import { DomainError } from '~/server/shared/domain-error'
 
 export type AgentToolContext = {
   /** The signed-in user. A tool can never do more than this person can. */
@@ -92,6 +94,7 @@ export function defineAgentTool<Input extends z.ZodObject, Output extends object
 
 /** Expected errors keep their message; anything else could leak database details. */
 function toSafeError(error: unknown, tool: string): TRPCError {
+  if (error instanceof DomainError) return toTRPCError(error)
   if (error instanceof TRPCError && getHTTPStatusCodeFromError(error) < 500) {
     // Permission errors carry no message of their own, so the code stands in for it.
     return error.message === 'FORBIDDEN'

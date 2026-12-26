@@ -1,6 +1,4 @@
-import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-
 import { defineAgentTool } from '~/server/agent-tools/define-tool'
 import { id, toDateString, today } from '~/server/agent-tools/tools/shared'
 import { toTaskSummary } from '~/server/agent-tools/tools/tasks'
@@ -9,6 +7,7 @@ import { budgetService } from '~/server/domains/budget'
 import { type MilestoneWithEffectiveStatus, milestoneService } from '~/server/domains/milestone'
 import { taskService } from '~/server/domains/task'
 import { weddingService } from '~/server/domains/wedding'
+import { ConflictError, NotFoundError } from '~/server/shared/domain-error'
 
 const toMilestoneSummary = (milestone: MilestoneWithEffectiveStatus) => ({
   milestoneId: milestone.id,
@@ -43,7 +42,7 @@ export const planningTools = [
         milestoneService.getEffectiveMilestones(authz, weddingId),
         budgetService.getOverview(authz, weddingId),
       ])
-      if (!wedding) throw new TRPCError({ code: 'NOT_FOUND', message: 'Wedding not found' })
+      if (!wedding) throw new NotFoundError('Wedding not found')
 
       return {
         today: today(),
@@ -82,12 +81,11 @@ export const planningTools = [
     run: async ({ authz, weddingId }, { milestoneId, completed }) => {
       const milestones = await milestoneService.getEffectiveMilestones(authz, weddingId)
       const current = milestones.find((milestone) => milestone.id === milestoneId)
-      if (!current) throw new TRPCError({ code: 'NOT_FOUND', message: 'Milestone not found' })
+      if (!current) throw new NotFoundError('Milestone not found')
       if (current.userOverrideStatus === 'dismissed') {
-        throw new TRPCError({
-          code: 'CONFLICT',
-          message: 'The couple dismissed this milestone. They can restore it in the app',
-        })
+        throw new ConflictError(
+          'The couple dismissed this milestone. They can restore it in the app'
+        )
       }
       const updated = completed
         ? await milestoneService.attestMilestone(authz, milestoneId, weddingId)

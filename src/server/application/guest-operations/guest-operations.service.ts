@@ -6,11 +6,13 @@
  * inside the query, and each write is a single transaction.
  */
 
-// biome-ignore lint/style/noRestrictedImports: Application services use PrismaClient for cross-domain transactions
-import { Prisma, type PrismaClient } from '@prisma/client'
-import { TRPCError } from '@trpc/server'
-
 import { RSVP_STATUS } from '~/lib/constants/rsvp'
+import {
+  type EventRow,
+  type GuestOperationsRepository,
+  type GuestRow,
+  isUniqueViolation,
+} from '~/server/application/guest-operations/guest-operations.repository'
 import type {
   AddGuestInput,
   AddHouseholdInput,
@@ -30,33 +32,7 @@ import type {
 import type { HouseholdManagementService } from '~/server/application/household-management/household-management.service'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
-
-type Tx = Prisma.TransactionClient
-type EventRow = { id: string; name: string; allowTagAlongs: boolean }
-
-const guestSelect = {
-  id: true,
-  householdId: true,
-  firstName: true,
-  lastName: true,
-  email: true,
-  phone: true,
-  ageGroup: true,
-  isPrimaryContact: true,
-  isTagAlong: true,
-  guestTagAssignments: { select: { guestTag: { select: { name: true } } } },
-  invitations: {
-    select: {
-      eventId: true,
-      rsvp: true,
-      sentAt: true,
-      event: { select: { name: true, allowTagAlongs: true } },
-    },
-    orderBy: { event: { createdAt: 'asc' } },
-  },
-} satisfies Prisma.GuestSelect
-
-type GuestRow = Prisma.GuestGetPayload<{ select: typeof guestSelect }>
+import { ConflictError, NotFoundError, ValidationError } from '~/server/shared/domain-error'
 
 const fullName = (guest: { firstName: string; lastName?: string | null }): string =>
   [guest.firstName, guest.lastName].filter(Boolean).join(' ').trim()
@@ -89,16 +65,12 @@ const toGuestSummary = (guest: GuestRow): GuestSummary => ({
 const isReply = (status: string): boolean =>
   status === RSVP_STATUS.ATTENDING || status === RSVP_STATUS.DECLINED
 
-const badRequest = (message: string): TRPCError => new TRPCError({ code: 'BAD_REQUEST', message })
-const notFound = (message: string): TRPCError => new TRPCError({ code: 'NOT_FOUND', message })
-const conflict = (message: string): TRPCError => new TRPCError({ code: 'CONFLICT', message })
-
 const withEmailConflict = async <T>(work: Promise<T>): Promise<T> => {
   try {
     return await work
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw conflict('Another guest in this wedding already uses that email address')
+    if (isUniqueViolation(error)) {
+      throw new ConflictError('Another guest in this wedding already uses that email address')
     }
     throw error
   }
@@ -106,7 +78,7 @@ const withEmailConflict = async <T>(work: Promise<T>): Promise<T> => {
 
 export class GuestOperationsService {
   constructor(
-    private db: PrismaClient,
+    private repository: GuestOperationsRepository,
     private householdManagement: Pick<HouseholdManagementService, 'createHouseholdWithGuests'>
   ) {}
 
@@ -117,60 +89,13 @@ export class GuestOperationsService {
   ): Promise<GuestSearchResult> {
     requirePermission(ctx, { guest: ['read'], rsvp: ['read_responses'] })
 
-    const and: Prisma.GuestWhereInput[] = (filters.query ?? '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((term) => ({
-        OR: [
-          { firstName: { contains: term, mode: 'insensitive' } },
-          { lastName: { contains: term, mode: 'insensitive' } },
-          { email: { contains: term, mode: 'insensitive' } },
-        ],
-      }))
-
-    if (filters.eventId) {
-      const [event] = await this.requireEvents(this.db, weddingId, [filters.eventId])
-      if (!event?.allowTagAlongs) and.push({ isTagAlong: false })
-      and.push({
-        invitations: {
-          some: {
-            eventId: filters.eventId,
-            rsvp: filters.rsvp,
-            ...(filters.invitationSent === undefined
-              ? {}
-              : { sentAt: filters.invitationSent ? { not: null } : null }),
-          },
-        },
-      })
-    }
-    if (filters.tag) {
-      and.push({
-        guestTagAssignments: {
-          some: { guestTag: { name: { equals: filters.tag, mode: 'insensitive' } } },
-        },
-      })
-    }
-    if (filters.missing === 'address') {
-      and.push({ household: { OR: [{ address1: null }, { address1: '' }] } })
-    } else if (filters.missing) {
-      and.push({ OR: [{ [filters.missing]: null }, { [filters.missing]: '' }] })
-    }
-
-    const where: Prisma.GuestWhereInput = { weddingId, ageGroup: filters.ageGroup, AND: and }
-    const [total, guests, tags] = await Promise.all([
-      this.db.guest.count({ where }),
-      this.db.guest.findMany({
-        where,
-        select: guestSelect,
-        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
-        take: filters.limit,
-        skip: filters.offset,
-      }),
-      this.db.guestTag.findMany({
-        where: { weddingId },
-        select: { name: true },
-        orderBy: { name: 'asc' },
-      }),
+    const [event] = filters.eventId
+      ? await this.requireEvents(this.repository, weddingId, [filters.eventId])
+      : []
+    const includeTagAlongs = !event || event.allowTagAlongs
+    const [{ total, guests }, tags] = await Promise.all([
+      this.repository.searchGuests(weddingId, filters, includeTagAlongs),
+      this.repository.findTags(weddingId),
     ])
 
     return {
@@ -186,7 +111,7 @@ export class GuestOperationsService {
     householdId: string
   ): Promise<HouseholdDetails> {
     requirePermission(ctx, { guest: ['read'], rsvp: ['read_responses'] })
-    return this.loadHousehold(this.db, weddingId, householdId)
+    return this.loadHousehold(this.repository, weddingId, householdId)
   }
 
   async addHousehold(
@@ -199,13 +124,13 @@ export class GuestOperationsService {
 
     const primaryIndex = guests.findIndex((guest) => !guest.isTagAlong)
     if (primaryIndex === -1) {
-      throw badRequest('A household needs at least one guest who is not a tag-along')
+      throw new ValidationError('A household needs at least one guest who is not a tag-along')
     }
-    if (!allowDuplicate) await this.assertNoDuplicates(this.db, weddingId, guests)
+    if (!allowDuplicate) await this.assertNoDuplicates(this.repository, weddingId, guests)
 
-    const events = await this.loadEventsForInvites(this.db, weddingId, inviteToEventIds)
+    const events = await this.loadEventsForInvites(this.repository, weddingId, inviteToEventIds)
     const tagIds = await this.resolveTagIds(
-      this.db,
+      this.repository,
       weddingId,
       guests.flatMap((guest) => guest.tags ?? [])
     )
@@ -227,7 +152,7 @@ export class GuestOperationsService {
       })
     )
 
-    return this.loadHousehold(this.db, weddingId, created.household.id)
+    return this.loadHousehold(this.repository, weddingId, created.household.id)
   }
 
   async addGuestToHousehold(
@@ -239,18 +164,17 @@ export class GuestOperationsService {
     const { householdId, guest, inviteToEventIds, allowDuplicate } = input
 
     return withEmailConflict(
-      this.db.$transaction(async (tx) => {
+      this.repository.transaction(async (tx) => {
         await this.requireHousehold(tx, weddingId, householdId)
         if (!allowDuplicate) await this.assertNoDuplicates(tx, weddingId, [guest])
 
         const events = await this.loadEventsForInvites(tx, weddingId, inviteToEventIds)
         const tagIds = await this.resolveTagIds(tx, weddingId, guest.tags ?? [])
         const isTagAlong = guest.isTagAlong ?? false
-        const invites = this.buildInvites(events, inviteToEventIds, isTagAlong)
 
-        const created = await tx.guest.create({
-          data: {
-            weddingId,
+        const created = await tx.createGuest(
+          weddingId,
+          {
             householdId,
             firstName: guest.firstName,
             lastName: guest.lastName ?? '',
@@ -258,20 +182,10 @@ export class GuestOperationsService {
             phone: guest.phone ?? null,
             ageGroup: guest.ageGroup ?? 'ADULT',
             isTagAlong,
-            isPrimaryContact: false,
-            invitations: {
-              create: Object.entries(invites).map(([eventId, rsvp]) => ({
-                eventId,
-                rsvp,
-                weddingId,
-              })),
-            },
-            guestTagAssignments: {
-              create: this.pickTagIds(tagIds, guest.tags).map((guestTagId) => ({ guestTagId })),
-            },
           },
-          select: guestSelect,
-        })
+          this.buildInvites(events, inviteToEventIds, isTagAlong),
+          this.pickTagIds(tagIds, guest.tags)
+        )
         return toGuestSummary(created)
       })
     )
@@ -287,24 +201,15 @@ export class GuestOperationsService {
     const { guestId, addTags = [], removeTags = [], createMissingTags, ...fields } = input
 
     return withEmailConflict(
-      this.db.$transaction(async (tx) => {
+      this.repository.transaction(async (tx) => {
         await this.requireGuests(tx, weddingId, [guestId])
 
         const toAdd = await this.resolveTagIds(tx, weddingId, addTags, createMissingTags)
         const toRemove = await this.resolveTagIds(tx, weddingId, removeTags)
 
-        await tx.guest.update({ where: { id: guestId }, data: fields })
-        await tx.guestTagAssignment.deleteMany({
-          where: { guestId, guestTagId: { in: [...toRemove.values()] } },
-        })
-        await tx.guestTagAssignment.createMany({
-          data: [...toAdd.values()].map((guestTagId) => ({ guestId, guestTagId })),
-          skipDuplicates: true,
-        })
-
-        const updated = await tx.guest.findUniqueOrThrow({
-          where: { id: guestId },
-          select: guestSelect,
+        const updated = await tx.updateGuest(weddingId, guestId, fields, {
+          add: [...toAdd.values()],
+          remove: [...toRemove.values()],
         })
         return toGuestSummary(updated)
       })
@@ -319,9 +224,9 @@ export class GuestOperationsService {
   ): Promise<HouseholdDetails> {
     requirePermission(ctx, { guest: ['update'] })
 
-    return this.db.$transaction(async (tx) => {
+    return this.repository.transaction(async (tx) => {
       await this.requireHousehold(tx, weddingId, householdId)
-      await tx.household.update({ where: { id: householdId }, data: fields })
+      await tx.updateHousehold(weddingId, householdId, fields)
       return this.loadHousehold(tx, weddingId, householdId)
     })
   }
@@ -346,19 +251,16 @@ export class GuestOperationsService {
     )
     const keyOf = (pair: { guestId: number; eventId: string }) => `${pair.guestId}:${pair.eventId}`
     if (new Set(pairs.map(keyOf)).size !== pairs.length) {
-      throw badRequest('The same guest and event appear in more than one update')
+      throw new ValidationError('The same guest and event appear in more than one update')
     }
 
-    return this.db.$transaction(async (tx) => {
+    return this.repository.transaction(async (tx) => {
       const eventIds = [...new Set(pairs.map(({ eventId }) => eventId))]
       const guestIds = [...new Set(pairs.map(({ guestId }) => guestId))]
       const [events, guests, invitations] = await Promise.all([
         this.requireEvents(tx, weddingId, eventIds),
         this.requireGuests(tx, weddingId, guestIds),
-        tx.invitation.findMany({
-          where: { weddingId, eventId: { in: eventIds }, guestId: { in: guestIds } },
-          select: { guestId: true, eventId: true, rsvp: true },
-        }),
+        tx.findInvitations(weddingId, eventIds, guestIds),
       ])
       const eventById = new Map(events.map((event) => [event.id, event]))
       const guestById = new Map(guests.map((guest) => [guest.id, guest]))
@@ -377,7 +279,7 @@ export class GuestOperationsService {
         const guest = guestById.get(guestId)
         const event = eventById.get(eventId)
         if (guest?.isTagAlong && !event?.allowTagAlongs && status !== RSVP_STATUS.NOT_INVITED) {
-          throw badRequest(
+          throw new ValidationError(
             `${event?.name} does not allow tag-alongs, so ${fullName(guest)} cannot be invited`
           )
         }
@@ -388,37 +290,31 @@ export class GuestOperationsService {
         else changed.push({ guestId, eventId, from, to: status })
       }
 
-      const missing = changed.filter(({ from }) => from === null)
-      if (missing.length > 0) {
-        await tx.invitation.createMany({
-          data: missing.map(({ guestId, eventId, to }) => ({
-            guestId,
-            eventId,
-            rsvp: to,
-            weddingId,
-          })),
-        })
-      }
+      await tx.createInvitations(
+        weddingId,
+        changed
+          .filter(({ from }) => from === null)
+          .map(({ guestId, eventId, to }) => ({ guestId, eventId, rsvp: to }))
+      )
 
-      const groups = new Map<string, { change: RsvpChange; guestIds: number[] }>()
-      for (const change of changed) {
-        if (change.from === null) continue
-        const key = `${change.eventId}|${change.from}|${change.to}`
-        const group = groups.get(key) ?? { change, guestIds: [] }
-        group.guestIds.push(change.guestId)
+      type Group = { eventId: string; from: string; to: RsvpChange['to']; guestIds: number[] }
+      const groups = new Map<string, Group>()
+      for (const { guestId, eventId, from, to } of changed) {
+        if (from === null) continue
+        const key = `${eventId}|${from}|${to}`
+        const group = groups.get(key) ?? { eventId, from, to, guestIds: [] }
+        group.guestIds.push(guestId)
         groups.set(key, group)
       }
-      for (const { change, guestIds: ids } of groups.values()) {
-        const { eventId, from, to } = change
+      for (const group of groups.values()) {
         // One reply replacing another is no longer what the guest submitted, so the
         // household timeline must stop reporting it as their own answer.
-        const replacesReply = from !== null && isReply(from) && isReply(to)
-        const { count } = await tx.invitation.updateMany({
-          where: { weddingId, eventId, guestId: { in: ids }, rsvp: from ?? undefined },
-          data: { rsvp: to, ...(replacesReply ? { submittedAt: null, submittedBy: null } : {}) },
-        })
-        if (count !== ids.length) {
-          throw conflict('A guest replied while this was being saved. Nothing changed; look again')
+        const clearSubmission = isReply(group.from) && isReply(group.to)
+        const count = await tx.changeRsvps(weddingId, { ...group, clearSubmission })
+        if (count !== group.guestIds.length) {
+          throw new ConflictError(
+            'A guest replied while this was being saved. Nothing changed; look again'
+          )
         }
       }
 
@@ -434,33 +330,31 @@ export class GuestOperationsService {
   ): Promise<MarkSentResult> {
     requirePermission(ctx, { rsvp: ['edit_response'] })
     if (Boolean(householdIds?.length) === Boolean(allInvited)) {
-      throw badRequest('Give either householdIds or allInvited, not both')
+      throw new ValidationError('Give either householdIds or allInvited, not both')
     }
 
-    return this.db.$transaction(async (tx) => {
+    return this.repository.transaction(async (tx) => {
       await this.requireEvents(tx, weddingId, [eventId])
       const requested = [...new Set(householdIds ?? [])]
       if (requested.length > 0) {
-        const count = await tx.household.count({ where: { weddingId, id: { in: requested } } })
-        if (count !== requested.length) throw notFound('A household was not found in this wedding')
+        const count = await tx.countHouseholds(weddingId, requested)
+        if (count !== requested.length)
+          throw new NotFoundError('A household was not found in this wedding')
       }
 
-      const invited = await tx.invitation.findMany({
-        where: {
-          weddingId,
-          eventId,
-          rsvp: { not: RSVP_STATUS.NOT_INVITED },
-          ...(requested.length > 0 ? { guest: { householdId: { in: requested } } } : {}),
-        },
-        select: { id: true, sentAt: true, guest: { select: { householdId: true } } },
-      })
+      const invited = await tx.findInvited(
+        weddingId,
+        eventId,
+        requested.length > 0 ? requested : undefined
+      )
       const unsent = invited.filter(({ sentAt }) => sentAt === null)
       // Midday keeps the calendar date the same in nearly every time zone.
       const sentAt = sentOn ? new Date(`${sentOn}T12:00:00Z`) : new Date()
-      const { count } = await tx.invitation.updateMany({
-        where: { id: { in: unsent.map(({ id }) => id) }, sentAt: null },
-        data: { sentAt },
-      })
+      const count = await tx.markSent(
+        weddingId,
+        unsent.map(({ id }) => id),
+        sentAt
+      )
 
       const recorded = new Set(unsent.map(({ guest }) => guest.householdId))
       const invitedHouseholds = new Set(invited.map(({ guest }) => guest.householdId))
@@ -482,57 +376,50 @@ export class GuestOperationsService {
   // ─── Scoped lookups ─────────────────────────────────────────────────────────
 
   private async loadHousehold(
-    db: Tx,
+    repository: GuestOperationsRepository,
     weddingId: string,
     householdId: string
   ): Promise<HouseholdDetails> {
-    const household = await db.household.findFirst({
-      where: { id: householdId, weddingId },
-      select: {
-        id: true,
-        address1: true,
-        address2: true,
-        city: true,
-        state: true,
-        zipCode: true,
-        country: true,
-        notes: true,
-        guests: { select: guestSelect, orderBy: [{ isPrimaryContact: 'desc' }, { id: 'asc' }] },
-      },
-    })
-    if (!household) throw notFound('Household not found in this wedding')
+    const household = await repository.findHousehold(weddingId, householdId)
+    if (!household) throw new NotFoundError('Household not found in this wedding')
     const { id, notes, guests, ...address } = household
     return { householdId: id, address, notes, guests: guests.map(toGuestSummary) }
   }
 
-  private async requireHousehold(db: Tx, weddingId: string, householdId: string): Promise<void> {
-    const household = await db.household.findFirst({
-      where: { id: householdId, weddingId },
-      select: { id: true },
-    })
-    if (!household) throw notFound('Household not found in this wedding')
+  private async requireHousehold(
+    repository: GuestOperationsRepository,
+    weddingId: string,
+    householdId: string
+  ): Promise<void> {
+    if ((await repository.countHouseholds(weddingId, [householdId])) === 0) {
+      throw new NotFoundError('Household not found in this wedding')
+    }
   }
 
-  private async requireGuests(db: Tx, weddingId: string, guestIds: number[]) {
-    const guests = await db.guest.findMany({
-      where: { weddingId, id: { in: guestIds } },
-      select: { id: true, firstName: true, lastName: true, isTagAlong: true },
-    })
+  private async requireGuests(
+    repository: GuestOperationsRepository,
+    weddingId: string,
+    guestIds: number[]
+  ) {
+    const guests = await repository.findGuestNames(weddingId, guestIds)
     const found = new Set(guests.map(({ id }) => id))
     const missing = guestIds.filter((id) => !found.has(id))
     if (missing.length > 0) {
-      throw notFound(`Guests not found in this wedding: ${missing.join(', ')}`)
+      throw new NotFoundError(`Guests not found in this wedding: ${missing.join(', ')}`)
     }
     return guests
   }
 
-  private async requireEvents(db: Tx, weddingId: string, eventIds: string[]): Promise<EventRow[]> {
-    const events = await db.event.findMany({
-      where: { weddingId, id: { in: eventIds } },
-      select: { id: true, name: true, allowTagAlongs: true },
-    })
+  private async requireEvents(
+    repository: GuestOperationsRepository,
+    weddingId: string,
+    eventIds: string[]
+  ): Promise<EventRow[]> {
+    const events = await repository.findEvents(weddingId, eventIds)
     if (events.length !== new Set(eventIds).size) {
-      throw notFound('An event was not found in this wedding. Use list_events for valid IDs')
+      throw new NotFoundError(
+        'An event was not found in this wedding. Use list_events for valid IDs'
+      )
     }
     return events
   }
@@ -540,15 +427,12 @@ export class GuestOperationsService {
   // ─── Creating guests ────────────────────────────────────────────────────────
 
   private async loadEventsForInvites(
-    db: Tx,
+    repository: GuestOperationsRepository,
     weddingId: string,
     inviteToEventIds: string[]
   ): Promise<EventRow[]> {
-    await this.requireEvents(db, weddingId, inviteToEventIds)
-    return db.event.findMany({
-      where: { weddingId },
-      select: { id: true, name: true, allowTagAlongs: true },
-    })
+    await this.requireEvents(repository, weddingId, inviteToEventIds)
+    return repository.findEvents(weddingId)
   }
 
   /** One row per event the guest can attend, so later RSVP changes always have a row. */
@@ -559,7 +443,7 @@ export class GuestOperationsService {
   ): Record<string, string> {
     const invited = new Set(inviteToEventIds)
     const refused = events.find((e) => isTagAlong && !e.allowTagAlongs && invited.has(e.id))
-    if (refused) throw badRequest(`${refused.name} does not allow tag-alongs`)
+    if (refused) throw new ValidationError(`${refused.name} does not allow tag-alongs`)
 
     return Object.fromEntries(
       events
@@ -569,21 +453,18 @@ export class GuestOperationsService {
   }
 
   private async assertNoDuplicates(
-    db: Tx,
+    repository: GuestOperationsRepository,
     weddingId: string,
     guests: NewGuestInput[]
   ): Promise<void> {
-    const existing = await db.guest.findMany({
-      where: { weddingId },
-      select: { id: true, firstName: true, lastName: true, householdId: true },
-    })
+    const existing = await repository.findGuestNames(weddingId)
     const names = new Set(guests.map((guest) => normalizeName(fullName(guest))))
     const matches = existing.filter((guest) => names.has(normalizeName(fullName(guest))))
     if (matches.length > 0) {
       const list = matches
         .slice(0, 5)
         .map((g) => `${fullName(g)} (guest ${g.id}, household ${g.householdId})`)
-      throw conflict(
+      throw new ConflictError(
         `Already on the guest list: ${list.join('; ')}. Set allowDuplicate only if this is a different person`
       )
     }
@@ -593,7 +474,7 @@ export class GuestOperationsService {
 
   /** Maps lowercased tag names to IDs within the wedding. */
   private async resolveTagIds(
-    db: Tx,
+    repository: GuestOperationsRepository,
     weddingId: string,
     names: string[],
     createMissing = false
@@ -601,20 +482,16 @@ export class GuestOperationsService {
     const wanted = new Map(names.map((name) => [normalizeName(name), name.trim()]))
     if (wanted.size === 0) return new Map()
 
-    const tags = await db.guestTag.findMany({
-      where: { weddingId },
-      select: { id: true, name: true },
-      orderBy: { name: 'asc' },
-    })
+    const tags = await repository.findTags(weddingId)
     const idByName = new Map(tags.map((tag) => [normalizeName(tag.name), tag.id]))
     const missing = [...wanted].filter(([key]) => !idByName.has(key)).map(([, name]) => name)
 
     if (missing.length > 0 && !createMissing) {
       const available = tags.map(({ name }) => name).join(', ') || 'none yet'
-      throw badRequest(`Unknown tags: ${missing.join(', ')}. Existing tags: ${available}`)
+      throw new ValidationError(`Unknown tags: ${missing.join(', ')}. Existing tags: ${available}`)
     }
     for (const name of missing) {
-      const tag = await db.guestTag.create({ data: { weddingId, name } })
+      const tag = await repository.createTag(weddingId, name)
       idByName.set(normalizeName(name), tag.id)
     }
 

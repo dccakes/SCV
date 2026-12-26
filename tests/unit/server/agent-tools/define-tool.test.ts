@@ -4,9 +4,9 @@
 
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-
 import { logAudit } from '~/lib/etta/utils/audit'
 import { type AgentToolContext, defineAgentTool } from '~/server/agent-tools/define-tool'
+import { NotFoundError } from '~/server/shared/domain-error'
 
 jest.mock('~/lib/etta/utils/audit', () => ({ logAudit: jest.fn() }))
 jest.mock('~/lib/observability/logger', () => ({ logger: { error: jest.fn() } }))
@@ -85,6 +85,13 @@ describe('defineAgentTool', () => {
     await expect(
       makeTool(jest.fn().mockRejectedValue(expected)).execute(contextFor('member'), { guestId: 7 })
     ).rejects.toBe(expected)
+
+    await expect(
+      makeTool(jest.fn().mockRejectedValue(new NotFoundError('Guest not found'))).execute(
+        contextFor('member'),
+        { guestId: 7 }
+      )
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'Guest not found' })
 
     const leaky = new Error('Invalid prisma.guest.update() at db.internal:5432')
     const error = await makeTool(jest.fn().mockRejectedValue(leaky))

@@ -1,8 +1,8 @@
-import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
 import { RSVP_STATUS } from '~/lib/constants/rsvp'
 import { optionalPhoneSchema } from '~/lib/phone/phone-validator'
+import { ConflictError, ValidationError } from '~/server/shared/domain-error'
 
 export const isoDate = z.iso.date()
 export const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24 hour HH:MM')
@@ -39,18 +39,18 @@ export const assertNotPast = (date: string | null | undefined): void => {
   if (!date) return
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   if (date < yesterday) {
-    throw new TRPCError({ code: 'BAD_REQUEST', message: 'The date cannot be in the past' })
+    throw new ValidationError('The date cannot be in the past')
   }
 }
 
 export const assertHasChanges = (fields: Record<string, unknown>): void => {
   if (Object.values(fields).every((value) => value === undefined)) {
-    throw new TRPCError({ code: 'BAD_REQUEST', message: 'Give at least one field to change' })
+    throw new ValidationError('Give at least one field to change')
   }
 }
 
-export const duplicateError = (message: string): TRPCError =>
-  new TRPCError({ code: 'CONFLICT', message: `${message}. Set allowDuplicate to add another` })
+export const duplicateError = (message: string): ConflictError =>
+  new ConflictError(`${message}. Set allowDuplicate to add another`)
 
 export const sameText = (a: string, b: string): boolean =>
   a.trim().toLowerCase() === b.trim().toLowerCase()

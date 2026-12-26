@@ -1,7 +1,6 @@
 import { QuoteType, VendorCategory, VendorStatus } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-
 import { type AgentToolContext, defineAgentTool } from '~/server/agent-tools/define-tool'
 import {
   allowDuplicate,
@@ -23,6 +22,7 @@ import {
   type VendorQuote,
   vendorService,
 } from '~/server/domains/vendor'
+import { NotFoundError } from '~/server/shared/domain-error'
 
 const category = z.enum(VendorCategory)
 const status = z
@@ -63,7 +63,10 @@ const getFieldDefinitions = async (
     const config = await vendorService.getCategoryConfig(authz, weddingId, vendorCategory)
     return config.fieldDefinitions.map(({ key, label, type }) => ({ key, label, type }))
   } catch (error) {
-    if (error instanceof TRPCError && error.code === 'NOT_FOUND') return []
+    // Services are moving from TRPCError to domain errors, so either can arrive here.
+    const isNotFound =
+      error instanceof NotFoundError || (error instanceof TRPCError && error.code === 'NOT_FOUND')
+    if (isNotFound) return []
     throw error
   }
 }
