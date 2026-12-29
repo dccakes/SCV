@@ -135,6 +135,7 @@ export class DashboardService {
     })
 
     return {
+      weddingId,
       weddingData,
       totalGuests,
       totalEvents: events.length,

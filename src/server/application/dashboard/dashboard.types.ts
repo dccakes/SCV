@@ -120,6 +120,7 @@ export type EventWithStats = {
  * Complete dashboard data
  */
 export type DashboardData = {
+  weddingId: string
   weddingData: WeddingData
   totalGuests: number
   totalEvents: number

@@ -131,5 +131,8 @@ export async function resolveEttaAuth(req: Request): Promise<EttaRequest> {
   }
 
   const { weddingId, authz } = await validateCoupleSession(req.headers)
+  if (body.weddingId !== weddingId) {
+    throw new EttaAuthError('Workspace changed. Reload before continuing.', 412)
+  }
   return { actor: 'couple', weddingId, authz, messages: modelMessages, ...telemetryIds }
 }

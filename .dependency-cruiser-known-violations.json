@@ -1188,42 +1188,8 @@
   {
     "type": "dependency",
     "from": "src/components/layout/authenticated-layout-frame.tsx",
-    "to": "src/server/application/workspace/workspace-scope.ts",
-    "unresolvedTo": "~/server/application/workspace/workspace-scope",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "ui-does-not-use-server-internals"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/components/layout/authenticated-layout-frame.tsx",
     "to": "src/server/authz/auth-error-helpers.ts",
     "unresolvedTo": "~/server/authz/auth-error-helpers",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "ui-does-not-use-server-internals"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/components/layout/authenticated-layout-frame.tsx",
-    "to": "src/server/authz/workspace-capabilities.ts",
-    "unresolvedTo": "~/server/authz/workspace-capabilities",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

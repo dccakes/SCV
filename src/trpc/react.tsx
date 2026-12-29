@@ -10,7 +10,9 @@ import { getUrl, transformer } from '~/trpc/shared'
 
 export const api = createTRPCReact<AppRouter>()
 
-export function TRPCReactProvider(props: { children: React.ReactNode }) {
+export function TRPCReactProvider(
+  props: Readonly<{ children: React.ReactNode; weddingId?: string }>
+) {
   const [queryClient] = useState(() => new QueryClient())
 
   const [trpcClient] = useState(() =>
@@ -23,6 +25,8 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
         }),
         httpBatchLink({
           url: getUrl(),
+          // Pin to the rendered subtree. A refetch in a stale tab must not retarget its writes.
+          headers: props.weddingId ? { 'x-expected-wedding-id': props.weddingId } : undefined,
           transformer,
         }),
       ],
