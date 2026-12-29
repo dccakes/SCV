@@ -197,7 +197,7 @@ tests/
 └── unit/             # Jest unit tests
 ```
 
-See `CLAUDE.md` for architecture guidelines and the domain migration plan.
+See `AGENTS.md` for architecture guidelines and development rules.
 
 ---
 
