@@ -74,7 +74,7 @@ it('retains unsaved text for copying after another tab switches', () => {
     useWorkspaceDraft('Unsaved headline')
     return <button type='button'>Save</button>
   }
-  render(
+  const view = render(
     <WorkspaceBoundary weddingId='a'>
       <DirtyEditor />
     </WorkspaceBoundary>
@@ -84,6 +84,27 @@ it('retains unsaved text for copying after another tab switches', () => {
   })
   expect(screen.getByText('Unsaved headline')).toBeVisible()
   expect(screen.queryByRole('button')).toBeNull()
+
+  // A save that finishes after retirement can still trigger a server layout refresh.
+  view.rerender(tree('b'))
+  expect(screen.getByText('Unsaved headline')).toBeVisible()
+  expect(screen.queryByText('b draft')).toBeNull()
+})
+
+it('recovers unsaved drafts when a layout refresh is the first sign of a switch', () => {
+  function DirtyEditor() {
+    useWorkspaceDraft('Story awaiting recovery')
+    return <p>Old editor</p>
+  }
+  const view = render(
+    <WorkspaceBoundary weddingId='a'>
+      <DirtyEditor />
+    </WorkspaceBoundary>
+  )
+  view.rerender(tree('b'))
+  expect(screen.getByText('Story awaiting recovery')).toBeVisible()
+  expect(screen.queryByText('Old editor')).toBeNull()
+  expect(screen.queryByText('b draft')).toBeNull()
 })
 
 it('retires the layout on a conflict even when a tab missed the storage event', () => {

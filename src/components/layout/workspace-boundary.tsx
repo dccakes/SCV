@@ -3,14 +3,12 @@
 import {
   createContext,
   type ReactNode,
-  type RefObject,
   useCallback,
   useContext,
   useEffect,
   useId,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react'
 import { TRPCReactProvider } from '~/trpc/react'
@@ -19,29 +17,26 @@ const workspaceEvent = 'active-wedding'
 
 type WorkspaceState = {
   weddingId: string
-  drafts: RefObject<Map<string, string>>
+  hasDrafts: boolean
+  updateDraft: (id: string, text: string | null) => void
   retire: () => void
 }
 const WorkspaceContext = createContext<WorkspaceState | null>(null)
 
 // Each mounted editor owns its entry. Saving one section must leave other drafts intact.
 export function useWorkspaceDraft(text: string | null) {
-  const drafts = useContext(WorkspaceContext)?.drafts
+  const updateDraft = useContext(WorkspaceContext)?.updateDraft
   const id = useId()
   useLayoutEffect(() => {
-    if (!drafts || text === null) return
-    const entries = drafts.current
-    entries.set(id, text)
-    return () => {
-      entries.delete(id)
-    }
-  }, [drafts, id, text])
+    if (!updateDraft || text === null) return
+    updateDraft(id, text)
+    return () => updateDraft(id, null)
+  }, [id, text, updateDraft])
 }
 
 export function useConfirmWorkspaceSwitch() {
-  const drafts = useContext(WorkspaceContext)?.drafts
-  return () =>
-    !drafts?.current.size || window.confirm('Discard unsaved website edits and switch weddings?')
+  const hasDrafts = useContext(WorkspaceContext)?.hasDrafts
+  return () => !hasDrafts || window.confirm('Discard unsaved website edits and switch weddings?')
 }
 
 export function useRetireWorkspace() {
@@ -77,18 +72,35 @@ export function completeWorkspaceSwitch(
 
 type WorkspaceProps = Readonly<{ weddingId: string; children: ReactNode }>
 
-export function WorkspaceBoundary(props: WorkspaceProps) {
-  return <WorkspaceSession key={props.weddingId} {...props} />
-}
+export function WorkspaceBoundary({ weddingId, children }: WorkspaceProps) {
+  // A late save can refresh the entire layout after a switch. Keep recovery text
+  // above the keyed client and freeze it before the old editors unmount.
+  const [session, setSession] = useState(() => ({
+    weddingId,
+    drafts: new Map<string, string>(),
+    retired: false,
+  }))
+  const hasDrafts = session.drafts.size > 0
+  if (!session.retired && session.weddingId !== weddingId) {
+    setSession({ ...session, weddingId, retired: hasDrafts })
+  }
 
-function WorkspaceSession({ weddingId, children }: WorkspaceProps) {
-  const drafts = useRef(new Map<string, string>())
-  const [stale, setStale] = useState<string[] | null>(null)
-  const retire = useCallback(() => {
-    const snapshot = Array.from(drafts.current.values())
-    setStale((current) => current ?? snapshot)
+  const updateDraft = useCallback((id: string, text: string | null) => {
+    setSession((current) => {
+      if (current.retired) return current
+      const drafts = new Map(current.drafts)
+      if (text === null) drafts.delete(id)
+      else drafts.set(id, text)
+      return { ...current, drafts }
+    })
   }, [])
-  const workspace = useMemo(() => ({ weddingId, drafts, retire }), [weddingId, retire])
+  const retire = useCallback(() => {
+    setSession((current) => (current.retired ? current : { ...current, retired: true }))
+  }, [])
+  const workspace = useMemo(
+    () => ({ weddingId, hasDrafts, updateDraft, retire }),
+    [weddingId, hasDrafts, updateDraft, retire]
+  )
   useEffect(() => {
     const onChange = (event: Event) => {
       if (event instanceof CustomEvent && event.detail !== weddingId) retire()
@@ -104,14 +116,16 @@ function WorkspaceSession({ weddingId, children }: WorkspaceProps) {
     }
   }, [weddingId, retire])
 
-  if (stale) {
+  if (session.retired) {
     return (
       <main className='mx-auto max-w-lg p-6'>
         <p role='status'>Your active wedding changed.</p>
-        {stale.length > 0 && (
+        {hasDrafts && (
           <>
             <p>Copy your unsaved website text before leaving this page.</p>
-            <pre className='my-4 whitespace-pre-wrap break-words'>{stale.join('\n\n')}</pre>
+            <pre className='my-4 whitespace-pre-wrap break-words'>
+              {Array.from(session.drafts.values()).join('\n\n')}
+            </pre>
           </>
         )}
         <a className='underline' href='/dashboard'>
@@ -122,7 +136,9 @@ function WorkspaceSession({ weddingId, children }: WorkspaceProps) {
   }
   return (
     <WorkspaceContext.Provider value={workspace}>
-      <TRPCReactProvider weddingId={weddingId}>{children}</TRPCReactProvider>
+      <TRPCReactProvider key={weddingId} weddingId={weddingId}>
+        {children}
+      </TRPCReactProvider>
     </WorkspaceContext.Provider>
   )
 }
