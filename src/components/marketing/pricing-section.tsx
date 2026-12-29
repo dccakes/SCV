@@ -165,7 +165,7 @@ export default function PricingSection({ sectionId }: PricingSectionProps) {
               ))}
             </ul>
             <a
-              href='mailto:hello@oswp.dev'
+              href='mailto:oswp@carvallo.io'
               className='mt-auto block rounded-sm border border-border py-3.5 text-center font-mono text-[0.67rem] text-foreground uppercase tracking-[.1em] transition-all hover:-translate-y-0.5 hover:border-foreground'
             >
               Get in touch →
@@ -175,12 +175,11 @@ export default function PricingSection({ sectionId }: PricingSectionProps) {
       </div>
 
       <p className='mt-12 text-center font-mono text-[0.63rem] text-muted-foreground leading-[1.9] tracking-[.04em]'>
-        OSWP is source-available under FSL-1.1, self-hosting is free forever, commercial hosting
-        rights are reserved.
+        OSWP is open source under the AGPL-3.0, and self-hosting is free forever.
         <br />
         Cloud hosting is how we fund continued development.{' '}
         <a
-          href='https://github.com/dccakes/SCV'
+          href='https://github.com/dccakes/SCV/blob/main/LICENSE'
           target='_blank'
           rel='noopener noreferrer'
           className='border-transparent border-b text-primary transition-colors hover:border-primary'

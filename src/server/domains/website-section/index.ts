@@ -11,7 +11,6 @@ export {
   type SectionCatalogEntry,
 } from '~/server/domains/website-section/website-section.catalog'
 export { WebsiteSectionRepository } from '~/server/domains/website-section/website-section.repository'
-export { websiteSectionRouter } from '~/server/domains/website-section/website-section.router'
 export { WebsiteSectionService } from '~/server/domains/website-section/website-section.service'
 export type {
   DestinationSectionContent,

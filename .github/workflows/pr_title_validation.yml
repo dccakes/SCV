@@ -35,7 +35,8 @@ jobs:
             didn't match the configured pattern. Please ensure that the subject
             doesn't start with an uppercase character.
           validateSingleCommit: false
-          wip: true
+          # WIP mode writes a commit status on every run. Fork PRs have read-only tokens.
+          wip: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           ignoreLabels: |
             bot
             dependencies

@@ -48,7 +48,7 @@ const jsonLd = {
       applicationCategory: 'LifestyleApplication',
       operatingSystem: 'Web',
       isAccessibleForFree: true,
-      license: 'https://fsl.software/FSL-1.1-MIT.template.md',
+      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       featureList: [
         'Smart Invitations',
         'RSVP Management',
