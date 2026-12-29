@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { type Dispatch, Profiler, type SetStateAction } from 'react'
+import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
 import { sharedStyles } from '~/app/utils/shared-styles'
 import RsvpPageSkeleton from '~/app/w/[websiteSubUrl]/rsvp/loading'
 import { RsvpFormProvider } from '~/components/contexts/rsvp-form-context'
@@ -97,6 +98,18 @@ describe('Main RSVP layout', () => {
     capturedOnError = undefined
     capturedOnSuccess = undefined
     capturedSetCurrentStep = undefined
+  })
+
+  it('should label the RSVP form and close control in Spanish', () => {
+    render(
+      <MainRsvpForm
+        weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+        basePath='/wedding'
+      />,
+      'es'
+    )
+    expect(screen.getByRole('heading', { name: 'Confirmar asistencia' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar formulario' })).toBeInTheDocument()
   })
 
   it('should open the RSVP form without an infinite update loop', () => {

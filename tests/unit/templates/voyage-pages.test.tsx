@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { renderLocalized } from 'tests/unit/i18n/render-localized'
 import type { WeddingPageData } from '~/server/domains/website/website.types'
 import { VoyageContentPage } from '~/templates/voyage/components/content-page'
 import { VoyageHome } from '~/templates/voyage/components/home'
@@ -274,7 +275,7 @@ describe('Voyage multi-page guest journeys', () => {
       ],
     } as WeddingPageData
 
-    render(<VoyageSaveTheDate weddingData={data} path='/w/couple' />)
+    renderLocalized(<VoyageSaveTheDate weddingData={data} path='/w/couple' />)
 
     expect(screen.getByText('The First Venue')).toBeInTheDocument()
     expect(screen.queryByText('The Ceremony Hall')).not.toBeInTheDocument()

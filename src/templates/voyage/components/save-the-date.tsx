@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
-import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
+import { SaveTheDateCalendar } from '~/components/website/save-the-date-calendar'
 import type { TemplateSurfaceProps } from '~/templates/types'
+import { useInvitationLabels } from '~/templates/use-invitation-labels'
 import { HeroBackground } from '~/templates/voyage/components/media'
 import {
   bodyFont,
@@ -13,24 +13,18 @@ import {
 } from '~/templates/voyage/components/primitives'
 
 export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
+  const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const { website } = weddingData
   const heroUrl = website.headerImageUrl ?? website.coverPhotoUrl ?? null
   const venue = weddingData.events[0]?.venue ?? null
-  const dateLabel = weddingData.date?.standardFormat ?? 'Date to be announced'
   const copy = weddingData.saveTheDate
   const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
-  const calendarLinks = buildSaveTheDateCalendarLinks({
-    title: `${coupleNames} Wedding`,
-    description: `Save the date for the wedding of ${coupleNames}! Formal invitation to follow. ${website.url}`,
-    location: venue ?? undefined,
-    events: weddingData.events,
-  })
 
   return (
     <main className='w-full'>
       <HeroBackground url={heroUrl}>
         <div className='mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center gap-8 px-6 py-24 text-center text-[#F7F3EC]'>
-          <Eyebrow className='text-[#D3BD8A]'>{copy?.eyebrow ?? 'Save the Date'}</Eyebrow>
+          <Eyebrow className='text-[#D3BD8A]'>{copy?.eyebrow ?? t('templateTitle')}</Eyebrow>
           <h1 className={`${headingFont} font-light text-5xl italic sm:text-7xl`}>
             {weddingData.brideFirstName}
             <span className='mx-3 text-[#D1B879] not-italic'>&amp;</span>
@@ -51,7 +45,7 @@ export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfac
           ) : null}
           {weddingData.daysRemaining > 0 ? (
             <p className={`${bodyFont} text-[#F7F3EC]/70`}>
-              {weddingData.daysRemaining} days to go
+              {t('countdown', { days: weddingData.daysRemaining })}
             </p>
           ) : null}
           {copy?.message ? (
@@ -60,18 +54,22 @@ export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfac
             </p>
           ) : null}
           <p className={`${bodyFont} text-[#F7F3EC]/70 italic`}>
-            {copy?.footnote ?? 'Formal invitation to follow.'}
+            {copy?.footnote ?? t('footnote')}
           </p>
-          {calendarLinks ? <AddToCalendarButtons {...calendarLinks} /> : null}
+          <SaveTheDateCalendar
+            coupleNames={coupleNames}
+            events={weddingData.events}
+            websiteUrl={weddingData.website.url}
+          />
           <div className='pt-2'>
-            <GhostButtonOnDark href={path}>Visit our website</GhostButtonOnDark>
+            <GhostButtonOnDark href={path}>{t('visitWebsite')}</GhostButtonOnDark>
           </div>
           {website.isRsvpEnabled ? (
             <Link
               href={`${path}/rsvp`}
               className={`${labelFont} text-[#D3BD8A] text-[0.66rem] uppercase tracking-[0.28em] underline-offset-4 hover:underline`}
             >
-              RSVP
+              {rsvpLabel}
             </Link>
           ) : null}
         </div>

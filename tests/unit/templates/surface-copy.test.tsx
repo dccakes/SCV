@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-
+import { screen } from '@testing-library/react'
+import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
 import { AureliaInvitation } from '~/templates/aurelia/components/invitation'
 import { AureliaSaveTheDate } from '~/templates/aurelia/components/save-the-date'
 import { ClassicInvitation } from '~/templates/classic/components/invitation'
@@ -26,6 +26,12 @@ const baseWedding = {
   },
 }
 
+const datedWedding = {
+  ...baseWedding,
+  website: { ...baseWedding.website, url: 'https://example.com/w/x', isRsvpEnabled: true },
+  events: [{ date: new Date('2027-05-30T00:00:00Z'), venue: 'Garden' }],
+}
+
 const saveTheDateComponents = [
   ['Classic', ClassicSaveTheDate],
   ['Aurelia', AureliaSaveTheDate],
@@ -33,6 +39,22 @@ const saveTheDateComponents = [
 ] as const
 
 describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component) => {
+  it('should translate the calendar, date and default wording for Spanish guests', () => {
+    render(<Component path='/w/x' weddingData={datedWedding as never} />, 'es')
+    expect(screen.getByText('Reserva la fecha')).toBeInTheDocument()
+    expect(screen.getByText(/30 de mayo de 2027/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Descargar archivo .ics' })).toBeInTheDocument()
+    const google = new URL(
+      screen.getByRole<HTMLAnchorElement>('link', { name: 'Google Calendar' }).href
+    )
+    expect(google.searchParams.get('text')).toBe('Boda de Jane & John')
+    expect(google.searchParams.get('details')).toContain('https://example.com/w/x')
+    expect(screen.getByRole('link', { name: 'Confirmar asistencia' })).toHaveAttribute(
+      'href',
+      '/w/x/rsvp'
+    )
+  })
+
   it('renders the couple-provided wording when present', () => {
     render(
       <Component
@@ -70,6 +92,15 @@ const invitationComponents = [
 ] as const
 
 describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => {
+  it('should translate the invitation while keeping the couple’s message', () => {
+    const weddingData = { ...datedWedding, invitation: { message: 'Black tie optional.' } }
+    render(<Component path='/w/x' weddingData={weddingData as never} />, 'es')
+    expect(screen.getByText('Junto con sus familias')).toBeInTheDocument()
+    expect(screen.getByText('Black tie optional.')).toBeInTheDocument()
+    expect(screen.getByText(/30 de mayo de 2027/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Confirmar asistencia' })).toBeInTheDocument()
+  })
+
   it('shows one date and the time and venue of the first-created event', () => {
     const weddingData = {
       ...baseWedding,

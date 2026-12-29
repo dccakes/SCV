@@ -1,21 +1,16 @@
 import Link from 'next/link'
-import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
-import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
+import { SaveTheDateCalendar } from '~/components/website/save-the-date-calendar'
 import { AureliaHeaderImage } from '~/templates/aurelia/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
+import { useInvitationLabels } from '~/templates/use-invitation-labels'
 
 const headingFont = 'font-[family-name:var(--tpl-heading-font)]'
 
 export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
+  const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const venue = weddingData.events[0]?.venue
   const copy = weddingData.saveTheDate
   const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
-  const calendarLinks = buildSaveTheDateCalendarLinks({
-    title: `${coupleNames} Wedding`,
-    description: `Save the date for the wedding of ${coupleNames}! Formal invitation to follow. ${weddingData.website.url}`,
-    location: venue ?? undefined,
-    events: weddingData.events,
-  })
 
   return (
     <main className='flex min-h-screen flex-col items-center justify-center gap-10 px-6 py-24 text-center'>
@@ -25,7 +20,7 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
       />
       <AureliaHeaderImage url={weddingData.website.headerImageUrl} />
       <p className='text-[0.7rem] text-accent uppercase tracking-[0.45em]'>
-        {copy?.eyebrow ?? 'Save the Date'}
+        {copy?.eyebrow ?? t('templateTitle')}
       </p>
       <h1 className={`${headingFont} text-6xl text-foreground italic sm:text-7xl`}>
         {weddingData.brideFirstName}
@@ -34,15 +29,13 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
       </h1>
       <div className='flex items-center gap-4 text-muted-foreground'>
         <span className='h-px w-12 bg-border' />
-        <span className='text-sm uppercase tracking-[0.3em]'>
-          {weddingData.date?.standardFormat ?? 'Date To Be Announced'}
-        </span>
+        <span className='text-sm uppercase tracking-[0.3em]'>{dateLabel}</span>
         <span className='h-px w-12 bg-border' />
       </div>
       {venue ? <p className='text-foreground text-sm uppercase tracking-[0.3em]'>{venue}</p> : null}
       {weddingData.daysRemaining > 0 && (
         <p className='text-muted-foreground text-sm tracking-[0.2em]'>
-          {weddingData.daysRemaining} days to go
+          {t('countdown', { days: weddingData.daysRemaining })}
         </p>
       )}
       {copy?.message ? (
@@ -50,22 +43,24 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
           {copy.message}
         </p>
       ) : null}
-      <p className='text-muted-foreground text-sm'>
-        {copy?.footnote ?? 'Formal invitation to follow.'}
-      </p>
-      {calendarLinks ? <AddToCalendarButtons {...calendarLinks} /> : null}
+      <p className='text-muted-foreground text-sm'>{copy?.footnote ?? t('footnote')}</p>
+      <SaveTheDateCalendar
+        coupleNames={coupleNames}
+        events={weddingData.events}
+        websiteUrl={weddingData.website.url}
+      />
       <Link
         href={path}
         className='text-[0.72rem] text-primary uppercase tracking-[0.3em] underline-offset-4 hover:underline'
       >
-        Visit our website
+        {t('visitWebsite')}
       </Link>
       {weddingData.website.isRsvpEnabled ? (
         <Link
           href={`${path}/rsvp`}
           className='text-[0.72rem] text-primary uppercase tracking-[0.3em] underline-offset-4 hover:underline'
         >
-          RSVP
+          {rsvpLabel}
         </Link>
       ) : null}
     </main>
