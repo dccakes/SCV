@@ -7,6 +7,7 @@ import { ANALYTICS_ACTIONS, ANALYTICS_SCOPES, buildEventName } from '~/lib/analy
 import { createHouseholdInviteCode } from '~/server/application/household-invite/household-invite-code'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
+import { eventCreationOrder } from '~/server/domains/event/event.repository'
 import { rsvpHouseholdSelect } from '~/server/domains/household/household.repository'
 import type { HouseholdSearchResult } from '~/server/domains/household/household.types'
 import {
@@ -265,7 +266,7 @@ export class HouseholdInviteService {
             brideFirstName: true,
             nameOrder: true,
             events: {
-              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+              orderBy: eventCreationOrder,
               take: 1,
               select: { date: true, venue: true },
             },
@@ -539,7 +540,7 @@ export class HouseholdInviteService {
               nameOrder: true,
               brideLastName: true,
               events: {
-                orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+                orderBy: eventCreationOrder,
                 select: { name: true, date: true, venue: true },
               },
             },

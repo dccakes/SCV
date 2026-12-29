@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { formatDateStandard } from '~/app/utils/helpers'
 import { AureliaHeaderImage } from '~/templates/aurelia/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
@@ -7,7 +6,7 @@ const headingFont = 'font-[family-name:var(--tpl-heading-font)]'
 
 export function AureliaInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
   const { website } = weddingData
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
+  const weddingEvent = weddingData.events[0]
   const copy = weddingData.invitation
 
   return (
@@ -39,9 +38,6 @@ export function AureliaInvitation({ weddingData, path }: Readonly<TemplateSurfac
           <p className='text-foreground text-lg uppercase tracking-[0.2em]'>
             {weddingData.date?.standardFormat ?? 'Date To Be Announced'}
           </p>
-          {weddingEvent?.date && (
-            <p className='text-muted-foreground text-sm'>{formatDateStandard(weddingEvent.date)}</p>
-          )}
           {weddingEvent?.startTime && (
             <p className='text-muted-foreground text-sm'>
               {weddingEvent.startTime}

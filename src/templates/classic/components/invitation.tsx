@@ -1,11 +1,10 @@
 import Link from 'next/link'
-import { formatDateStandard } from '~/app/utils/helpers'
 import { ClassicHeaderImage } from '~/templates/classic/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
 export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
   const { website } = weddingData
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
+  const weddingEvent = weddingData.events[0]
   const copy = weddingData.invitation
 
   return (
@@ -39,9 +38,6 @@ export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfac
               <p className='text-card-foreground text-xl'>
                 {weddingData.date?.standardFormat ?? 'Date To Be Announced'}
               </p>
-              {weddingEvent?.date && (
-                <p className='font-thin text-lg'>{formatDateStandard(weddingEvent.date)}</p>
-              )}
               {weddingEvent?.startTime && (
                 <p className='font-thin text-lg'>
                   {weddingEvent.startTime}

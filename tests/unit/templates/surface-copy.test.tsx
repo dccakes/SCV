@@ -70,6 +70,33 @@ const invitationComponents = [
 ] as const
 
 describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => {
+  it('shows one date and the time and venue of the first-created event', () => {
+    const weddingData = {
+      ...baseWedding,
+      events: [
+        {
+          name: 'Ceremony',
+          date: new Date('2027-05-30T12:00:00Z'),
+          startTime: '14:00',
+          venue: 'Garden',
+        },
+        {
+          name: 'Wedding Day',
+          date: new Date('2027-05-31T12:00:00Z'),
+          startTime: '17:00',
+          venue: 'Ballroom',
+        },
+      ],
+    }
+
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+
+    expect(screen.getByText('May 30, 2027')).toBeInTheDocument()
+    expect(screen.getByText(/14:00/)).toBeInTheDocument()
+    expect(screen.getByText('Garden')).toBeInTheDocument()
+    expect(screen.queryByText(/May 31|17:00|Ballroom/)).not.toBeInTheDocument()
+  })
+
   it('renders the couple-provided wording when present', () => {
     render(
       <Component

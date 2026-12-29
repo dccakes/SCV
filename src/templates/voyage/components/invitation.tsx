@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { formatDateStandard } from '~/app/utils/helpers'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import {
   BotanicalSprig,
@@ -14,8 +13,7 @@ import {
 
 export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
   const { website } = weddingData
-  const weddingEvent =
-    weddingData.events.find((event) => event.name === 'Wedding Day') ?? weddingData.events[0]
+  const weddingEvent = weddingData.events[0]
   const venue = weddingEvent?.venue ?? null
   const dateLabel = weddingData.date?.standardFormat ?? 'Date to be announced'
   const copy = weddingData.invitation
@@ -55,11 +53,8 @@ export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurface
             <p className={`${labelFont} text-[#1D2320] text-[0.72rem] uppercase tracking-[0.28em]`}>
               {dateLabel}
             </p>
-            {weddingEvent?.date ? (
-              <p className={`${bodyFont} text-[#6F675D] text-sm`}>
-                {formatDateStandard(weddingEvent.date)}
-                {weddingEvent.startTime ? ` · ${weddingEvent.startTime}` : ''}
-              </p>
+            {weddingEvent?.startTime ? (
+              <p className={`${bodyFont} text-[#6F675D] text-sm`}>{weddingEvent.startTime}</p>
             ) : null}
             {venue ? (
               <p
