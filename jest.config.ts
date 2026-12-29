@@ -40,6 +40,11 @@ export default async () => {
 
   const esmPackages = [
     'geist',
+    // Exercise the real translation catalog and ICU interpolation in tests.
+    'next-intl',
+    'use-intl',
+    'intl-messageformat',
+    '@formatjs',
     'copy-anything',
     'is-what',
     'superjson',

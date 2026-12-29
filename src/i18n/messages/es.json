@@ -78,7 +78,7 @@
     "busyDescription": "Mucha gente está abriendo este enlace al mismo tiempo. Espera aproximadamente un minuto e inténtalo de nuevo.",
     "tryAgain": "Intentar de nuevo",
     "successTitle": "¡Estás en la lista!",
-    "successNote": "{coupleNames} se comunicarán contigo con más detalles.",
+    "successNote": "Recibirás más detalles de parte de {coupleNames}.",
     "firstName": "Nombre",
     "lastName": "Apellido",
     "email": "Correo electrónico",

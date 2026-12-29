@@ -8,12 +8,12 @@ import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { formatCoupleNames } from '~/app/utils/helpers'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { PhoneInput } from '~/components/ui/phone-input'
-import { formatCoupleNames } from '~/lib/couple-names'
 import { optionalPhoneSchema } from '~/lib/phone/phone-validator'
 import { api } from '~/trpc/react'
 

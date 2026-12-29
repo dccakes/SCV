@@ -1,4 +1,4 @@
-import { getCoupleNameOrder } from '~/lib/couple-names'
+import { getCoupleNameOrder } from '~/app/utils/helpers'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
 export function CoupleNames({
