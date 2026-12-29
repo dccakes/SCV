@@ -1,26 +1,68 @@
 // format: January 1, 2024
 function formatDateStandard(date: Date | null | undefined) {
   if (!date) return
-  const calendarDate = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  return calendarDate.toLocaleDateString('en-us', {
+  return date.toLocaleDateString('en-US', {
+    timeZone: 'UTC',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   })
 }
 
+export {
+  formatCoupleFullNames,
+  formatCoupleInitials,
+  formatCoupleNames,
+  getCoupleNameOrder,
+  type WeddingNameOrder,
+} from '~/lib/couple-names'
+export type WeddingTimeFormat = 'TWELVE_HOUR' | 'TWENTY_FOUR_HOUR'
+
+function formatWeddingTime(time: string, format?: WeddingTimeFormat | null): string {
+  // Older event forms stored AM/PM strings. Native time inputs store HH:mm.
+  const match = time.trim().match(/^(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?$/i)
+  if (!match) return time
+
+  let hour = Number(match[1])
+  const minutes = match[2]
+  const period = match[3]?.toUpperCase()
+  if (period) {
+    if (hour < 1 || hour > 12) return time
+    hour = (hour % 12) + (period === 'PM' ? 12 : 0)
+  } else if (hour > 23) {
+    return time
+  }
+
+  if (format === 'TWELVE_HOUR') {
+    return `${hour % 12 || 12}:${minutes} ${hour >= 12 ? 'PM' : 'AM'}`
+  }
+  return `${String(hour).padStart(2, '0')}:${minutes}`
+}
+
+function formatTime12Hour(time: string): string {
+  return formatWeddingTime(time, 'TWELVE_HOUR')
+}
+
 // format: 01.24.2024
 function formatDateNumber(date: Date | null | undefined) {
   if (!date) return
-  const d = new Date(date)
-  let month = `${d.getMonth() + 1}`
-  let day = `${d.getDate()}`
-  const year = d.getFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return [month, day, date.getUTCFullYear()].join('.')
+}
 
-  if (month.length < 2) month = `0${month}`
-  if (day.length < 2) day = `0${day}`
-
-  return [month, day, year].join('.')
+// Prisma returns calendar dates at midnight UTC. Keep both labels on that day.
+export function formatWeddingDate(date: Date | null | undefined) {
+  return {
+    standardFormat: date?.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }),
+    numberFormat: formatDateNumber(date),
+  }
 }
 
 // format: 2024-01-24 - this is the accepted format for HTML5 input pattern
@@ -154,6 +196,8 @@ export {
   formatDateHTML5,
   formatDateNumber,
   formatDateStandard,
+  formatTime12Hour,
+  formatWeddingTime,
   generateRandomColor,
   generateTimes,
 }

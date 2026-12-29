@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
 import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
+import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
 import { AureliaHeaderImage } from '~/templates/aurelia/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
 const headingFont = 'font-[family-name:var(--tpl-heading-font)]'
 
 export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
+  const weddingEvent = selectWeddingEvent(weddingData.events)
   const venue = weddingEvent?.venue
   const copy = weddingData.saveTheDate
   const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`

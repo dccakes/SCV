@@ -12,6 +12,7 @@ OSWP is an AI-native, self-hostable wedding planning platform. It handles guest 
 |----------|-------------|
 | [Self-Hosting Guide](./self-hosting.md) | Deploy to Vercel, Docker, or Fly.io |
 | [Architecture Overview](./api/architecture.md) | System architecture and design patterns |
+| [Architecture Boundaries](./api/architecture-boundaries.md) | Enforced layer rules and the violations baseline |
 | [Domain Guide](./api/domains/README.md) | Business domain documentation |
 | [Application Services](./api/application-services/README.md) | Cross-domain orchestration services |
 | [Database Schema](./code/database/schema.md) | Prisma schema documentation |
@@ -225,4 +226,14 @@ npm run lint
 
 ## License
 
-This project is licensed under a non-commercial license. See the LICENSE file for details.
+OSWP is open source under the [GNU Affero General Public License v3.0](../LICENSE), with [additional terms](../NOTICE.md) on credit and trademarks.
+
+You can use it, change it, host it, and charge for it. In return:
+
+- **Share your source.** If you distribute OSWP, or run a modified version for other people, offer them the source code under the AGPL.
+- **Keep the credit.** Leave the "Based on OSWP by Diego Carvallo" notice in place.
+- **Use your own brand.** The license doesn't cover the OSWP name or logo.
+
+OSWP includes code from TheNot by Kenny Zhou, used under the MIT License. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+Questions about licensing: [diego@carvallo.io](mailto:diego@carvallo.io)

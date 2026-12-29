@@ -16,7 +16,7 @@
  * separate application-level orchestration from domain logic.
  */
 
-import { calculateDaysRemaining, formatDateNumber } from '~/app/utils/helpers'
+import { calculateDaysRemaining, formatWeddingDate } from '~/app/utils/helpers'
 import type {
   DashboardData,
   EventWithStats,
@@ -40,6 +40,7 @@ import type { UserRepository } from '~/server/domains/user/user.repository'
 import type { WebsiteRepository } from '~/server/domains/website/website.repository'
 import { computeWebsiteUrl } from '~/server/domains/website/website.utils'
 import type { WeddingRepository } from '~/server/domains/wedding/wedding.repository'
+import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
 
 export class DashboardService {
   constructor(
@@ -84,6 +85,8 @@ export class DashboardService {
       groomLastName: string
       brideFirstName: string
       brideLastName: string
+      nameOrder: WeddingData['nameOrder']
+      timeFormat: WeddingData['timeFormat']
     }
   ): Promise<DashboardData | null> {
     const weddingId = wedding.id
@@ -111,8 +114,7 @@ export class DashboardService {
       // For now, return minimal wedding data without website
     }
 
-    // Get wedding date and location from the first event (created as "Ceremony" during onboarding)
-    const primaryEvent = events[0]
+    const primaryEvent = selectWeddingEvent(events)
     const weddingDate = primaryEvent?.date
     const weddingLocation = primaryEvent?.venue
 
@@ -133,6 +135,7 @@ export class DashboardService {
     })
 
     return {
+      weddingId,
       weddingData,
       totalGuests,
       totalEvents: events.length,
@@ -199,6 +202,8 @@ export class DashboardService {
       groomLastName: string
       brideFirstName: string
       brideLastName: string
+      nameOrder: WeddingData['nameOrder']
+      timeFormat: WeddingData['timeFormat']
     },
     weddingDate: Date | null | undefined,
     weddingLocation: string | null | undefined
@@ -229,20 +234,13 @@ export class DashboardService {
 
     return {
       website: websiteWithQuestions,
+      nameOrder: wedding.nameOrder,
+      timeFormat: wedding.timeFormat,
       groomFirstName: wedding.groomFirstName,
       groomLastName: wedding.groomLastName,
       brideFirstName: wedding.brideFirstName,
       brideLastName: wedding.brideLastName,
-      date: {
-        standardFormat: weddingDate?.toLocaleDateString('en-us', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          timeZone: 'UTC',
-        }),
-        numberFormat: formatDateNumber(weddingDate),
-      },
+      date: formatWeddingDate(weddingDate),
       location: weddingLocation ?? null,
       daysRemaining: calculateDaysRemaining(weddingDate) ?? -1,
     }

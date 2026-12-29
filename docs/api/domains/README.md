@@ -99,7 +99,7 @@ src/server/domains/{domain}/
 ├── {domain}.router.ts      # tRPC procedures
 ├── __mocks__/              # Test mocks
 │   └── {domain}.repository.ts
-└── index.ts                # Barrel export
+└── index.ts                # Composition root: db → repositories → services (never routers)
 ```
 
 ### File Responsibilities
@@ -111,7 +111,7 @@ src/server/domains/{domain}/
 | **repository.ts** | All Prisma database operations |
 | **service.ts** | Business logic, authorization, orchestration |
 | **router.ts** | tRPC procedure definitions |
-| **index.ts** | Barrel export with singleton instances |
+| **index.ts** | Composition root: exports singleton services. Never re-exports the router (import it from `*.router.ts`) |
 
 ---
 

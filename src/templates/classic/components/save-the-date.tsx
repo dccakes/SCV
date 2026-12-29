@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
 import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
+import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
 import { ClassicHeaderImage } from '~/templates/classic/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
 export function ClassicSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
+  const weddingEvent = selectWeddingEvent(weddingData.events)
   const venue = weddingEvent?.venue
   const copy = weddingData.saveTheDate
   const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`

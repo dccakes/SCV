@@ -9,6 +9,7 @@ import { WebsiteEditor } from '~/app/_components/website/website-editor'
 import { WebsiteMediaEditor } from '~/app/_components/website/website-media-editor'
 import { WebsitePasswordCard } from '~/app/_components/website/website-password-card'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
+import { WorkspacePage } from '~/components/layout/workspace-boundary'
 import { WebsiteManager } from '~/components/website-manager/website-manager'
 import { auth } from '~/lib/auth'
 import { computePublicWebsiteUrl } from '~/lib/website/public-url'
@@ -52,19 +53,19 @@ export default async function WebsitePage() {
 
   if (!isWebsiteBuilderEnabled) {
     return (
-      <>
+      <WorkspacePage weddingId={wedding.id}>
         <DashboardTopbar title='Website' showManagementActions={false} />
         <div className='min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6'>
           <div className='mx-auto max-w-2xl'>
             <WebsiteDisabledCallout />
           </div>
         </div>
-      </>
+      </WorkspacePage>
     )
   }
 
   return (
-    <>
+    <WorkspacePage weddingId={wedding.id}>
       <DashboardTopbar title='Website' showManagementActions={false} />
       <div className='min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6'>
         <div className='mx-auto max-w-2xl space-y-6'>
@@ -107,6 +108,6 @@ export default async function WebsitePage() {
           ) : null}
         </div>
       </div>
-    </>
+    </WorkspacePage>
   )
 }

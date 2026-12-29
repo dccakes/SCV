@@ -10,17 +10,21 @@ test.describe('Authentication Flow', () => {
     await expect(page.getByRole('button', { name: 'Login' })).toBeVisible()
   })
 
-  test('should reject invalid credentials', async ({ page }) => {
-    await page.goto('/auth/sign-in')
-    await page.waitForLoadState('networkidle')
-
-    await page.getByLabel('Email').fill('invalid@example.com')
-    await page.getByLabel('Password').fill('wrongpassword')
-    await page.getByRole('button', { name: 'Login' }).click()
-
-    // Should stay on sign-in page and not redirect to dashboard
-    await page.waitForTimeout(2000)
-    await expect(page).not.toHaveURL('/dashboard')
+  test('should reject invalid credentials', async ({ browser }) => {
+    const page = await browser.newPage({ storageState: { cookies: [], origins: [] } })
+    try {
+      await page.goto('/auth/sign-in')
+      await page.getByLabel('Email').fill('invalid@example.com')
+      await page.getByLabel('Password').fill('wrongpassword')
+      const rejection = page.waitForResponse('**/api/auth/sign-in/email')
+      await page.getByRole('button', { name: 'Login' }).click()
+      expect((await rejection).status()).toBe(401)
+      await expect(page.getByText(/invalid email or password/i).first()).toBeVisible()
+      await page.goto('/dashboard')
+      await expect(page).toHaveURL(/auth\/sign-in/)
+    } finally {
+      await page.close()
+    }
   })
 
   test('should sign in with valid seed credentials and reach dashboard', async ({ page }) => {

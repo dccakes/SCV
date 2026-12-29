@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { formatDateStandard } from '~/app/utils/helpers'
+import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import {
   BotanicalSprig,
@@ -14,8 +15,7 @@ import {
 
 export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
   const { website } = weddingData
-  const weddingEvent =
-    weddingData.events.find((event) => event.name === 'Wedding Day') ?? weddingData.events[0]
+  const weddingEvent = selectWeddingEvent(weddingData.events)
   const venue = weddingEvent?.venue ?? null
   const dateLabel = weddingData.date?.standardFormat ?? 'Date to be announced'
   const copy = weddingData.invitation

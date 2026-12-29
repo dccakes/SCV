@@ -34,5 +34,31 @@ describe('WeddingRepository.create', () => {
     })
     expect(data.organization.create.id).toMatch(UUID)
     expect(data.organization.create.members.create.id).toMatch(UUID)
+    expect(data).not.toHaveProperty('nameOrder')
+    expect(data).not.toHaveProperty('timeFormat')
+  })
+})
+
+describe('WeddingRepository.update', () => {
+  it('writes both display preferences to the selected wedding', async () => {
+    const update = jest.fn()
+    const repository = new WeddingRepository({ wedding: { update } } as never)
+    const preferences = { nameOrder: 'GROOM_FIRST', timeFormat: 'TWELVE_HOUR' } as const
+
+    await repository.update('wedding-1', preferences)
+
+    expect(update).toHaveBeenCalledWith({ where: { id: 'wedding-1' }, data: preferences })
+  })
+
+  it('leaves omitted preferences unchanged when editing names', async () => {
+    const update = jest.fn()
+    const repository = new WeddingRepository({ wedding: { update } } as never)
+
+    await repository.update('wedding-1', { brideFirstName: 'Alex' })
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'wedding-1' },
+      data: { brideFirstName: 'Alex' },
+    })
   })
 })

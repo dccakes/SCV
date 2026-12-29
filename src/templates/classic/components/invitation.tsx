@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { formatDateStandard } from '~/app/utils/helpers'
+import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
 import { ClassicHeaderImage } from '~/templates/classic/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 
 export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
   const { website } = weddingData
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
+  const weddingEvent = selectWeddingEvent(weddingData.events)
   const copy = weddingData.invitation
 
   return (

@@ -13,11 +13,17 @@ const createJestConfig = nextJest({
 const config: Config = {
   clearMocks: true,
   collectCoverage: false, // Disable by default, enable with --coverage flag
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts', '!src/**/__mocks__/**'],
+  collectCoverageFrom: ['src/**/*.{js,jsx,ts,tsx}', '!src/**/*.d.ts', '!src/**/__mocks__/**'],
   coverageDirectory: 'coverage',
   coverageProvider: 'v8',
   coverageReporters: ['json', 'json-summary', 'lcov', 'text', 'html'],
-  roots: ['<rootDir>/tests/unit'],
+  roots: ['<rootDir>/tests/unit', '<rootDir>/src'],
+  testMatch: [
+    '<rootDir>/tests/unit/**/*.test.[jt]s?(x)',
+    '<rootDir>/tests/unit/**/*.spec.[jt]s?(x)',
+  ],
+  // Haste otherwise registers every domain's mock barrel under the same name.
+  modulePathIgnorePatterns: ['<rootDir>/src/server/domains/[^/]+/__mocks__/index[.]ts$'],
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/tests/unit/setup.ts'],
   moduleDirectories: ['node_modules', '<rootDir>/src'],
@@ -39,6 +45,9 @@ export default async () => {
     'superjson',
     '@react-email',
     'jose',
+    // Better Auth's access-control plugin is ESM and imports its scoped packages.
+    'better-auth',
+    '@better-auth',
     'react-phone-number-input',
     'libphonenumber-js',
     'posthog-node',
