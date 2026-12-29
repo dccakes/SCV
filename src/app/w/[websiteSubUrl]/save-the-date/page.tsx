@@ -235,7 +235,7 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
                   {saveTheDateCopy?.footnote ?? t('formalInvitationNote')}
                 </p>
 
-                <div className='mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-start'>
+                <div className='mt-10 flex flex-wrap items-center justify-center gap-3 sm:justify-start'>
                   <Button asChild size='lg'>
                     <Link href={`/w/${websiteSubUrl}/save-the-date/update`}>
                       {t('updateDetails')}
