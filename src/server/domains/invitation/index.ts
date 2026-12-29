@@ -14,8 +14,6 @@ export const invitationService = new InvitationService(invitationRepository)
 
 // Export classes for testing/DI
 export { InvitationRepository } from '~/server/domains/invitation/invitation.repository'
-// Export router
-export { invitationRouter } from '~/server/domains/invitation/invitation.router'
 export { InvitationService } from '~/server/domains/invitation/invitation.service'
 // Export types
 export type {

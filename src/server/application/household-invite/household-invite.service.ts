@@ -54,6 +54,7 @@ export type HouseholdInviteData = {
   wedding: {
     groomFirstName: string
     groomLastName: string
+    nameOrder: 'BRIDE_FIRST' | 'GROOM_FIRST'
     brideFirstName: string
     brideLastName: string
     date: Date | null
@@ -251,6 +252,7 @@ export class HouseholdInviteService {
   async getPublicWeddingSummary(subUrl: string): Promise<{
     groomFirstName: string
     brideFirstName: string
+    nameOrder: 'BRIDE_FIRST' | 'GROOM_FIRST'
     date: Date | null
     venue: string | null
   } | null> {
@@ -261,6 +263,7 @@ export class HouseholdInviteService {
           select: {
             groomFirstName: true,
             brideFirstName: true,
+            nameOrder: true,
             events: {
               orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
               take: 1,
@@ -277,6 +280,7 @@ export class HouseholdInviteService {
     return {
       groomFirstName: website.wedding.groomFirstName,
       brideFirstName: website.wedding.brideFirstName,
+      nameOrder: website.wedding.nameOrder,
       date: weddingEvent?.date ?? null,
       venue: weddingEvent?.venue ?? null,
     }
@@ -532,6 +536,7 @@ export class HouseholdInviteService {
               groomFirstName: true,
               groomLastName: true,
               brideFirstName: true,
+              nameOrder: true,
               brideLastName: true,
               events: {
                 orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],

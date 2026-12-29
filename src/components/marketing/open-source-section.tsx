@@ -14,7 +14,7 @@ export default function OpenSourceSection({ includeLongForm = false }: OpenSourc
         Shared with everyone.
       </h2>
       <p className='mx-auto mt-5 max-w-lg font-light font-serif text-[1rem] text-white/70 leading-[1.75]'>
-        OSWP is source-available under FSL-1.1 and built in the open. Star it, fork it, contribute,
+        OSWP is open source under the AGPL-3.0 and built in the open. Star it, fork it, contribute,
         or self-host for free. No guest limits. No data harvested. Etta included.
       </p>
 

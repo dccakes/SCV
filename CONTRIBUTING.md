@@ -144,7 +144,7 @@ Look for issues labeled:
 
 ### Architecture
 
-OSWP uses a domain-driven structure. Before writing code, read `CLAUDE.md` — it explains where logic goes (router vs. service vs. repository) and how tests should be written.
+OSWP uses a domain-driven structure. Before writing code, read `AGENTS.md` — it explains where logic goes (router vs. service vs. repository) and how tests should be written.
 
 | Layer | Responsibility |
 |---|---|
@@ -281,7 +281,22 @@ We use GitHub Discussions as the default forum for everything that isn't a confi
 
 ## License
 
-By contributing to OSWP, you agree that your contributions will be licensed under the same [PolyForm Noncommercial License](LICENSE) that covers the project.
+OSWP is open source under the [GNU Affero General Public License v3.0](LICENSE), with the [additional terms](NOTICE.md) that cover the project.
+
+### Contribution terms
+
+By submitting a contribution, you agree that:
+
+1. You wrote it, or otherwise have the right to submit it under these terms. If your employer has rights to your work, you have their permission.
+2. It is licensed to everyone under the same license and additional terms that cover the project.
+3. You grant Diego Carvallo, and anyone Diego Carvallo assigns the project to, a perpetual, worldwide, non-exclusive, irrevocable, royalty-free right to use, copy, modify, distribute, sublicense, and relicense your contribution under any terms, including commercial and proprietary ones.
+4. You grant Diego Carvallo and everyone who receives the project a perpetual, worldwide, royalty-free license to any patent claims you control that your contribution would otherwise infringe.
+
+You keep the copyright to your contribution and can use it however you like.
+
+We ask for the right to relicense so the project can change its license or offer other licensing options later without tracking down every past contributor. Versions already released under the AGPL stay available under the AGPL.
+
+To confirm, tick the contribution terms box in your pull request. If you can't agree, or have questions, email [diego@carvallo.io](mailto:diego@carvallo.io) before you start.
 
 ---
 

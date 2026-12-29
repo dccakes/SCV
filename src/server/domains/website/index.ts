@@ -16,8 +16,6 @@ export const websiteService = new WebsiteService(websiteRepository, websitePassw
 
 // Export classes for testing/DI
 export { WebsiteRepository } from '~/server/domains/website/website.repository'
-// Export router
-export { websiteRouter } from '~/server/domains/website/website.router'
 export { WebsiteService } from '~/server/domains/website/website.service'
 // Export types
 export type {

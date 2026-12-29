@@ -726,12 +726,12 @@ test.describe('Error Response Security', () => {
     await page.goto('/vendors')
 
     // Directly call a tRPC endpoint with an invalid vendor ID to trigger a NOT_FOUND error
-    const response = await page.request.post('/api/trpc/vendor.getById', {
-      data: JSON.stringify({ json: { vendorId: 'non-existent-id-12345' } }),
-      headers: { 'Content-Type': 'application/json' },
+    const response = await page.request.get('/api/trpc/vendor.getById', {
+      params: { input: JSON.stringify({ json: { vendorId: 'non-existent-id-12345' } }) },
     })
-
+    expect(response.status()).toBe(404)
     const body = await response.text()
+    expect(JSON.parse(body).error.json.data.code).toBe('NOT_FOUND')
 
     // The error response should NOT leak internal implementation details
     expect(body).not.toMatch(/prisma/i)

@@ -61,6 +61,7 @@ const inviteHousehold = {
     groomLastName: 'Potter',
     brideFirstName: 'Hermione',
     brideLastName: 'Granger',
+    nameOrder: 'BRIDE_FIRST',
     events: [{ date: new Date('2027-05-30T12:00:00.000Z'), venue: 'Hogsmeade, Scotland' }],
   },
   guests: [
@@ -135,6 +136,7 @@ describe('HouseholdInviteService', () => {
       wedding: {
         groomFirstName: 'Diego',
         brideFirstName: 'Laura',
+        nameOrder: 'GROOM_FIRST',
         events: [
           { date: weddingDate, venue: 'First-created event venue' },
           { date: new Date('2027-05-29T12:00:00.000Z'), venue: 'Wedding Day venue' },
@@ -146,6 +148,7 @@ describe('HouseholdInviteService', () => {
     await expect(service.getPublicWeddingSummary('harry-and-hermione')).resolves.toEqual({
       groomFirstName: 'Diego',
       brideFirstName: 'Laura',
+      nameOrder: 'GROOM_FIRST',
       date: weddingDate,
       venue: 'First-created event venue',
     })
@@ -156,6 +159,7 @@ describe('HouseholdInviteService', () => {
           select: {
             groomFirstName: true,
             brideFirstName: true,
+            nameOrder: true,
             events: {
               orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
               take: 1,
@@ -173,6 +177,7 @@ describe('HouseholdInviteService', () => {
       wedding: {
         groomFirstName: 'Diego',
         brideFirstName: 'Laura',
+        nameOrder: 'BRIDE_FIRST',
         events: [
           { date: null, venue: null },
           { date: new Date('2027-05-30T12:00:00.000Z'), venue: 'Wedding Day venue' },
@@ -184,6 +189,7 @@ describe('HouseholdInviteService', () => {
     await expect(service.getPublicWeddingSummary('harry-and-hermione')).resolves.toEqual({
       groomFirstName: 'Diego',
       brideFirstName: 'Laura',
+      nameOrder: 'BRIDE_FIRST',
       date: null,
       venue: null,
     })

@@ -3,6 +3,8 @@ import type { Metadata } from 'next'
 import { PluginsSettingsCard } from '~/app/_components/settings/plugins-settings-card'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
 import WeddingSettingsForm from '~/components/forms/wedding-settings-form'
+import { WorkspacePage } from '~/components/layout/workspace-boundary'
+import LegalNotice from '~/components/legal-notice'
 import { OrganizationMembersSettingsCard } from '~/components/settings/organization-members-settings-card'
 import { OrganizationOutstandingInvitesCard } from '~/components/settings/organization-outstanding-invites-card'
 import { TelegramConnectCard } from '~/components/settings/telegram-connect-card'
@@ -29,7 +31,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <>
+    <WorkspacePage weddingId={wedding.id}>
       <DashboardTopbar title='Settings' showManagementActions={false} />
       <div className='min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6'>
         <div className='mx-auto max-w-2xl'>
@@ -42,11 +44,14 @@ export default async function SettingsPage() {
           <div className='space-y-6'>
             {details ? (
               <WeddingSettingsForm
+                key={wedding.id}
                 initialData={{
                   groomFirstName: details.groomFirstName,
                   groomLastName: details.groomLastName,
                   brideFirstName: details.brideFirstName,
                   brideLastName: details.brideLastName,
+                  nameOrder: details.nameOrder,
+                  timeFormat: details.timeFormat,
                   weddingDate: details.weddingDate,
                   weddingLocation: details.weddingLocation,
                   primaryEventId: details.primaryEventId,
@@ -77,8 +82,15 @@ export default async function SettingsPage() {
                   Invite collaborators and manage access to this workspace.
                 </p>
               </div>
-              <OrganizationMembersSettingsCard />
-              <OrganizationOutstandingInvitesCard />
+              {wedding.organizationId && (
+                <>
+                  <OrganizationMembersSettingsCard
+                    key={wedding.organizationId}
+                    organizationId={wedding.organizationId}
+                  />
+                  <OrganizationOutstandingInvitesCard organizationId={wedding.organizationId} />
+                </>
+              )}
             </div>
             <div className='space-y-3'>
               <div>
@@ -89,9 +101,10 @@ export default async function SettingsPage() {
               </div>
               <TelegramConnectCard />
             </div>
+            <LegalNotice className='border-border border-t pt-4' />
           </div>
         </div>
       </div>
-    </>
+    </WorkspacePage>
   )
 }

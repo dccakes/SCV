@@ -31,8 +31,6 @@ export const dashboardService = new DashboardService(
   new MilestoneRepository(db)
 )
 
-// Export router
-export { dashboardRouter } from '~/server/application/dashboard/dashboard.router'
 // Export classes for testing/DI
 export { DashboardService } from '~/server/application/dashboard/dashboard.service'
 // Export types

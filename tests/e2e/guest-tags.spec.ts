@@ -68,24 +68,21 @@ test.describe('Guest Tags - Persistence via Guest Form', () => {
   })
 
   test('should preserve tags when editing a party without changing tags', async ({ page }) => {
-    // Open an existing household for editing (Donkey has tags from seed)
-    await page.getByRole('button', { name: /select donkey.*household/i }).click()
-
-    // Look for existing tags on the guest detail view
-    // Donkey has Family and Bridal Party tags from seed data
-    const detailView = page.locator('body')
-    const hasTags =
-      (await detailView.getByText('Family').count()) > 0 ||
-      (await detailView.getByText('Bridal Party').count()) > 0
-
-    // Only run the full test if seed data has tags
-    if (!hasTags) {
-      test.skip()
-      return
-    }
-
-    // Note the existing tag for comparison after refresh
-    await expect(detailView.getByText('Family').first()).toBeVisible()
+    const household = page.getByRole('button', { name: /select donkey.*household/i })
+    await household.click()
+    await page.getByLabel('Edit Notes').click()
+    const note = `Family seating ${Date.now()}`
+    await page.locator('textarea[name="notes"]').fill(note)
+    const save = page.getByRole('button', { name: 'Save changes' })
+    await save.click()
+    await expect(save).toBeHidden()
+    await page.reload()
+    await household.click()
+    await expect(page.getByText(note)).toBeVisible()
+    await page.getByRole('button', { name: /manage members/i }).click()
+    const tags = page.getByLabel('Tags for Donkey The Donkey').locator('..')
+    await expect(tags.getByText('Family')).toBeVisible()
+    await expect(tags.getByText('Bridal Party')).toBeVisible()
   })
 })
 

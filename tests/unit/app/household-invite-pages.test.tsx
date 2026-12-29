@@ -212,7 +212,7 @@ describe('household invite pages', () => {
     const googleLink = screen.getByRole('link', { name: /google calendar/i })
     expect(googleLink).toHaveAttribute('href', expect.stringContaining('dates=20270530%2F20270601'))
     expect(screen.getByRole('link', { name: /outlook/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /apple calendar/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /download \.ics file/i })).toBeInTheDocument()
   })
 
   it('does not render the RSVP link when RSVP is disabled', async () => {
