@@ -21,8 +21,8 @@ const config = {
   output: 'standalone',
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
-  // With experimental.agentUpgrade below: stops `next dev` writing an AGENTS.md into the repo.
-  // Our agent guide is claude.md.
+  // With experimental.agentUpgrade below: stops `next dev` writing its own block into AGENTS.md.
+  // AGENTS.md is our hand-maintained agent guide (CLAUDE.md imports it).
   agentRules: false,
   typescript: {
     // Still type check during builds

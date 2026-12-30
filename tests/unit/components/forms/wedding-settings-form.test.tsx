@@ -4,6 +4,7 @@ import WeddingSettingsForm from '~/components/forms/wedding-settings-form'
 
 const mockMutate = jest.fn()
 const mockRefresh = jest.fn()
+const mockInvalidateChoices = jest.fn()
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }))
 
@@ -11,7 +12,10 @@ jest.mock('~/trpc/react', () => ({
   api: {
     useUtils: () => ({
       dashboard: { getForActiveWorkspace: { invalidate: jest.fn() } },
-      wedding: { getDetails: { invalidate: jest.fn() } },
+      wedding: {
+        listMyWorkspaces: { invalidate: mockInvalidateChoices },
+        getDetails: { invalidate: jest.fn() },
+      },
     }),
     wedding: {
       updateDetails: {
@@ -52,6 +56,7 @@ describe('WeddingSettingsForm', () => {
         timeFormat: 'TWELVE_HOUR',
       })
     )
+    expect(mockInvalidateChoices).toHaveBeenCalledTimes(1)
   })
 
   it('omits stale names and order when only the time format was edited', async () => {

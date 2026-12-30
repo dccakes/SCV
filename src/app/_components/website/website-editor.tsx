@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useWorkspaceDraft } from '~/components/layout/workspace-boundary'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
@@ -68,6 +69,8 @@ export function WebsiteEditor({
     introText !== initialIntroText ||
     headline !== initialHeadline ||
     headlineAccent !== initialHeadlineAccent
+
+  useWorkspaceDraft(hasChanges ? [headline, headlineAccent, introText].join('\n') : null)
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {

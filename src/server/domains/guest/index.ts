@@ -14,8 +14,6 @@ export const guestService = new GuestService(guestRepository)
 
 // Export classes for testing/DI
 export { GuestRepository } from '~/server/domains/guest/guest.repository'
-// Export router
-export { guestRouter } from '~/server/domains/guest/guest.router'
 export { GuestService } from '~/server/domains/guest/guest.service'
 // Export types
 export type {

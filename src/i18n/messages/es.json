@@ -6,7 +6,8 @@
     "searching": "Buscando...",
     "saving": "Guardando...",
     "addToCalendar": "+ Agregar al calendario",
-    "privacyPolicy": "Ver nuestra política de privacidad"
+    "privacyPolicy": "Ver nuestra política de privacidad",
+    "loading": "Cargando…"
   },
   "invite": {
     "saveTheDate": "Reserva la fecha",
@@ -16,11 +17,29 @@
     "toBeAnnounced": "Por anunciar",
     "addToCalendar": "Agregar a tu calendario",
     "invitedHousehold": "Hogar invitado",
-    "formalInvitationNote": "Los detalles de la invitación formal seguirán. Por ahora, asegúrate de que tengamos los nombres correctos y la dirección postal de tu hogar.",
+    "formalInvitationNote": "Pronto recibirás la invitación formal. Por ahora, comprueba que tengamos los nombres y la dirección postal correctos de tu hogar.",
     "updateDetails": "Actualizar nuestros datos",
     "viewWebsite": "Ver nuestro sitio web",
     "couldNotOpen": "No pudimos abrir esta invitación.",
-    "invalidLinkDescription": "Este enlace de invitación puede haber expirado, estar mal escrito, o haber sido abierto sin el enlace original del hogar. Por favor usa el enlace de reserva de fecha que recibiste, o pídele uno nuevo a la pareja."
+    "invalidLinkDescription": "Este enlace de invitación puede haber expirado, estar mal escrito, o haber sido abierto sin el enlace original del hogar. Por favor usa el enlace de reserva de fecha que recibiste, o pídele uno nuevo a la pareja.",
+    "downloadIcs": "Descargar archivo .ics",
+    "downloadIcsHint": "Descarga el archivo .ics para añadir la boda al Calendario de Apple o a otra aplicación de calendario.",
+    "calendarTitle": "Boda de {coupleNames}",
+    "calendarDescription": "¡Reserva la fecha para la boda de {coupleNames}! Pronto recibirás la invitación formal.",
+    "previewTitle": "Reserva la fecha — Boda de {coupleNames}",
+    "previewDescription": "{coupleNames} se casan{when}{where}. Abre la invitación para confirmar los datos de tu hogar.",
+    "previewWhen": " el {date}",
+    "previewWhere": " en {venue}",
+    "greeting": "¡Te invitamos!",
+    "templateTitle": "Reserva la fecha",
+    "datePending": "Fecha por confirmar",
+    "countdown": "{days, plural, one {Falta # día} other {Faltan # días}}",
+    "footnote": "Pronto recibirás la invitación formal.",
+    "visitWebsite": "Visita nuestro sitio web",
+    "preface": "Junto con sus familias",
+    "and": "y",
+    "invitationLine": "tienen el gusto de invitarte a su boda",
+    "invitationTitle": "Invitación"
   },
   "household": {
     "members": "Miembros del hogar",
@@ -36,8 +55,12 @@
     "postalCode": "Código postal",
     "country": "País",
     "privacyNote": "Estos datos solo son utilizados por la pareja para preparar futuras invitaciones físicas para este hogar.",
-    "backToSaveTheDate": "Regresar a reserva la fecha",
-    "saveDetails": "Guardar datos"
+    "backToSaveTheDate": "Volver a la invitación",
+    "saveDetails": "Guardar datos",
+    "instructions": "Confirma los nombres y la dirección postal que debemos usar para enviar las invitaciones impresas.",
+    "validation": "Revisa los datos e inténtalo de nuevo. Cada persona debe tener un nombre y los correos electrónicos deben ser válidos y no repetirse.",
+    "expired": "Este enlace ha caducado o no se pudo verificar. Pídele a la pareja un enlace nuevo.",
+    "save": "No pudimos guardar los datos. Vuelve a intentarlo en un momento."
   },
   "rsvp": {
     "weddingTitle": "Boda de {brideFirstName} & {groomFirstName}",
@@ -62,7 +85,17 @@
     "confirmationTitle": "¡listo! esto es lo que le enviamos a {brideFirstName} & {groomFirstName}",
     "backToHomepage": "REGRESAR AL INICIO",
     "yourRsvpResponse": "Tu confirmación de asistencia",
-    "updateResponse": "Actualizar respuesta"
+    "updateResponse": "Actualizar respuesta",
+    "title": "Confirmar asistencia",
+    "eventDateTime": "{date} a las {time}",
+    "close": "Cerrar formulario",
+    "confirmClose": "¿Quieres salir? Aún no has enviado tu respuesta.",
+    "submitFailed": "No se pudo enviar tu respuesta. Inténtalo de nuevo.",
+    "refresh": "Algo salió mal. Actualiza la página e inténtalo de nuevo.",
+    "comingSoon": "Próximamente",
+    "notOpen": "Aún no puedes confirmar tu asistencia",
+    "checkBack": "Pronto podrás confirmar tu asistencia. Vuelve a consultar esta página más adelante.",
+    "backToWedding": "Volver al sitio de la boda"
   },
   "questions": {
     "other": "Otra opción",
@@ -101,5 +134,16 @@
     "lastNameRequired": "El apellido es obligatorio",
     "emailRequired": "El correo electrónico es obligatorio",
     "emailInvalid": "Por favor ingresa un correo electrónico válido"
+  },
+  "websitePassword": {
+    "eyebrow": "Sitio privado de la boda",
+    "title": "Este sitio está protegido con contraseña",
+    "instructions": "Ingresa la contraseña que te compartió la pareja para acceder al sitio de la boda.",
+    "label": "Contraseña",
+    "placeholder": "Ingresa la contraseña…",
+    "unlocking": "Verificando…",
+    "unlock": "Entrar al sitio",
+    "incorrect": "Contraseña incorrecta. Revísala e inténtalo de nuevo.",
+    "unavailable": "No pudimos abrir el sitio en este momento. Espera un minuto e inténtalo de nuevo."
   }
 }
