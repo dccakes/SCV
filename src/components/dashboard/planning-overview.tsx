@@ -118,7 +118,7 @@ function TodayHero({ dashboardData }: { dashboardData: DashboardData | null }) {
           <span>{isPastDate ? 'This date has passed' : 'No date set'}</span>
           {' · '}
           <Link href='/events' className='text-primary underline underline-offset-2'>
-            {isPastDate ? 'Update it in Events' : 'Choose your wedding event'}
+            {isPastDate ? 'Update it in Events' : 'Set your date in Events'}
           </Link>
         </p>
       )}

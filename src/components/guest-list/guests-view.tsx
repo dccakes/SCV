@@ -411,13 +411,7 @@ export default function GuestsView({
         updateHouseholdMutation.mutate(
           {
             householdId: activeHouseholdId,
-            address1: selectedCanonicalHousehold.address1,
-            address2: selectedCanonicalHousehold.address2,
-            city: selectedCanonicalHousehold.city,
-            state: selectedCanonicalHousehold.state,
-            zipCode: selectedCanonicalHousehold.zipCode,
-            country: selectedCanonicalHousehold.country,
-            notes: selectedCanonicalHousehold.notes,
+            // The drawer saves notes and address separately. Its initial values may be stale.
             guestParty: [...guestParty, ...hiddenCanonicalGuestParty],
             deletedGuests: deletedGuests.length > 0 ? deletedGuests : undefined,
             gifts: selectedCanonicalHousehold.gifts.map((gift) => ({

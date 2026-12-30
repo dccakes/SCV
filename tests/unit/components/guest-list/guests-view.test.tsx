@@ -467,6 +467,8 @@ describe('GuestsView', () => {
     const payload = mockHouseholdUpdateMutate.mock.calls[0]?.[0] as {
       guestParty: Array<{ guestId: number }>
     }
+    expect(payload).not.toHaveProperty('address1')
+    expect(payload).not.toHaveProperty('country')
     expect(payload.guestParty).toHaveLength(3)
     expect(payload.guestParty.map((guest) => guest.guestId)).toEqual([1, 2, 4])
   })
@@ -687,6 +689,39 @@ describe('GuestsView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Manage members' }))
 
     expect(screen.getByRole('dialog', { name: 'Manage Household Members' })).toBeInTheDocument()
+  })
+
+  it.each([
+    { previous: null, next: 'Ana Ruiz' },
+    { previous: 'Ana Ruiz', next: '' },
+    { previous: 'Ana Ruiz', next: 'Luis Ruiz' },
+  ])('should preserve a note changed from $previous to "$next" when saving members', async ({
+    previous,
+    next,
+  }) => {
+    const initial = households.map((household) => ({ ...household, notes: previous }))
+    render(
+      <GuestsView
+        events={events}
+        households={initial}
+        selectedEventId='event-1'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Notes' }))
+    fireEvent.change(screen.getByPlaceholderText('No notes yet'), { target: { value: next } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(mockHouseholdUpdateMutate).toHaveBeenCalledTimes(1))
+    expect(mockHouseholdUpdateMutate.mock.calls[0][0].notes).toBe(next || null)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage members' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save members' }))
+    await waitFor(() => expect(mockHouseholdUpdateMutate).toHaveBeenCalledTimes(2))
+    expect(mockHouseholdUpdateMutate.mock.calls[1][0]).not.toHaveProperty('notes')
   })
 
   it('should keeps drawer draft intact when members modal is saved', async () => {

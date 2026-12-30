@@ -5,28 +5,38 @@
  * This layer handles all direct database access for events.
  */
 
-import type { PrismaClient } from '@prisma/client'
+import { Prisma, type PrismaClient } from '@prisma/client'
 
 import { DEFAULT_LIKELIHOOD_WEIGHT, LIKELIHOOD_WEIGHTS, RSVP_STATUS } from '~/lib/constants'
 import type { Event, EventWithQuestions, EventWithStats } from '~/server/domains/event/event.types'
+import { ConflictError } from '~/server/shared/domain-error'
 import { eventCreationOrder } from '~/server/shared/wedding-event.rules'
 
 export class EventRepository {
   constructor(private db: PrismaClient) {}
 
   async chooseWeddingEvent(weddingId: string, eventId: string | null): Promise<void> {
-    await this.db.$transaction(async (tx) => {
-      await tx.event.updateMany({
-        where: { weddingId, isWeddingEvent: true },
-        data: { isWeddingEvent: false },
+    try {
+      await this.db.$transaction(async (tx) => {
+        await tx.event.updateMany({
+          where: { weddingId, isWeddingEvent: true },
+          data: { isWeddingEvent: false },
+        })
+        if (eventId !== null) {
+          await tx.event.update({
+            where: { weddingId_id: { weddingId, id: eventId } },
+            data: { isWeddingEvent: true },
+          })
+        }
       })
-      if (eventId !== null) {
-        await tx.event.update({
-          where: { weddingId_id: { weddingId, id: eventId } },
-          data: { isWeddingEvent: true },
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictError('The wedding event changed. Refresh and try again.', {
+          cause: error,
         })
       }
-    })
+      throw error
+    }
   }
 
   /**
