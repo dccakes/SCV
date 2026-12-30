@@ -7,8 +7,12 @@ export function selectWeddingEvent<T extends { name: string }>(
   events: readonly T[]
 ): T | undefined {
   if (events.length <= 1) return events[0]
-  return (
+  const primary =
     events.find((event) => event.name.trim().toLowerCase() === 'wedding day') ??
     events.find((event) => event.name.trim().toLowerCase() === 'ceremony')
-  )
+  if (primary) return primary
+
+  // A couple may rename the ceremony. Don't guess between multiple ceremonies.
+  const ceremonies = events.filter((event) => /\sceremony$/i.test(event.name.trim()))
+  return ceremonies.length === 1 ? ceremonies[0] : undefined
 }
