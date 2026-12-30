@@ -57,10 +57,10 @@ function EventCardBase({
   const end = event.endTime && formatWeddingTime(event.endTime, timeFormat)
 
   return (
-    <Card className='transition-shadow hover:shadow-md'>
+    <Card className='min-w-0 transition-shadow [overflow-wrap:anywhere] hover:shadow-md'>
       <CardHeader className='pb-3'>
         <div className='flex flex-wrap items-start justify-between gap-x-2 gap-y-2'>
-          <div className='min-w-0 flex-1'>
+          <div className='min-w-0 flex-auto'>
             <CardTitle className='text-lg md:text-xl'>{event.name}</CardTitle>
             {event.date && (
               <CardDescription className='mt-1.5 flex items-center gap-1.5'>
@@ -78,7 +78,7 @@ function EventCardBase({
               </CardDescription>
             )}
           </div>
-          <div className='flex shrink-0 items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2'>
             {event.collectRsvp && (
               <Badge variant='secondary' className='shrink-0 text-xs'>
                 RSVPs
@@ -129,7 +129,7 @@ function EventCardBase({
                 {totalInvited} of {totalGuests} guests invited
               </div>
               {event.collectRsvp && totalInvited > 0 && (
-                <div className='mt-1.5 flex gap-3 text-xs'>
+                <div className='mt-1.5 flex flex-wrap gap-x-2 gap-y-1.5 text-xs'>
                   <div className='flex items-center gap-1'>
                     <div className='h-2 w-2 rounded-full bg-success' />
                     <span className='font-medium'>{guestResponses.attending}</span>

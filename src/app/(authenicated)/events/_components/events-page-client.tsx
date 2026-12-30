@@ -333,11 +333,11 @@ export function EventsPageClient({
             : 'Select an event below to manage RSVPs.'}
         </div>
       ) : null}
-      <div className='mb-4 flex items-center justify-between md:mb-6'>
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-2 md:mb-6'>
         <p className='text-muted-foreground text-sm'>
           {events.length} {events.length === 1 ? 'event' : 'events'}
         </p>
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-2'>
           {generalQuestionsButton}
           <Button onClick={() => setIsCreateDialogOpen(true)} size='sm'>
             <Plus className='mr-2 h-4 w-4' />
@@ -346,7 +346,7 @@ export function EventsPageClient({
         </div>
       </div>
 
-      <div className='mb-4 flex flex-col gap-2 rounded-lg border bg-card p-4 md:mb-6 md:flex-row md:items-center md:justify-between md:gap-6'>
+      <div className='mb-4 grid grid-cols-1 items-center gap-x-6 gap-y-2 rounded-lg border bg-card p-4 md:mb-6 [@container(min-width:40rem)]:grid-cols-[1fr_18rem]'>
         <div>
           <label htmlFor='wedding-event' className='font-medium text-sm'>
             Wedding event
@@ -360,7 +360,7 @@ export function EventsPageClient({
         <select
           id='wedding-event'
           aria-describedby='wedding-event-help'
-          className='ui-field h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm md:w-72'
+          className='ui-field h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm'
           value={chosen?.id ?? ''}
           disabled={chooseWeddingEvent.isPending}
           onChange={(event) => chooseWeddingEvent.mutate({ eventId: event.target.value || null })}
@@ -381,7 +381,8 @@ export function EventsPageClient({
         </select>
       </div>
 
-      <div className='grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3'>
+      {/* Leave at least 20rem per column after the navigation and Etta panels take their space. */}
+      <div className='grid grid-cols-1 gap-4 md:gap-6 [@container(min-width:42rem)]:grid-cols-2 [@container(min-width:63rem)]:grid-cols-3'>
         {sortedEvents.map((event) => (
           <EventCard
             key={event.id}
