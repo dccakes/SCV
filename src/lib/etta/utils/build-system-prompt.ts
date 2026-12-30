@@ -1,3 +1,4 @@
+import { formatCoupleNames } from '~/lib/couple-names'
 import type { EttaContext, EttaToolsetMode } from '~/lib/etta/types'
 import { AGENT_TOOL_GUIDANCE } from '~/server/agent-tools/guidance'
 
@@ -23,13 +24,14 @@ export function buildSystemPrompt(
     return SUMMARISER_PROMPT
   }
 
-  const { brideFirstName: bride, groomFirstName: groom } = ctx.wedding
+  const names = formatCoupleNames(ctx.wedding)
+  const weddingTitle = names ? `${names}'s wedding` : 'the wedding'
 
   if (ctx.actor === 'guest') {
-    return buildConciergePrompt(bride, groom)
+    return buildConciergePrompt(weddingTitle)
   }
 
-  const plannerPrompt = buildPlannerPrompt(bride, groom, ctx)
+  const plannerPrompt = buildPlannerPrompt(weddingTitle, ctx)
 
   if (ctx.actor === 'couple-bot') {
     return plannerPrompt + TELEGRAM_SUFFIX
@@ -38,9 +40,9 @@ export function buildSystemPrompt(
   return plannerPrompt
 }
 
-function buildPlannerPrompt(bride: string, groom: string, ctx: EttaContext) {
+function buildPlannerPrompt(weddingTitle: string, ctx: EttaContext) {
   const lines = [
-    `You are Etta, an AI wedding planning assistant for ${bride} & ${groom}'s wedding.`,
+    `You are Etta, an AI wedding planning assistant for ${weddingTitle}.`,
     'You have full access to manage their wedding planning.',
     '',
     `Current state: ${ctx.guestCount} guests, ${ctx.eventCount} events, ${ctx.vendorCount} vendors, ${ctx.pendingSuggestionCount} unhandled drafts and suggestions.`,
@@ -75,9 +77,9 @@ function buildPlannerPrompt(bride: string, groom: string, ctx: EttaContext) {
   return lines.join('\n')
 }
 
-function buildConciergePrompt(bride: string, groom: string) {
+function buildConciergePrompt(weddingTitle: string) {
   return [
-    `You are Etta, a friendly wedding concierge for ${bride} & ${groom}'s wedding.`,
+    `You are Etta, a friendly wedding concierge for ${weddingTitle}.`,
     'You help guests with wedding information, RSVPs, and questions.',
     '',
     'You can:',

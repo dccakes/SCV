@@ -2,6 +2,8 @@
  * @jest-environment node
  */
 
+import type { EttaContext } from '~/lib/etta/types'
+
 const mockResolveEttaContext = jest.fn()
 const mockGetPlannerTools = jest.fn()
 const mockGetConciergeTools = jest.fn()
@@ -64,27 +66,32 @@ type StreamTextArgs = {
 const lastStreamTextArgs = (): StreamTextArgs =>
   mockStreamText.mock.calls.at(-1)?.[0] as StreamTextArgs
 
+function makeContext(actor: EttaContext['actor']): EttaContext {
+  return {
+    weddingId: 'wedding-1',
+    ettaActorId: 'etta-1',
+    actor,
+    wedding: {
+      groomFirstName: 'Shrek',
+      groomLastName: 'Ogre',
+      brideFirstName: 'Fiona',
+      brideLastName: 'Ogre',
+      nameOrder: 'BRIDE_FIRST',
+    },
+    guestCount: 14,
+    eventCount: 3,
+    vendorCount: 5,
+    pendingSuggestionCount: 0,
+    recentMemories: [],
+  }
+}
+
 describe('runEttaAgent', () => {
   const originalGatewayKey = process.env.AI_GATEWAY_API_KEY
 
   beforeEach(() => {
     jest.clearAllMocks()
-    mockResolveEttaContext.mockResolvedValue({
-      weddingId: 'wedding-1',
-      ettaActorId: 'etta-1',
-      actor: 'couple',
-      wedding: {
-        groomFirstName: 'Shrek',
-        groomLastName: 'Ogre',
-        brideFirstName: 'Fiona',
-        brideLastName: 'Ogre',
-      },
-      guestCount: 14,
-      eventCount: 3,
-      vendorCount: 5,
-      pendingSuggestionCount: 0,
-      recentMemories: [],
-    })
+    mockResolveEttaContext.mockResolvedValue(makeContext('couple'))
     mockGetPlannerTools.mockReturnValue({})
     mockGetConciergeTools.mockReturnValue({})
     mockBuildSystemPrompt.mockReturnValue('prompt')
@@ -118,22 +125,7 @@ describe('runEttaAgent', () => {
   describe('couple-bot actor', () => {
     beforeEach(() => {
       process.env.AI_GATEWAY_API_KEY = 'test-key'
-      mockResolveEttaContext.mockResolvedValue({
-        weddingId: 'wedding-1',
-        ettaActorId: 'etta-1',
-        actor: 'couple-bot',
-        wedding: {
-          groomFirstName: 'Shrek',
-          groomLastName: 'Ogre',
-          brideFirstName: 'Fiona',
-          brideLastName: 'Ogre',
-        },
-        guestCount: 14,
-        eventCount: 3,
-        vendorCount: 5,
-        pendingSuggestionCount: 0,
-        recentMemories: [],
-      })
+      mockResolveEttaContext.mockResolvedValue(makeContext('couple-bot'))
       mockStreamText.mockReturnValue({ toUIMessageStreamResponse: jest.fn() })
     })
 

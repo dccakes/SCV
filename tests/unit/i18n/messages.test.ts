@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl'
 import en from '~/i18n/messages/en.json'
 import es from '~/i18n/messages/es.json'
 
@@ -24,6 +25,16 @@ function checkKeys(
     }
   }
 }
+
+describe('Spanish guest registration', () => {
+  const t = createTranslator({ locale: 'es', messages: es, namespace: 'join' })
+
+  it.each(['Ana', 'Ana & Luis'])('should confirm registration for %s', (coupleNames) => {
+    expect(t('successNote', { coupleNames })).toBe(
+      `Recibirás más detalles de parte de ${coupleNames}.`
+    )
+  })
+})
 
 describe('i18n message completeness', () => {
   it('es.json contains all keys present in en.json', () => {

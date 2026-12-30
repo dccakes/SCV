@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatCoupleFullNames, formatWeddingTime } from '~/app/utils/helpers'
 import { AureliaHeaderImage } from '~/templates/aurelia/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import { useInvitationLabels } from '~/templates/use-invitation-labels'
@@ -10,6 +11,7 @@ export function AureliaInvitation({ weddingData, path }: Readonly<TemplateSurfac
   const { website } = weddingData
   const weddingEvent = weddingData.events[0]
   const copy = weddingData.invitation
+  const [firstName, secondName] = formatCoupleFullNames(weddingData)
 
   return (
     <main className='flex min-h-screen flex-col items-center justify-center gap-8 px-6 py-24'>
@@ -17,12 +19,16 @@ export function AureliaInvitation({ weddingData, path }: Readonly<TemplateSurfac
       <div className='flex w-full max-w-xl flex-col items-center gap-6 rounded-[28px] border border-border bg-card px-10 py-16 text-center text-card-foreground shadow-sm'>
         <p className='text-muted-foreground text-sm'>{copy?.preface ?? t('preface')}</p>
         <h1 className={`${headingFont} text-4xl text-foreground italic sm:text-5xl`}>
-          {weddingData.brideFirstName} {weddingData.brideLastName}
+          {firstName || 'Our Wedding'}
         </h1>
-        <p className='text-muted-foreground text-xl italic'>{t('and')}</p>
-        <h1 className={`${headingFont} text-4xl text-foreground italic sm:text-5xl`}>
-          {weddingData.groomFirstName} {weddingData.groomLastName}
-        </h1>
+        {secondName && (
+          <>
+            <p className='text-muted-foreground text-xl italic'>{t('and')}</p>
+            <h1 className={`${headingFont} text-4xl text-foreground italic sm:text-5xl`}>
+              {secondName}
+            </h1>
+          </>
+        )}
         <p className='mt-2 text-muted-foreground text-sm'>
           {copy?.invitationLine ?? t('invitationLine')}
         </p>
@@ -38,8 +44,9 @@ export function AureliaInvitation({ weddingData, path }: Readonly<TemplateSurfac
           <p className='text-foreground text-lg uppercase tracking-[0.2em]'>{dateLabel}</p>
           {weddingEvent?.startTime && (
             <p className='text-muted-foreground text-sm'>
-              {weddingEvent.startTime}
-              {weddingEvent.endTime && ` – ${weddingEvent.endTime}`}
+              {formatWeddingTime(weddingEvent.startTime, weddingData.timeFormat)}
+              {weddingEvent.endTime &&
+                ` – ${formatWeddingTime(weddingEvent.endTime, weddingData.timeFormat)}`}
             </p>
           )}
           {weddingEvent?.venue && (

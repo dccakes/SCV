@@ -568,6 +568,10 @@ describeDb('shared agent tools against Postgres', () => {
       couple: ['Fiona Far', 'Shrek Ogre'],
       events: [{ name: 'Ceremony', rsvpCounts: { invited: 1 } }, { name: 'Reception' }],
     })
+    await db.wedding.update({ where: { id: ours.weddingId }, data: { nameOrder: 'GROOM_FIRST' } })
+    expect(await call('get_wedding_overview')).toMatchObject({
+      couple: ['Shrek Ogre', 'Fiona Far'],
+    })
     expect(await call('list_events')).toMatchObject({
       events: [{ date: '2099-06-12' }, { venue: 'Swamp' }],
     })

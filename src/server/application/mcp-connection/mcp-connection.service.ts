@@ -1,3 +1,4 @@
+import { formatCoupleNames } from '~/lib/couple-names'
 import type { McpConnectionRepository } from '~/server/application/mcp-connection/mcp-connection.repository'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import type { WorkspaceScopeRepository } from '~/server/authz/workspace-scope.repository'
@@ -13,14 +14,9 @@ export class McpConnectionService {
 
   async listWeddings(userId: string): Promise<ConnectableWedding[]> {
     const weddings = await this.repository.findWeddingsForUser(userId)
-    return weddings.flatMap(({ organizationId, brideFirstName, groomFirstName, nameOrder }) => {
-      if (!organizationId) return []
-      const names =
-        nameOrder === 'GROOM_FIRST'
-          ? [groomFirstName, brideFirstName]
-          : [brideFirstName, groomFirstName]
-      return [{ organizationId, name: names.join(' & ') }]
-    })
+    return weddings.flatMap(({ organizationId, ...couple }) =>
+      organizationId ? [{ organizationId, name: formatCoupleNames(couple) }] : []
+    )
   }
 
   async getClientName(clientId: string): Promise<string | null> {

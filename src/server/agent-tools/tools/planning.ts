@@ -1,4 +1,6 @@
 import { z } from 'zod'
+
+import { formatCoupleFullNames } from '~/lib/couple-names'
 import { defineAgentTool } from '~/server/agent-tools/define-tool'
 import { id, toDateString, today } from '~/server/agent-tools/tools/shared'
 import { toTaskSummary } from '~/server/agent-tools/tools/tasks'
@@ -46,10 +48,7 @@ export const planningTools = [
 
       return {
         today: today(),
-        couple: [
-          `${wedding.brideFirstName} ${wedding.brideLastName}`,
-          `${wedding.groomFirstName} ${wedding.groomLastName}`,
-        ],
+        couple: formatCoupleFullNames(wedding),
         events: events.map((event) => ({
           eventId: event.id,
           name: event.name,

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
+import { formatCoupleNames } from '~/app/utils/helpers'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
 import { EnvelopeReveal } from '~/components/website/household-invite/envelope-reveal'
@@ -65,7 +66,7 @@ export async function generateMetadata({ params }: SaveTheDatePageProps): Promis
   const summary = await householdInviteService.getPublicWeddingSummary(websiteSubUrl)
   if (!summary) return baseMetadata
 
-  const coupleNames = `${summary.groomFirstName} & ${summary.brideFirstName}`
+  const coupleNames = formatCoupleNames(summary)
   const t = await getTranslations('invite')
   const locale = await getLocale()
   const title = t('previewTitle', { coupleNames })
@@ -111,7 +112,7 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
   const template = resolveTemplate(inviteData.templateId)
   const saveTheDateCopy = inviteData.saveTheDate
 
-  const coupleNames = `${inviteData.wedding.groomFirstName} & ${inviteData.wedding.brideFirstName}`
+  const coupleNames = formatCoupleNames(inviteData.wedding)
 
   // Everything below is inherited from the wedding's events — no hardcoded copy.
   const datedEvents = inviteData.events
