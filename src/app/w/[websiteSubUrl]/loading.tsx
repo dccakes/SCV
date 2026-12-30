@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl'
 import { LoadingPage } from '~/components/loaders'
 
 export default function Loading() {
-  return <LoadingPage />
+  const t = useTranslations('common')
+  return <LoadingPage label={t('loading')} />
 }

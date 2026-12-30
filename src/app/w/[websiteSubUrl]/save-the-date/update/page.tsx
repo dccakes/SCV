@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server'
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 
 import { HouseholdDetailsForm } from '~/components/website/household-invite/household-details-form'
 import { InvalidHouseholdInvite } from '~/components/website/household-invite/invalid-household-invite'
@@ -54,22 +55,6 @@ const parseUpdateFormData = (formData: FormData): UpdateHouseholdInviteInput => 
   }
 }
 
-const getErrorMessage = (errorCode: string | undefined) => {
-  if (errorCode === 'validation') {
-    return 'Please check the highlighted details and try again. Each person needs a first name, and emails must be valid and unique.'
-  }
-
-  if (errorCode === 'expired') {
-    return 'This save-the-date link has expired or could not be verified. Please ask the couple for a fresh link.'
-  }
-
-  if (errorCode === 'save') {
-    return 'We could not save those details. Please try again in a moment.'
-  }
-
-  return null
-}
-
 export default async function HouseholdSaveTheDateUpdatePage({
   params,
   searchParams,
@@ -81,6 +66,12 @@ export default async function HouseholdSaveTheDateUpdatePage({
   const inviteData = await householdInviteService.getInviteData(websiteSubUrl, code)
 
   if (!inviteData) return <InvalidHouseholdInvite websiteSubUrl={websiteSubUrl} />
+
+  const t = await getTranslations('invite')
+  const household = await getTranslations('household')
+  const error = resolvedSearchParams?.error
+  const errorMessage =
+    error === 'validation' || error === 'expired' || error === 'save' ? household(error) : null
 
   const updateHouseholdDetails = async (formData: FormData) => {
     'use server'
@@ -111,18 +102,17 @@ export default async function HouseholdSaveTheDateUpdatePage({
     <main className='min-h-screen bg-background px-5 py-10 text-foreground'>
       <section className='mx-auto w-full max-w-3xl'>
         <p className='mb-3 font-mono text-muted-foreground text-xs uppercase tracking-[0.28em]'>
-          Save the date
+          {t('saveTheDate')}
         </p>
-        <h1 className='font-display text-5xl italic leading-none'>Update our details</h1>
+        <h1 className='font-display text-5xl italic leading-none'>{t('updateDetails')}</h1>
         <p className='mt-5 max-w-xl font-sans text-muted-foreground leading-7'>
-          Please confirm the names and mailing address we should use for future physical
-          invitations.
+          {household('instructions')}
         </p>
 
         <HouseholdDetailsForm
           inviteData={inviteData}
           action={updateHouseholdDetails}
-          errorMessage={getErrorMessage(resolvedSearchParams?.error)}
+          errorMessage={errorMessage}
           inviteHref={`/w/${websiteSubUrl}/save-the-date`}
         />
       </section>

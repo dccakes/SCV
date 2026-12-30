@@ -3,13 +3,11 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
-import { formatDateStandard } from '~/app/utils/helpers'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
-import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
 import { EnvelopeReveal } from '~/components/website/household-invite/envelope-reveal'
 import { InvalidHouseholdInvite } from '~/components/website/household-invite/invalid-household-invite'
-import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
+import { SaveTheDateCalendar } from '~/components/website/save-the-date-calendar'
 import { householdInviteCookieName } from '~/lib/website/cookies'
 import { householdInviteService } from '~/server/application/household-invite'
 import { resolveTemplate, TemplateThemeProvider } from '~/templates'
@@ -48,16 +46,6 @@ const formatEventDateRange = (first: Date, last: Date, locale: string) => {
     : `${dateFormatter.format(first)} – ${dateFormatter.format(last)}`
 }
 
-const buildSaveTheDateDescription = (
-  coupleNames: string,
-  dateLabel: string | undefined,
-  venue: string | null
-) => {
-  const when = dateLabel ? ` on ${dateLabel}` : ''
-  const where = venue ? ` in ${venue}` : ''
-  return `${coupleNames} are getting married${when}${where}. Open your household save the date to confirm your details.`
-}
-
 export async function generateMetadata({ params }: SaveTheDatePageProps): Promise<Metadata> {
   const { websiteSubUrl } = await params
 
@@ -78,12 +66,16 @@ export async function generateMetadata({ params }: SaveTheDatePageProps): Promis
   if (!summary) return baseMetadata
 
   const coupleNames = `${summary.groomFirstName} & ${summary.brideFirstName}`
-  const title = `Save the Date — ${coupleNames}'s Wedding`
-  const description = buildSaveTheDateDescription(
+  const t = await getTranslations('invite')
+  const locale = await getLocale()
+  const title = t('previewTitle', { coupleNames })
+  const description = t('previewDescription', {
     coupleNames,
-    formatDateStandard(summary.date),
-    summary.venue
-  )
+    when: summary.date
+      ? t('previewWhen', { date: formatEventDateRange(summary.date, summary.date, locale) })
+      : '',
+    where: summary.venue ? t('previewWhere', { venue: summary.venue }) : '',
+  })
 
   return {
     ...baseMetadata,
@@ -107,6 +99,7 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
   const resolvedSearchParams = await searchParams
   const locale = await getLocale()
   const t = await getTranslations('invite')
+  const tRsvp = await getTranslations('rsvp')
   const cookieStore = await cookies()
   const code = cookieStore.get(householdInviteCookieName(websiteSubUrl))?.value
   const inviteData = await householdInviteService.getInviteData(websiteSubUrl, code)
@@ -128,15 +121,7 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
   const lastEvent = datedEvents[datedEvents.length - 1]
   const formattedDate =
     firstEvent && lastEvent ? formatEventDateRange(firstEvent.date, lastEvent.date, locale) : null
-  const ceremonyEvent = datedEvents.find((event) => event.name === 'Ceremony')
-  const location = ceremonyEvent?.venue ?? firstEvent?.venue ?? null
-
-  const calendarLinks = buildSaveTheDateCalendarLinks({
-    title: `${coupleNames} Wedding`,
-    description: `Save the date for the wedding of ${coupleNames}! Formal invitation to follow.`,
-    location: location ?? undefined,
-    events: inviteData.events,
-  })
+  const location = inviteData.events[0]?.venue ?? null
 
   return (
     <TemplateThemeProvider template={template}>
@@ -197,7 +182,7 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
                   </div>
                 </div>
 
-                {calendarLinks ? (
+                {formattedDate ? (
                   <div className='mt-8 text-center sm:text-left'>
                     <p
                       className={`mb-3 text-muted-foreground text-xs uppercase tracking-[0.22em] ${labelFont}`}
@@ -205,7 +190,7 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
                       {t('addToCalendar')}
                     </p>
                     <div className='flex justify-center sm:justify-start'>
-                      <AddToCalendarButtons {...calendarLinks} />
+                      <SaveTheDateCalendar coupleNames={coupleNames} events={inviteData.events} />
                     </div>
                   </div>
                 ) : null}
@@ -235,12 +220,17 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
                   {saveTheDateCopy?.footnote ?? t('formalInvitationNote')}
                 </p>
 
-                <div className='mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-start'>
+                <div className='mt-10 flex flex-wrap items-center justify-center gap-3 sm:justify-start'>
                   <Button asChild size='lg'>
                     <Link href={`/w/${websiteSubUrl}/save-the-date/update`}>
                       {t('updateDetails')}
                     </Link>
                   </Button>
+                  {inviteData.isRsvpEnabled ? (
+                    <Button asChild size='lg'>
+                      <Link href={`/w/${websiteSubUrl}/rsvp`}>{tRsvp('sendRsvp')}</Link>
+                    </Button>
+                  ) : null}
                   <Button asChild size='lg' variant='outline'>
                     <Link href={`/w/${websiteSubUrl}`}>{t('viewWebsite')}</Link>
                   </Button>
