@@ -95,8 +95,38 @@ test.describe('Permissions Matrix Smoke', () => {
       await expect(page.getByRole('status')).toContainText('View-only access')
     }
 
+    // Write controls are hidden, and disabled where the value is still worth showing.
+    await page.goto('/guest-list')
+    await expect(page.getByRole('button', { name: /^Select .* household$/ }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add Guest' })).toHaveCount(0)
+    await page
+      .getByRole('button', { name: /^Select .* household$/ })
+      .first()
+      .click()
+    await expect(page.getByRole('button', { name: 'Close guest details' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /invitation (as )?sent/i })).toHaveCount(0)
+
     await page.goto('/settings', { waitUntil: 'domcontentloaded', timeout: 45_000 })
     await expect(page).toHaveURL('/settings')
+    await expect(page.getByLabel('Couple name order')).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Save Changes' })).toHaveCount(0)
+
+    // The server refuses writes even when the UI is bypassed. Name the wedding as the app does, so
+    // the refusal comes from the role and not from the stale-tab guard (409).
+    const workspace = await (await page.request.get('/api/trpc/wedding.getWorkspace')).json()
+    const headers = { 'x-expected-wedding-id': workspace.result.data.json.weddingId }
+    const writes = [
+      { path: 'vendor.setRating', input: { vendorId: 'vendor-seed-venue', stars: 1 } },
+      { path: 'wedding.updateDetails', input: { nameOrder: 'GROOM_FIRST' } },
+      { path: 'messaging.createPairingToken', input: { channel: 'telegram' } },
+    ]
+    for (const { path, input } of writes) {
+      const response = await page.request.post(`/api/trpc/${path}`, {
+        data: { json: input },
+        headers,
+      })
+      expect(response.status(), path).toBe(403)
+    }
 
     await context.close()
   })

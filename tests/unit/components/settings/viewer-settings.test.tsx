@@ -99,6 +99,7 @@ describe('OrganizationMembersSettingsCard for viewers', () => {
     expect(screen.queryByRole('button', { name: 'Edit Role' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Pending Invitations')).not.toBeInTheDocument()
+    expect(mockFetch).not.toHaveBeenCalledWith('/organization/list-invitations', expect.anything())
     expect(screen.getByText(/view-only access/)).toBeInTheDocument()
   })
 })

@@ -189,19 +189,22 @@ async function fetchOrganizationState(
   ])
 
   let pendingInvitations: Invitation[] = []
-  try {
-    const invitations = await authGet<Invitation[]>(
-      '/organization/list-invitations',
-      organizationId,
-      'Unable to load organization invitations.'
-    )
-    pendingInvitations = invitations.filter(
-      (invitation) =>
-        (!invitation.organizationId || invitation.organizationId === organizationId) &&
-        invitation.status === 'pending'
-    )
-  } catch {
-    pendingInvitations = []
+  // The server refuses this list to roles that cannot invite, so don't ask for it.
+  if (invitePermissionResult.success) {
+    try {
+      const invitations = await authGet<Invitation[]>(
+        '/organization/list-invitations',
+        organizationId,
+        'Unable to load organization invitations.'
+      )
+      pendingInvitations = invitations.filter(
+        (invitation) =>
+          (!invitation.organizationId || invitation.organizationId === organizationId) &&
+          invitation.status === 'pending'
+      )
+    } catch {
+      pendingInvitations = []
+    }
   }
 
   return {

@@ -387,7 +387,7 @@ function EventInvitationsSection(props: Readonly<EventInvitationsSectionProps>) 
           href={rsvpManageHref}
           className='rounded-md border border-border/70 px-2 py-1 font-medium text-primary text-xs hover:bg-primary/5'
         >
-          Manage in Events
+          {canEdit ? 'Manage in Events' : 'View in Events'}
         </Link>
       }
     >

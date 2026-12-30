@@ -155,7 +155,9 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
             Display Preferences
           </h3>
           <p className='mt-2 text-foreground/65 text-sm'>
-            Choose the name order on your dashboard and the time format on event cards.
+            {canEdit
+              ? 'Choose the name order on your dashboard and the time format on event cards.'
+              : 'The name order on your dashboard and the time format on event cards.'}
           </p>
         </div>
         <div className='grid gap-4 sm:grid-cols-2'>
