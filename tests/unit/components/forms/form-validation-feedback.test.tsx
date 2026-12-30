@@ -68,6 +68,8 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 
 /** Each form must say what is wrong, stay usable, and submit once it is corrected. */
 describe('forms with invalid input', () => {
+  beforeEach(() => jest.clearAllMocks())
+
   it('event form', async () => {
     const onSubmit = jest.fn()
     render(<ModernEventForm mode='create' open onOpenChange={jest.fn()} onSubmit={onSubmit} />)
@@ -118,6 +120,21 @@ describe('forms with invalid input', () => {
     expect(mockCreateHousehold).not.toHaveBeenCalled()
 
     type('[name="guestParty.1.firstName"]', 'Rui')
+    click('Save & Close')
+    await waitFor(() => expect(mockCreateHousehold).toHaveBeenCalledTimes(1))
+  })
+
+  it('guest form asks for a primary contact when the party has none', async () => {
+    const events = [{ id: 'event-1', name: 'Ceremony' }] as unknown as Event[]
+    render(<GuestForm events={events} prefillFormData={undefined} />)
+    type('[name="guestParty.0.firstName"]', 'Ana')
+    fireEvent.click(screen.getByRole('switch', { name: /primary contact/i }))
+    click('Save & Close')
+
+    expect(await screen.findByText(/exactly one guest must be marked/i)).toBeInTheDocument()
+    expect(mockCreateHousehold).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('switch', { name: /primary contact/i }))
     click('Save & Close')
     await waitFor(() => expect(mockCreateHousehold).toHaveBeenCalledTimes(1))
   })
