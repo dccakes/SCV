@@ -1,16 +1,16 @@
 import { McpConnectionService } from '~/server/application/mcp-connection/mcp-connection.service'
 
-const repository = { findWeddingsForUser: jest.fn(), findClient: jest.fn() }
-const scopes = { findScopeForOrganization: jest.fn() }
+const repository = { findClient: jest.fn() }
+const scopes = { findScopeForOrganization: jest.fn(), findWorkspaceChoices: jest.fn() }
 const service = new McpConnectionService(repository as never, scopes)
 
 describe('McpConnectionService', () => {
-  it('names weddings in the order the couple chose', async () => {
-    const couple = { brideFirstName: 'Fiona', groomFirstName: 'Shrek' }
-    repository.findWeddingsForUser.mockResolvedValue([
-      { ...couple, organizationId: 'a', nameOrder: 'BRIDE_FIRST' },
-      { ...couple, organizationId: 'b', nameOrder: 'GROOM_FIRST' },
-      { ...couple, organizationId: null, nameOrder: null },
+  it('offers the weddings a person can plan, named in the order the couple chose', async () => {
+    const wedding = { brideFirstName: 'Fiona', groomFirstName: 'Shrek', weddingId: 'w' }
+    scopes.findWorkspaceChoices.mockResolvedValue([
+      { ...wedding, organizationId: 'a', role: 'owner', nameOrder: 'BRIDE_FIRST' },
+      { ...wedding, organizationId: 'b', role: 'admin', nameOrder: 'GROOM_FIRST' },
+      { ...wedding, organizationId: 'c', role: 'viewer', nameOrder: 'BRIDE_FIRST' },
     ])
     expect(await service.listWeddings('u')).toEqual([
       { organizationId: 'a', name: 'Fiona & Shrek' },
@@ -19,9 +19,9 @@ describe('McpConnectionService', () => {
   })
 
   it("uses the member's current role", async () => {
-    scopes.findScopeForOrganization.mockResolvedValue({ weddingId: 'w', role: 'viewer' })
+    scopes.findScopeForOrganization.mockResolvedValue({ weddingId: 'w', role: 'admin' })
     expect(await service.resolveAccess('u', 'o')).toEqual({
-      authz: { userId: 'u', activeOrganization: { organizationId: 'o', role: 'viewer' } },
+      authz: { userId: 'u', activeOrganization: { organizationId: 'o', role: 'admin' } },
       weddingId: 'w',
     })
   })
@@ -29,7 +29,8 @@ describe('McpConnectionService', () => {
   it.each([
     undefined,
     { weddingId: null, role: 'owner' },
-  ])('refuses people outside the wedding (%p)', async (scope) => {
+    { weddingId: 'w', role: 'viewer' },
+  ])('refuses people who cannot plan the wedding (%p)', async (scope) => {
     scopes.findScopeForOrganization.mockResolvedValue(scope)
     expect(await service.resolveAccess('u', 'o')).toBeNull()
   })

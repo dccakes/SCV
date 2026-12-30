@@ -52,8 +52,8 @@ export default async function ConnectPage({ searchParams }: ConnectPageProps) {
     return (
       <Shell title='No wedding to connect yet'>
         <p>
-          You are signed in as {session.user.email}, which does not belong to a wedding. Create one
-          or accept your invitation first, then connect again.
+          You are signed in as {session.user.email}, which cannot plan a wedding yet. Create one,
+          accept your invitation or ask the couple for planning access, then connect again.
         </p>
       </Shell>
     )

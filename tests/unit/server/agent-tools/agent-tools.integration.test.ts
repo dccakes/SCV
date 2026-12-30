@@ -566,14 +566,20 @@ describeDb('shared agent tools against Postgres', () => {
   it('answers the overview, events and budget reads', async () => {
     expect(await call('get_wedding_overview')).toMatchObject({
       couple: ['Fiona Far', 'Shrek Ogre'],
-      events: [{ name: 'Ceremony', rsvpCounts: { invited: 1 } }, { name: 'Reception' }],
+      events: [
+        { name: 'Ceremony', isMainEvent: true, rsvpCounts: { invited: 1 } },
+        { name: 'Reception', isMainEvent: false },
+      ],
     })
     await db.wedding.update({ where: { id: ours.weddingId }, data: { nameOrder: 'GROOM_FIRST' } })
     expect(await call('get_wedding_overview')).toMatchObject({
       couple: ['Shrek Ogre', 'Fiona Far'],
     })
     expect(await call('list_events')).toMatchObject({
-      events: [{ date: '2099-06-12' }, { venue: 'Swamp' }],
+      events: [
+        { date: '2099-06-12', isMainEvent: true },
+        { venue: 'Swamp', isMainEvent: false },
+      ],
     })
     expect(await call('get_budget')).toMatchObject({ categories: [] })
   })

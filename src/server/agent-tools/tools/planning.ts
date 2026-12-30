@@ -27,7 +27,7 @@ export const planningTools = [
     name: 'get_wedding_overview',
     title: 'Get wedding overview',
     description:
-      "Start here for general questions. Returns today's date, the couple, each event with its ID and RSVP counts, the most urgent tasks, milestones and budget totals.",
+      "Start here for general questions. Returns today's date, the couple, each event with its ID and RSVP counts (isMainEvent marks the one that sets the wedding date), the most urgent tasks, milestones and budget totals.",
     access: 'read',
     permissions: {
       wedding: ['read'],
@@ -49,9 +49,10 @@ export const planningTools = [
       return {
         today: today(),
         couple: formatCoupleFullNames(wedding),
-        events: events.map((event) => ({
+        events: events.map((event, index) => ({
           eventId: event.id,
           name: event.name,
+          isMainEvent: index === 0,
           date: toDateString(event.date),
           rsvpCounts: event.guestResponses,
         })),

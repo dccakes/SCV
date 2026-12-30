@@ -37,15 +37,16 @@ export const eventTools = [
     name: 'list_events',
     title: 'List events',
     description:
-      'List every wedding event (ceremony, reception, rehearsal and so on) with its details, ID and RSVP counts. "invited" counts people still to reply.',
+      'List every wedding event (ceremony, reception, rehearsal and so on) with its details, ID and RSVP counts. The website, save the date and invitations take the wedding date and place from the one marked isMainEvent. "invited" counts people still to reply.',
     access: 'read',
     permissions: { event: ['read'], rsvp: ['read_responses'] },
     input: z.strictObject({}),
     run: async ({ authz, weddingId }) => {
       const events = await eventInsightsService.listEventsWithStats(authz, weddingId)
       return {
-        events: events.map((event) => ({
+        events: events.map((event, index) => ({
           ...toEventDetails(event),
+          isMainEvent: index === 0,
           rsvpCounts: event.guestResponses,
           estimatedAttendance: event.estimatedAttendance,
         })),
@@ -95,7 +96,7 @@ export const eventTools = [
     name: 'update_event',
     title: 'Update event',
     description:
-      'Change details of an event. Only the fields given change, and null clears an optional field. Guests may see these details on the wedding website. Guests are not notified.',
+      'Change details of an event. Only the fields given change, and null clears an optional field. Guests may see these details on the wedding website. Changing the date or venue of the main event (isMainEvent in list_events) changes the wedding date and place shown to guests. Guests are not notified.',
     access: 'write',
     idempotent: true,
     permissions: { event: ['read', 'update'] },
