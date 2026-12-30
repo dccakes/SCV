@@ -510,5 +510,9 @@ describe('PlanningOverview', () => {
 
     expect(screen.getByText('Your Wedding')).toBeInTheDocument()
     expect(screen.getByText('No date set')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /choose.*wedding event/i })).toHaveAttribute(
+      'href',
+      '/events'
+    )
   })
 })

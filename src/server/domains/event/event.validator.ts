@@ -103,6 +103,12 @@ export const eventIdSchema = z.object({
   eventId: z.string().min(1, 'Event ID is required'),
 })
 
+export const chooseWeddingEventSchema = eventIdSchema.extend({
+  eventId: eventIdSchema.shape.eventId.nullable(),
+})
+
+export type ChooseWeddingEventInput = z.infer<typeof chooseWeddingEventSchema>
+
 // Export inferred types - these are the single source of truth
 export type CreateEventInput = z.infer<typeof createEventSchema>
 export type UpdateEventInput = z.infer<typeof updateEventSchema>

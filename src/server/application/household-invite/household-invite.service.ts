@@ -267,7 +267,7 @@ export class HouseholdInviteService {
             nameOrder: true,
             events: {
               orderBy: eventCreationOrder,
-              select: { name: true, date: true, venue: true },
+              select: { name: true, date: true, venue: true, isWeddingEvent: true },
             },
           },
         },
@@ -540,7 +540,7 @@ export class HouseholdInviteService {
               brideLastName: true,
               events: {
                 orderBy: eventCreationOrder,
-                select: { name: true, date: true, venue: true },
+                select: { name: true, date: true, venue: true, isWeddingEvent: true },
               },
             },
           },

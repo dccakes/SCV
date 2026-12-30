@@ -1,5 +1,14 @@
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
 
+it('should persist an explicit null when clearing notes and leave omitted notes unchanged', async () => {
+  const update = jest.fn()
+  const repository = new HouseholdRepository({ household: { update } } as never)
+  await repository.update('household-1', { notes: null })
+  expect(update.mock.calls[0][0].data.notes).toBeNull()
+  await repository.update('household-1', { city: 'London' })
+  expect(update.mock.calls[1][0].data.notes).toBeUndefined()
+})
+
 describe('HouseholdRepository.search', () => {
   const mockHouseholdFindMany = jest.fn()
 

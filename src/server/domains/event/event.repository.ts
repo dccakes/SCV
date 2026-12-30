@@ -14,6 +14,21 @@ import { eventCreationOrder } from '~/server/shared/wedding-event.rules'
 export class EventRepository {
   constructor(private db: PrismaClient) {}
 
+  async chooseWeddingEvent(weddingId: string, eventId: string | null): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      await tx.event.updateMany({
+        where: { weddingId, isWeddingEvent: true },
+        data: { isWeddingEvent: false },
+      })
+      if (eventId !== null) {
+        await tx.event.update({
+          where: { weddingId_id: { weddingId, id: eventId } },
+          data: { isWeddingEvent: true },
+        })
+      }
+    })
+  }
+
   /**
    * Find an event by ID
    */

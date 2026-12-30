@@ -79,6 +79,30 @@ describe('EventService', () => {
     eventService = new EventService(mockRepository, db)
   })
 
+  it('should prevent choosing another wedding’s event', async () => {
+    mockBelongsToWeddingFn.mockResolvedValue(false)
+    await expect(
+      eventService.chooseWeddingEvent({
+        ctx: actorContext,
+        weddingId: 'wedding-123',
+        eventId: 'other',
+      })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
+  it('should require event update access even to clear a choice', async () => {
+    mockRequirePermission.mockImplementation(() => {
+      throw new TRPCError({ code: 'FORBIDDEN' })
+    })
+    await expect(
+      eventService.chooseWeddingEvent({
+        ctx: actorContext,
+        weddingId: 'wedding-123',
+        eventId: null,
+      })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
   describe('createEvent', () => {
     it('should create an event successfully', async () => {
       mockEventCreateFn.mockResolvedValue(mockEvent)

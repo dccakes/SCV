@@ -24,7 +24,11 @@ import { requirePermission } from '~/server/authz/permission-checker'
 import type { EventRepository } from '~/server/domains/event/event.repository'
 import { toEventDate } from '~/server/domains/event/event.rules'
 import type { Event, EventWithStats } from '~/server/domains/event/event.types'
-import type { CreateEventInput, UpdateEventInput } from '~/server/domains/event/event.validator'
+import type {
+  ChooseWeddingEventInput,
+  CreateEventInput,
+  UpdateEventInput,
+} from '~/server/domains/event/event.validator'
 
 export class EventService {
   constructor(
@@ -207,6 +211,16 @@ export class EventService {
 
       return updated as Event
     })
+  }
+
+  async chooseWeddingEvent({
+    ctx,
+    weddingId,
+    eventId,
+  }: ChooseWeddingEventInput & { ctx: AuthzContext; weddingId: string }): Promise<void> {
+    this.requireEventPermission(ctx, 'update')
+    if (eventId !== null) await this.assertEventInWedding(eventId, weddingId)
+    await this.eventRepository.chooseWeddingEvent(weddingId, eventId)
   }
 
   /**

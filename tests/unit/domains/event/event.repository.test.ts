@@ -3,6 +3,21 @@ jest.mock('~/server/infrastructure/database/client')
 import { EventRepository } from '~/server/domains/event/event.repository'
 import { db } from '~/server/infrastructure/database/client'
 
+describe('EventRepository wedding event choice', () => {
+  it('should replace only the active wedding’s selection', async () => {
+    const repository = new EventRepository(db)
+    await repository.chooseWeddingEvent('wedding-1', 'evt-2')
+    expect(db.event.updateMany).toHaveBeenCalledWith({
+      where: { weddingId: 'wedding-1', isWeddingEvent: true },
+      data: { isWeddingEvent: false },
+    })
+    expect(db.event.update).toHaveBeenCalledWith({
+      where: { weddingId_id: { weddingId: 'wedding-1', id: 'evt-2' } },
+      data: { isWeddingEvent: true },
+    })
+  })
+})
+
 describe('EventRepository wedding event order', () => {
   it.each([
     'findByWeddingId',

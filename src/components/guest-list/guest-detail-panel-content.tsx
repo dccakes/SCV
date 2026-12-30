@@ -845,7 +845,9 @@ function NotesSection(props: Readonly<NotesSectionProps>) {
           className='min-h-[90px] w-full rounded-md border border-border/70 bg-background p-2.5 text-sm leading-relaxed'
         />
       ) : (
-        <p className='text-foreground/85 leading-relaxed'>{notes ?? 'No notes yet'}</p>
+        <p className='wrap-anywhere whitespace-pre-line text-foreground/85 leading-relaxed'>
+          {notes ?? 'No notes yet'}
+        </p>
       )}
     </GuestDetailSection>
   )

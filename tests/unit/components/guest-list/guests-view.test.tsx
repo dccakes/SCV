@@ -922,6 +922,21 @@ describe('GuestsView', () => {
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
   })
 
+  it('should preserve household names on separate lines in the drawer', () => {
+    render(
+      <GuestsView
+        events={events}
+        households={households.map((household) => ({ ...household, notes: 'Ana Ruiz\nLuis Ruiz' }))}
+        selectedEventId='event-1'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+    expect(screen.getByText('Ana Ruiz Luis Ruiz')).toHaveClass('whitespace-pre-line')
+  })
+
   it('should discard dirty changes and restore baseline values', () => {
     render(
       <GuestsView

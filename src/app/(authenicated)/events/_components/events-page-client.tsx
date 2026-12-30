@@ -8,6 +8,7 @@
  */
 
 import { Loader2, Plus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { EventCard } from '~/app/(authenicated)/events/_components/event-card'
@@ -32,6 +33,7 @@ import {
 } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
 import type { Event, EventWithStats } from '~/server/domains/event/event.types'
+import { selectAutomaticWeddingEvent } from '~/server/shared/wedding-event.rules'
 import { api } from '~/trpc/react'
 
 type EventsPageClientProps = Readonly<{
@@ -55,6 +57,7 @@ export function EventsPageClient({
   const [managingGeneralQuestions, setManagingGeneralQuestions] = useState(false)
   const [togglingRsvpEventId, setTogglingRsvpEventId] = useState<string | null>(null)
   const utils = api.useUtils()
+  const router = useRouter()
 
   // Fetch events with RSVP statistics
   const { data: events = initialEvents, isLoading } = api.event.getAllByUserIdWithStats.useQuery(
@@ -68,6 +71,21 @@ export function EventsPageClient({
   // Website-level general questions (note to couple, children, etc.)
   const { data: websiteQuestions = null } = api.question.getWebsiteQuestions.useQuery(undefined, {
     staleTime: 30_000,
+  })
+
+  const chooseWeddingEvent = api.event.chooseWeddingEvent.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.event.invalidate(),
+        utils.wedding.getDetails.invalidate(),
+        utils.dashboard.getForActiveWorkspace.invalidate(),
+        utils.milestone.getAll.invalidate(),
+      ])
+      router.refresh()
+      toast.success('Wedding event updated')
+    },
+    onError: (error) =>
+      toast.error('Could not update the wedding event', { description: error.message }),
   })
 
   const createEvent = api.event.create.useMutation({
@@ -297,6 +315,8 @@ export function EventsPageClient({
       ? undefined
       : events.find((event) => event.id === initialRsvpEventId)
 
+  const chosen = events.find((event) => event.isWeddingEvent)
+  const automatic = selectAutomaticWeddingEvent(events)
   const sortedEvents = [...events].sort((a, b) => {
     if (a.date === null && b.date === null) return 0
     if (a.date === null) return 1
@@ -324,6 +344,41 @@ export function EventsPageClient({
             Create Event
           </Button>
         </div>
+      </div>
+
+      <div className='mb-4 flex flex-col gap-2 rounded-lg border bg-card p-4 md:mb-6 md:flex-row md:items-center md:justify-between md:gap-6'>
+        <div>
+          <label htmlFor='wedding-event' className='font-medium text-sm'>
+            Wedding event
+          </label>
+          <p id='wedding-event-help' className='text-muted-foreground text-sm'>
+            {chosen || automatic
+              ? 'This event sets the date and venue on your dashboard and invitations.'
+              : 'Choose the event that sets the date and venue on your dashboard and invitations.'}
+          </p>
+        </div>
+        <select
+          id='wedding-event'
+          aria-describedby='wedding-event-help'
+          className='ui-field h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm md:w-72'
+          value={chosen?.id ?? ''}
+          disabled={chooseWeddingEvent.isPending}
+          onChange={(event) => chooseWeddingEvent.mutate({ eventId: event.target.value || null })}
+        >
+          <option value=''>
+            {automatic
+              ? `Automatic · ${automatic.name}`
+              : chosen
+                ? 'Automatic · No match'
+                : 'Choose a wedding event'}
+          </option>
+          {sortedEvents.map((event) => (
+            <option key={event.id} value={event.id}>
+              {event.name}
+              {event.date && ` · ${event.date.toISOString().slice(0, 10)}`}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className='grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3'>

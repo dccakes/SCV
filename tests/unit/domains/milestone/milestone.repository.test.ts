@@ -161,7 +161,7 @@ describe('MilestoneRepository', () => {
         },
         events: {
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          select: { name: true, date: true },
+          select: { name: true, date: true, isWeddingEvent: true },
         },
         guests: {
           select: { id: true },

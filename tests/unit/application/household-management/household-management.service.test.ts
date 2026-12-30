@@ -222,6 +222,20 @@ describe('HouseholdManagementService', () => {
     )
   })
 
+  it('should clear saved notes when the couple removes the text', async () => {
+    await service.updateHouseholdWithGuests(actorContext, 'wedding-123', {
+      householdId: 'household-123',
+      guestParty: [],
+      notes: null,
+      deletedGuests: [],
+      gifts: [],
+    })
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'household-123',
+      expect.objectContaining({ notes: null })
+    )
+  })
+
   it('updates household, guests, invitations, and gifts via repositories', async () => {
     await service.updateHouseholdWithGuests(actorContext, 'wedding-123', {
       householdId: 'household-123',

@@ -185,7 +185,7 @@ export class HouseholdManagementService {
         country: data.country ?? undefined,
         zipCode: data.zipCode ?? undefined,
         likelihoodOfAttending: data.likelihoodOfAttending ?? undefined,
-        notes: data.notes ?? undefined,
+        notes: data.notes,
       })
 
       if (data.deletedGuests && data.deletedGuests.length > 0) {

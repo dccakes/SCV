@@ -265,6 +265,19 @@ describe('WebsiteManagementService', () => {
       })
     })
 
+    it('should keep the chosen wedding event on the public page and invitation', async () => {
+      mockFindBySubUrlWithQuestionsFn.mockResolvedValue(mockWebsiteWithQuestions)
+      mockFindWeddingByIdFn.mockResolvedValue(mockWedding)
+      mockFindByWeddingIdWithQuestionsFn.mockResolvedValue([
+        { ...mockEvent, name: 'Ceremony', date: new Date('2027-06-11') },
+        { ...mockEvent, name: 'Our vows', isWeddingEvent: true, date: new Date('2027-06-12') },
+      ])
+      mockFindWebsiteSectionsFn.mockResolvedValue([])
+      const result = await service.fetchWeddingData('johndoeandjanesmith', undefined)
+      expect(result.date?.numberFormat).toBe('06.12.2027')
+      expect(result.events[1]?.isWeddingEvent).toBe(true)
+    })
+
     it('returns public page data with events', async () => {
       mockFindBySubUrlWithQuestionsFn.mockResolvedValue(mockWebsiteWithQuestions)
       mockFindWeddingByIdFn.mockResolvedValue(mockWedding)

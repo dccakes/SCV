@@ -275,6 +275,7 @@ export class WebsiteManagementService {
       events: events.map((event) => ({
         id: event.id,
         name: event.name,
+        isWeddingEvent: event.isWeddingEvent,
         date: event.date,
         startTime: event.startTime,
         endTime: event.endTime,

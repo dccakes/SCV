@@ -244,7 +244,7 @@ export class HouseholdRepository {
         country: data.country ?? undefined,
         zipCode: data.zipCode ?? undefined,
         likelihoodOfAttending: data.likelihoodOfAttending ?? undefined,
-        notes: data.notes ?? undefined,
+        notes: data.notes,
       },
     })
   }

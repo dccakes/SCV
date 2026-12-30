@@ -3,7 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { EventsPageClient } from '~/app/(authenicated)/events/_components/events-page-client'
 import type { EventWithStats } from '~/server/domains/event/event.types'
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }))
+
 const mockUseQuery = jest.fn()
+const mockChooseWeddingEvent = jest.fn()
 const mockCreateMutateAsync = jest.fn()
 const mockUpdateMutateAsync = jest.fn()
 const mockDeleteMutate = jest.fn()
@@ -40,6 +43,9 @@ jest.mock('~/trpc/react', () => ({
     event: {
       getAllByUserIdWithStats: {
         useQuery: (...args: unknown[]) => mockUseQuery(...args),
+      },
+      chooseWeddingEvent: {
+        useMutation: () => ({ mutate: mockChooseWeddingEvent, isPending: false }),
       },
       create: {
         useMutation: () => ({
@@ -139,6 +145,7 @@ const baseEvent: EventWithStats = {
 
 describe('EventsPageClient', () => {
   beforeEach(() => {
+    mockChooseWeddingEvent.mockReset()
     mockUseQuery.mockReset()
     mockCreateMutateAsync.mockReset()
     mockUpdateMutateAsync.mockReset()
@@ -156,6 +163,32 @@ describe('EventsPageClient', () => {
       data: [baseEvent],
       isLoading: false,
     })
+  })
+
+  it('should let a couple choose between ambiguous custom events', () => {
+    const events = [
+      { ...baseEvent, name: 'Friday' },
+      { ...baseEvent, name: 'Saturday', id: 'evt-2' },
+    ]
+    mockUseQuery.mockReturnValue({ data: events, isLoading: false })
+    render(<EventsPageClient initialEvents={events} />)
+    const selector = screen.getByRole('combobox', { name: 'Wedding event' })
+    expect(selector).toHaveDisplayValue('Choose a wedding event')
+    fireEvent.change(selector, { target: { value: 'evt-2' } })
+    expect(mockChooseWeddingEvent).toHaveBeenCalledWith({ eventId: 'evt-2' })
+  })
+
+  it('should allow a manual selection to return to automatic selection', () => {
+    const events = [
+      baseEvent,
+      { ...baseEvent, id: 'evt-2', name: 'Our vows', isWeddingEvent: true },
+    ]
+    mockUseQuery.mockReturnValue({ data: events, isLoading: false })
+    render(<EventsPageClient initialEvents={events} />)
+    const selector = screen.getByRole('combobox', { name: 'Wedding event' })
+    expect(selector).toHaveValue('evt-2')
+    fireEvent.change(selector, { target: { value: '' } })
+    expect(mockChooseWeddingEvent).toHaveBeenCalledWith({ eventId: null })
   })
 
   it('seeds query with server-provided initialEvents', () => {

@@ -37,7 +37,7 @@ export class MilestoneRepository {
         },
         events: {
           orderBy: eventCreationOrder,
-          select: { name: true, date: true },
+          select: { name: true, date: true, isWeddingEvent: true },
         },
         guests: {
           select: { id: true },
