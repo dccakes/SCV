@@ -40,30 +40,31 @@ type EmailOtpApi = {
   }) => Promise<unknown>
 }
 
-const localTrustedHostnames = new Set(['127.0.0.1', '::1', 'localhost'])
-const staticTrustedOrigins = [
+// URL.hostname retains the brackets around IPv6 addresses.
+const localTrustedHostnames = new Set(['127.0.0.1', '[::1]', 'localhost'])
+const staticTrustedOrigins = new Set([
   'https://oswp.carvallo.io',
   'https://scv-teal.vercel.app',
   ...(env.VERCEL_URL ? [`https://${env.VERCEL_URL}`] : []),
   ...(env.VERCEL_BRANCH_URL ? [`https://${env.VERCEL_BRANCH_URL}`] : []),
   new URL(appBaseUrl).origin,
-]
+])
 
-export function resolveTrustedOrigins(requestUrl?: string): string[] {
-  const origins = new Set(staticTrustedOrigins)
+export function resolveTrustedOrigins(request?: Request): string[] {
+  // A local proxy can rewrite the request URL while preserving the browser's Origin.
+  const origin = env.NODE_ENV === 'development' ? request?.headers.get('origin') : null
+  if (!origin || staticTrustedOrigins.has(origin)) return [...staticTrustedOrigins]
 
-  if (requestUrl) {
-    try {
-      const requestOrigin = new URL(requestUrl)
-      if (localTrustedHostnames.has(requestOrigin.hostname)) {
-        origins.add(requestOrigin.origin)
-      }
-    } catch {
-      // Ignore invalid request URLs; static trusted origins remain available.
-    }
+  const url = URL.parse(origin)
+  if (
+    url &&
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    url.origin === origin &&
+    localTrustedHostnames.has(url.hostname)
+  ) {
+    return [...staticTrustedOrigins, origin]
   }
-
-  return [...origins]
+  return [...staticTrustedOrigins]
 }
 
 const getInvitationAcceptUrl = (invitationId: string): string => {
@@ -143,7 +144,7 @@ export const authPlugins: BetterAuthPlugin[] = [
 export const auth = betterAuth({
   baseURL: appBaseUrl,
   secret: env.BETTER_AUTH_SECRET,
-  trustedOrigins: (request) => resolveTrustedOrigins(request?.url),
+  trustedOrigins: resolveTrustedOrigins,
   database: prismaAdapter(withOauthListFields(db), {
     provider: 'postgresql',
   }),

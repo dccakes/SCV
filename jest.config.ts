@@ -51,7 +51,7 @@ export default async () => {
     'superjson',
     '@react-email',
     'jose',
-    // Better Auth's access-control plugin is ESM and imports its scoped packages.
+    // Better Auth and the ESM dependencies used by its request handler.
     'better-auth',
     'rou3',
     '@noble',
