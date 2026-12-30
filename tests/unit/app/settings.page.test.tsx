@@ -1,17 +1,24 @@
 import { render, screen } from '@testing-library/react'
-
+import { useState } from 'react'
 import SettingsPage from '~/app/(authenicated)/settings/page'
+import { WorkspaceBoundary } from '~/components/layout/workspace-boundary'
 
 const mockGetDetails = jest.fn()
 const mockGetRequiredWedding = jest.fn()
+let mockWeddingSettingsFormMountId = 0
 const mockDashboardTopbar = jest.fn(
   (_props: { title?: string; showManagementActions?: boolean }) => (
     <header data-testid='dashboard-topbar'>Topbar</header>
   )
 )
-const mockWeddingSettingsForm = jest.fn((_props: { initialData: Record<string, unknown> }) => (
-  <div data-testid='wedding-settings-form'>Wedding form</div>
-))
+const mockWeddingSettingsForm = jest.fn((_props: { initialData: Record<string, unknown> }) => {
+  const [mountId] = useState(() => ++mockWeddingSettingsFormMountId)
+  return (
+    <div data-testid='wedding-settings-form' data-mount-id={mountId}>
+      Wedding form
+    </div>
+  )
+})
 const mockOrganizationMembersSettingsCard = jest.fn(() => (
   <div data-testid='organization-members-settings-card'>Members card</div>
 ))
@@ -31,6 +38,7 @@ jest.mock('~/trpc/server', () => ({
       getDetails: () => mockGetDetails(),
       getActive: jest.fn().mockResolvedValue({
         id: 'wedding-123',
+        organizationId: 'org-123',
         enabledAddOns: ['website_builder'],
       }),
     },
@@ -78,14 +86,35 @@ describe('SettingsPage', () => {
     mockGetRequiredWedding.mockReset()
     mockGetRequiredWedding.mockResolvedValue({
       id: 'wedding-123',
+      organizationId: 'org-123',
       enabledAddOns: ['website_builder'],
     })
+    mockWeddingSettingsFormMountId = 0
     mockDashboardTopbar.mockClear()
     mockWeddingSettingsForm.mockClear()
     mockOrganizationMembersSettingsCard.mockClear()
     mockOrganizationOutstandingInvitesCard.mockClear()
     mockPluginsSettingsCard.mockClear()
     mockTelegramConnectCard.mockClear()
+  })
+
+  it('never mounts a different wedding’s member controls inside a retained layout', async () => {
+    mockGetDetails.mockResolvedValue(null)
+    const view = render(
+      <WorkspaceBoundary weddingId='wedding-123'>{await SettingsPage()}</WorkspaceBoundary>
+    )
+    expect(mockOrganizationMembersSettingsCard).toHaveBeenCalledTimes(1)
+    mockGetRequiredWedding.mockResolvedValue({
+      id: 'other',
+      organizationId: 'other-org',
+      enabledAddOns: [],
+    })
+    view.rerender(
+      <WorkspaceBoundary weddingId='wedding-123'>{await SettingsPage()}</WorkspaceBoundary>
+    )
+    expect(mockOrganizationMembersSettingsCard).toHaveBeenCalledTimes(1)
+    expect(mockOrganizationOutstandingInvitesCard).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Your active wedding changed.')).toBeVisible()
   })
 
   it('renders wedding settings and organization members section when details exist', async () => {
@@ -130,5 +159,28 @@ describe('SettingsPage', () => {
     expect(mockOrganizationMembersSettingsCard).toHaveBeenCalledTimes(1)
     expect(mockOrganizationOutstandingInvitesCard).toHaveBeenCalledTimes(1)
     expect(mockTelegramConnectCard).toHaveBeenCalledTimes(1)
+  })
+
+  it('refreshes wedding settings when the active workspace changes', async () => {
+    mockGetDetails.mockResolvedValue({
+      groomFirstName: 'John',
+      groomLastName: 'Doe',
+      brideFirstName: 'Jane',
+      brideLastName: 'Smith',
+    })
+
+    const firstPage = await SettingsPage()
+    const { rerender } = render(firstPage)
+    expect(screen.getByTestId('wedding-settings-form')).toHaveAttribute('data-mount-id', '1')
+
+    mockGetRequiredWedding.mockResolvedValue({
+      id: 'wedding-456',
+      organizationId: 'org-456',
+      enabledAddOns: ['website_builder'],
+    })
+    const switchedPage = await SettingsPage()
+    rerender(switchedPage)
+
+    expect(screen.getByTestId('wedding-settings-form')).toHaveAttribute('data-mount-id', '2')
   })
 })

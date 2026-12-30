@@ -1,10 +1,9 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { AiOutlineCalendar } from 'react-icons/ai'
 import { IoIosCheckmarkCircleOutline } from 'react-icons/io'
-import { formatDateStandard } from '~/app/utils/helpers'
 import type { Event, Guest, RsvpFormResponse, StepFormProps } from '~/app/utils/shared-types'
 import { useRsvpForm, useUpdateRsvpForm } from '~/components/contexts/rsvp-form-context'
 import { upsertRsvpResponses } from '~/components/website/forms/rsvp-state'
@@ -19,7 +18,12 @@ export default function EventRsvpForm({
   goBack,
   event,
   invitedGuests,
-}: EventRsvpFormProps) {
+}: Readonly<EventRsvpFormProps>) {
+  const t = useTranslations('rsvp')
+  const format = useFormatter()
+  const date = event.date
+    ? format.dateTime(event.date, { dateStyle: 'long', timeZone: 'UTC' })
+    : null
   const tCommon = useTranslations('common')
   const rsvpFormData = useRsvpForm()
   const updateRsvpForm = useUpdateRsvpForm()
@@ -42,12 +46,11 @@ export default function EventRsvpForm({
   return (
     <div className='flex flex-col gap-5'>
       <h2 className='text-2xl tracking-widest'>{event.name}</h2>
-      {!!event.date && (
+      {date && (
         <div className='flex gap-2'>
           <AiOutlineCalendar size={20} />
           <span>
-            {formatDateStandard(event.date)}
-            {event.startTime && ` at ${event.startTime}`}
+            {event.startTime ? t('eventDateTime', { date, time: event.startTime }) : date}
           </span>
         </div>
       )}

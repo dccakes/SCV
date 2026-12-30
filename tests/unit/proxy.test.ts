@@ -127,6 +127,15 @@ describe('proxy', () => {
     )
   })
 
+  it('lets guests reach the wedding invitation page without opening nested routes', async () => {
+    mockGetSessionCookie.mockReturnValue(null)
+    const invitation = await proxy(createRequest('/w/shrek-and-fiona/invitation'))
+    const nested = await proxy(createRequest('/w/shrek-and-fiona/invitation/edit'))
+
+    expect(invitation.headers.get('location')).toBeNull()
+    expect(nested.headers.get('location')).toContain('/auth/sign-in')
+  })
+
   it('allows unauthenticated users on public routes', async () => {
     mockGetSessionCookie.mockReturnValue(null)
 

@@ -3,11 +3,10 @@ import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { formatCoupleNames } from '~/app/utils/helpers'
 import AuthenticatedAppShell from '~/components/layout/authenticated-app-shell'
+import { WorkspaceBoundary } from '~/components/layout/workspace-boundary'
 import { auth } from '~/lib/auth'
 import { getUserFirstName, getUserInitials } from '~/lib/user-display'
-import { resolveWorkspaceScope } from '~/server/application/workspace/workspace-scope'
 import { isAccessError } from '~/server/authz/auth-error-helpers'
-import { readWorkspaceCapabilities } from '~/server/authz/workspace-capabilities'
 import { api } from '~/trpc/server'
 
 type AuthenticatedLayoutFrameProps = {
@@ -25,15 +24,9 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
     redirect('/auth/sign-in')
   }
 
-  const workspaceScope = await resolveWorkspaceScope({
-    session,
-    userId,
-  })
-
-  const workspaceCapabilities = readWorkspaceCapabilities(workspaceScope.activeOrganization?.role)
-  if (!workspaceCapabilities.canViewPlanning) {
-    redirect('/')
-  }
+  // Share the request-scoped tRPC context used to render the page.
+  const { weddingId, capabilities } = await api.wedding.getWorkspace()
+  if (!weddingId || !capabilities.canViewPlanning) redirect('/')
 
   let coupleName: string | undefined
   let weddingDate: string | undefined
@@ -59,30 +52,20 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
   const currentUserFirstName = getUserFirstName(session?.user?.name, session?.user?.email)
   const currentUserInitials = getUserInitials(session?.user?.name, session?.user?.email)
 
-  let weddingId: string | undefined
-  if (showEttaPanel) {
-    try {
-      const wedding = await api.wedding.getActive()
-      weddingId = wedding?.id
-    } catch (error) {
-      if (!isAccessError(error)) {
-        throw error
-      }
-    }
-  }
-
   return (
-    <AuthenticatedAppShell
-      coupleName={coupleName}
-      currentUserFirstName={currentUserFirstName}
-      currentUserInitials={currentUserInitials}
-      weddingDate={weddingDate}
-      weddingLocation={weddingLocation}
-      showEttaPanel={showEttaPanel}
-      weddingId={weddingId}
-      isEttaConfigured={isEttaConfigured}
-    >
-      {children}
-    </AuthenticatedAppShell>
+    <WorkspaceBoundary weddingId={weddingId}>
+      <AuthenticatedAppShell
+        coupleName={coupleName}
+        currentUserFirstName={currentUserFirstName}
+        currentUserInitials={currentUserInitials}
+        weddingDate={weddingDate}
+        weddingLocation={weddingLocation}
+        showEttaPanel={showEttaPanel}
+        weddingId={weddingId}
+        isEttaConfigured={isEttaConfigured}
+      >
+        {children}
+      </AuthenticatedAppShell>
+    </WorkspaceBoundary>
   )
 }

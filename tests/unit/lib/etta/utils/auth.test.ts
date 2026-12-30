@@ -129,6 +129,18 @@ describe('validateGuestToken', () => {
 // ── resolveEttaAuth ─────────────────────────────────────────────────────────
 
 describe('resolveEttaAuth', () => {
+  it('rejects a planner conversation from a stale tab', async () => {
+    mockGetSession.mockResolvedValue({ user: { id: 'u' } })
+    mockResolveWorkspaceScope.mockResolvedValue({
+      activeWeddingId: 'b',
+      activeOrganization: { organizationId: 'org-b', role: 'admin' },
+    })
+    const req = new Request('http://localhost/api/etta', {
+      method: 'POST',
+      body: JSON.stringify({ persona: 'planner', weddingId: 'a', messages: [] }),
+    })
+    await expect(resolveEttaAuth(req)).rejects.toThrow(/workspace/i)
+  })
   it('resolves couple auth when no guestToken', async () => {
     mockGetSession.mockResolvedValue({
       user: { id: 'user-1' },
@@ -143,6 +155,7 @@ describe('resolveEttaAuth', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        weddingId: 'wedding-1',
         messages: [{ role: 'user', content: 'hello' }],
       }),
     })
@@ -167,6 +180,7 @@ describe('resolveEttaAuth', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        weddingId: 'wedding-1',
         messages: [
           {
             id: 'msg-1',
@@ -201,6 +215,7 @@ describe('resolveEttaAuth', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        weddingId: 'w1',
         messages: [{ role: 'user', content: 'hello' }],
         persona: 'concierge',
       }),

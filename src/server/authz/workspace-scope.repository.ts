@@ -4,6 +4,14 @@ import type { OrganizationRole } from '~/server/authz/wedding-organization'
 import type { WorkspaceScopeRow } from '~/server/authz/workspace-scope-resolver'
 import { db } from '~/server/db'
 
+export type WorkspaceChoiceRow = WorkspaceScopeRow & {
+  groomFirstName: string
+  groomLastName: string
+  brideFirstName: string
+  brideLastName: string
+  nameOrder: 'BRIDE_FIRST' | 'GROOM_FIRST'
+}
+
 /** A wedding created before workspaces existed, with everyone linked to it. */
 export type OrganizationlessWedding = {
   weddingId: string
@@ -70,9 +78,79 @@ export class WorkspaceScopeRepository {
     `
   }
 
+  async findWorkspaceChoices(userId: string): Promise<WorkspaceChoiceRow[]> {
+    return db.$queryRaw<WorkspaceChoiceRow[]>`
+      SELECT
+        m."organizationId" AS "organizationId",
+        COALESCE(BOOL_OR(uw."isPrimary"), FALSE) AS "isPrimaryWedding",
+        m."role" AS "role",
+        w."id" AS "weddingId",
+        w."groomFirstName" AS "groomFirstName",
+        w."groomLastName" AS "groomLastName",
+        w."brideFirstName" AS "brideFirstName",
+        w."brideLastName" AS "brideLastName",
+        w."nameOrder" AS "nameOrder"
+      FROM "member" m
+      JOIN "Wedding" w ON w."organizationId" = m."organizationId"
+      LEFT JOIN "UserWedding" uw
+        ON uw."userId" = m."userId"
+       AND uw."weddingId" = w."id"
+      WHERE m."userId" = ${userId}
+      GROUP BY
+        m."organizationId",
+        m."role",
+        w."id",
+        w."groomFirstName",
+        w."groomLastName",
+        w."brideFirstName",
+        w."brideLastName",
+        w."nameOrder"
+      ORDER BY
+        COALESCE(BOOL_OR(uw."isPrimary"), FALSE) DESC,
+        MIN(m."createdAt") ASC
+    `
+  }
+
+  async getLastActiveOrganizationId(userId: string): Promise<string | null> {
+    const rows = await db.$queryRaw<Array<{ lastActiveOrganizationId: string | null }>>`
+      SELECT "lastActiveOrganizationId"
+      FROM "User"
+      WHERE "id" = ${userId}
+      LIMIT 1
+    `
+
+    return rows[0]?.lastActiveOrganizationId ?? null
+  }
+
+  async persistSwitch(
+    userId: string,
+    token: string,
+    organizationId: string,
+    expectedOrganizationId: string | null
+  ): Promise<boolean> {
+    return db.$transaction(async (tx) => {
+      const { count } = await tx.session.updateMany({
+        where: {
+          userId,
+          token,
+          activeOrganizationId: expectedOrganizationId,
+          expiresAt: { gt: new Date() },
+        },
+        data: { activeOrganizationId: organizationId },
+      })
+      if (count !== 1) return false
+      await tx.user.update({
+        where: { id: userId },
+        data: { lastActiveOrganizationId: organizationId },
+      })
+      return true
+    })
+  }
+
   async setActiveOrganizationId(
     sessionToken: string | null,
-    organizationId: string | null
+    organizationId: string | null,
+    previousOrganizationId: string | null = null
   ): Promise<void> {
     if (!sessionToken) {
       return
@@ -82,7 +160,7 @@ export class WorkspaceScopeRepository {
       UPDATE "Session"
       SET "activeOrganizationId" = ${organizationId}
       WHERE "token" = ${sessionToken}
-        AND "activeOrganizationId" IS DISTINCT FROM ${organizationId}
+        AND "activeOrganizationId" IS NOT DISTINCT FROM ${previousOrganizationId}
     `
   }
 

@@ -120,14 +120,20 @@ function getEttaErrorMessage(error: Error): string {
 
 // ── Main chat component ──────────────────────────────────────────────────────
 
-export function EttaChat({ persona, guestToken, isConfigured = true, onClose }: EttaChatProps) {
+export function EttaChat({
+  weddingId,
+  persona,
+  guestToken,
+  isConfigured = true,
+  onClose,
+}: EttaChatProps) {
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
         api: '/api/etta',
-        body: { persona, guestToken },
+        body: { persona, guestToken, weddingId },
       }),
-    [persona, guestToken]
+    [persona, guestToken, weddingId]
   )
 
   const { messages, sendMessage, status, error } = useChat({ transport })

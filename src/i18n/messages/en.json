@@ -6,7 +6,8 @@
     "searching": "Searching...",
     "saving": "Saving...",
     "addToCalendar": "+ Add to Calendar",
-    "privacyPolicy": "View Our Privacy Policy"
+    "privacyPolicy": "View Our Privacy Policy",
+    "loading": "Loading..."
   },
   "invite": {
     "saveTheDate": "Save the date",
@@ -20,7 +21,25 @@
     "updateDetails": "Update our details",
     "viewWebsite": "View our website",
     "couldNotOpen": "We could not open this invitation.",
-    "invalidLinkDescription": "This invite link may be expired, mistyped, or opened without the original household link. Please use the save-the-date link you received, or ask the couple for a new one."
+    "invalidLinkDescription": "This invite link may be expired, mistyped, or opened without the original household link. Please use the save-the-date link you received, or ask the couple for a new one.",
+    "downloadIcs": "Download .ics File",
+    "downloadIcsHint": "Download the .ics file to add the wedding to Apple Calendar or another calendar app.",
+    "calendarTitle": "{coupleNames} Wedding",
+    "calendarDescription": "Save the date for the wedding of {coupleNames}! Formal invitation to follow.",
+    "previewTitle": "Save the Date — {coupleNames}'s Wedding",
+    "previewDescription": "{coupleNames} are getting married{when}{where}. Open your household save the date to confirm your details.",
+    "previewWhen": " on {date}",
+    "previewWhere": " in {venue}",
+    "greeting": "You're Invited",
+    "templateTitle": "Save the Date",
+    "datePending": "Date to be announced",
+    "countdown": "{days, plural, one {# day to go} other {# days to go}}",
+    "footnote": "Formal invitation to follow.",
+    "visitWebsite": "Visit our website",
+    "preface": "Together with their families",
+    "and": "and",
+    "invitationLine": "request the pleasure of your company",
+    "invitationTitle": "Invitation"
   },
   "household": {
     "members": "Household members",
@@ -37,7 +56,11 @@
     "country": "Country",
     "privacyNote": "These details are only used by the couple to prepare future physical invitations for this household.",
     "backToSaveTheDate": "Back to save the date",
-    "saveDetails": "Save details"
+    "saveDetails": "Save details",
+    "instructions": "Please confirm the names and mailing address we should use for future physical invitations.",
+    "validation": "Please check the highlighted details and try again. Each person needs a first name, and emails must be valid and unique.",
+    "expired": "This save-the-date link has expired or could not be verified. Please ask the couple for a fresh link.",
+    "save": "We could not save those details. Please try again in a moment."
   },
   "rsvp": {
     "weddingTitle": "{brideFirstName} & {groomFirstName}'s wedding",
@@ -62,7 +85,17 @@
     "confirmationTitle": "all set! here's what we sent {brideFirstName} & {groomFirstName}",
     "backToHomepage": "BACK TO HOMEPAGE",
     "yourRsvpResponse": "Your RSVP Response",
-    "updateResponse": "Update Response"
+    "updateResponse": "Update Response",
+    "title": "RSVP",
+    "eventDateTime": "{date} at {time}",
+    "close": "Close RSVP form",
+    "confirmClose": "Are you sure? Your RSVP has not been sent.",
+    "submitFailed": "Failed to submit RSVP. Please try again.",
+    "refresh": "Something went wrong. Please refresh the page and try again.",
+    "comingSoon": "Coming Soon",
+    "notOpen": "RSVPs not yet open",
+    "checkBack": "We're not quite ready to accept RSVPs yet. Check back soon!",
+    "backToWedding": "Back to Wedding"
   },
   "questions": {
     "other": "Other",
@@ -101,5 +134,16 @@
     "lastNameRequired": "Last name is required",
     "emailRequired": "Email is required",
     "emailInvalid": "Please enter a valid email"
+  },
+  "websitePassword": {
+    "eyebrow": "Private Wedding Website",
+    "title": "This site is password protected",
+    "instructions": "Enter the password shared by the couple to unlock their wedding website.",
+    "label": "Password",
+    "placeholder": "Enter password…",
+    "unlocking": "Unlocking…",
+    "unlock": "Unlock Site",
+    "incorrect": "Incorrect password. Check the password and try again.",
+    "unavailable": "Lots of guests are unlocking at once, or something went wrong. Please wait about a minute and try again."
   }
 }

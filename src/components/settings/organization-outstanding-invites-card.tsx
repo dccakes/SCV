@@ -50,8 +50,14 @@ const initialState: OutstandingInvitesState = {
   organizationId: null,
 }
 
-async function authGet<T>(path: string, fallbackMessage: string): Promise<T> {
-  const result = (await authClient.$fetch(path)) as AuthFetchResult<T>
+async function authGet<T>(
+  path: string,
+  organizationId: string,
+  fallbackMessage: string
+): Promise<T> {
+  const result = (await authClient.$fetch(path, {
+    query: { organizationId },
+  })) as AuthFetchResult<T>
 
   if (result.error || !result.data) {
     throw new Error(fallbackMessage)
@@ -77,15 +83,16 @@ async function authPost<T>(
   return result.data
 }
 
-async function fetchOutstandingInvitesState(): Promise<
-  Omit<OutstandingInvitesState, 'error' | 'isLoading' | 'hasLoaded'>
-> {
+async function fetchOutstandingInvitesState(
+  organizationId: string
+): Promise<Omit<OutstandingInvitesState, 'error' | 'isLoading' | 'hasLoaded'>> {
   const organization = await authGet<FullOrganizationResponse>(
     '/organization/get-full-organization',
+    organizationId,
     'Unable to load organization.'
   )
 
-  if (!organization.id) {
+  if (!organizationId || organization.id !== organizationId) {
     throw new Error('No active organization found.')
   }
 
@@ -116,6 +123,7 @@ async function fetchOutstandingInvitesState(): Promise<
   const invitations = canCreate
     ? await authGet<OrganizationInvitation[]>(
         '/organization/list-invitations',
+        organizationId,
         'Unable to load outstanding invitations.'
       )
     : []
@@ -123,7 +131,9 @@ async function fetchOutstandingInvitesState(): Promise<
   return {
     canCancel: cancelPermission.success,
     canCreate,
-    invitations,
+    invitations: invitations.filter(
+      (invitation) => !invitation.organizationId || invitation.organizationId === organizationId
+    ),
     organizationId: organization.id,
   }
 }
@@ -139,7 +149,9 @@ function formatRoleLabel(role: string): string {
   return getOrganizationRoleLabel(role) ?? role
 }
 
-export function OrganizationOutstandingInvitesCard() {
+export function OrganizationOutstandingInvitesCard({
+  organizationId,
+}: Readonly<{ organizationId: string }>) {
   const [state, setState] = useState<OutstandingInvitesState>(initialState)
   const [resendingId, setResendingId] = useState<string | null>(null)
   const [cancelingId, setCancelingId] = useState<string | null>(null)
@@ -153,7 +165,7 @@ export function OrganizationOutstandingInvitesCard() {
       isLoading: true,
     }))
 
-    void fetchOutstandingInvitesState()
+    void fetchOutstandingInvitesState(organizationId)
       .then((next) => {
         if (!isActive) return
         setState({
@@ -179,7 +191,7 @@ export function OrganizationOutstandingInvitesCard() {
     return () => {
       isActive = false
     }
-  }, [])
+  }, [organizationId])
 
   useEffect(() => loadState(), [loadState])
 
