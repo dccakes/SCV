@@ -17,7 +17,7 @@ export function getCoupleNameOrder(wedding: CoupleNameInput) {
     firstName: wedding.groomFirstName?.trim() ?? '',
     lastName: wedding.groomLastName?.trim() ?? '',
   }
-  return wedding.nameOrder === 'GROOM_FIRST' ? [groom, bride] : [bride, groom]
+  return wedding.nameOrder === 'GROOM_FIRST' ? ([groom, bride] as const) : ([bride, groom] as const)
 }
 
 export function formatCoupleNames(wedding: CoupleNameInput): string {

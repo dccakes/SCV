@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatCoupleFullNames, formatWeddingTime } from '~/app/utils/helpers'
 import { ClassicHeaderImage } from '~/templates/classic/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import { useInvitationLabels } from '~/templates/use-invitation-labels'
@@ -7,6 +8,7 @@ export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfac
   const { t, weddingEvent, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const { website } = weddingData
   const copy = weddingData.invitation
+  const [firstName, secondName] = formatCoupleFullNames(weddingData)
 
   return (
     <main className='flex min-h-screen w-full items-center justify-center bg-background px-4 py-12 sm:py-20'>
@@ -16,12 +18,16 @@ export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfac
           <div className='flex flex-col items-center gap-6 border border-border/70 px-5 py-12 text-center text-muted-foreground tracking-widest sm:px-10 sm:py-14'>
             <p className='text-sm tracking-normal'>{copy?.preface ?? t('preface')}</p>
             <h1 className='font-medium text-4xl text-card-foreground tracking-widest sm:text-6xl'>
-              {weddingData.brideFirstName} {weddingData.brideLastName}
+              {firstName || 'Our Wedding'}
             </h1>
-            <p className='text-2xl italic'>{t('and')}</p>
-            <h1 className='font-medium text-4xl text-card-foreground tracking-widest sm:text-6xl'>
-              {weddingData.groomFirstName} {weddingData.groomLastName}
-            </h1>
+            {secondName && (
+              <>
+                <p className='text-2xl italic'>{t('and')}</p>
+                <h1 className='font-medium text-4xl text-card-foreground tracking-widest sm:text-6xl'>
+                  {secondName}
+                </h1>
+              </>
+            )}
             <p className='mt-2 text-sm tracking-normal'>
               {copy?.invitationLine ?? t('invitationLine')}
             </p>
@@ -37,8 +43,9 @@ export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfac
               <p className='text-card-foreground text-xl'>{dateLabel}</p>
               {weddingEvent?.startTime && (
                 <p className='font-thin text-lg'>
-                  {weddingEvent.startTime}
-                  {weddingEvent.endTime && ` - ${weddingEvent.endTime}`}
+                  {formatWeddingTime(weddingEvent.startTime, weddingData.timeFormat)}
+                  {weddingEvent.endTime &&
+                    ` - ${formatWeddingTime(weddingEvent.endTime, weddingData.timeFormat)}`}
                 </p>
               )}
               {weddingEvent?.venue && (

@@ -5,7 +5,10 @@ import FindYourInvitationForm from '~/components/website/forms/steps/find-your-i
 const mockRefetch = jest.fn()
 const mockUpdateRsvpForm = jest.fn()
 
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: { coupleNames?: string }) =>
+    values?.coupleNames ?? key,
+}))
 jest.mock('~/trpc/react', () => ({
   api: {
     household: {
@@ -17,7 +20,12 @@ jest.mock('~/trpc/react', () => ({
 }))
 jest.mock('~/components/contexts/rsvp-form-context', () => ({
   useRsvpForm: () => ({
-    weddingData: { brideFirstName: 'A', groomFirstName: 'B', website: { subUrl: 'a-and-b' } },
+    weddingData: {
+      brideFirstName: 'A',
+      groomFirstName: 'B',
+      nameOrder: 'GROOM_FIRST',
+      website: { subUrl: 'a-and-b' },
+    },
   }),
   useUpdateRsvpForm: () => mockUpdateRsvpForm,
 }))
@@ -35,6 +43,12 @@ function search(result: unknown) {
 
 describe('FindYourInvitationForm search errors', () => {
   beforeEach(() => jest.clearAllMocks())
+
+  it('renders the wedding title in the configured couple name order', () => {
+    render(<FindYourInvitationForm goNext={goNext} {...({} as object)} />)
+
+    expect(screen.getByRole('heading', { name: 'B & A' })).toBeInTheDocument()
+  })
 
   it('advances when households are found', async () => {
     search({ data: [{ id: 1 }], error: null })

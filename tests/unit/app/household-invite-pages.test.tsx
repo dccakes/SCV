@@ -176,7 +176,7 @@ describe('household invite pages', () => {
     // the two events span May 30–31, and the wedding venue is the location.
     expect(screen.getByText('May 30, 2027 – May 31, 2027')).toBeInTheDocument()
     expect(screen.getByText('Hacienda')).toBeInTheDocument()
-    expect(screen.getByText('Harry & Hermione')).toBeInTheDocument()
+    expect(screen.getByText('Hermione & Harry')).toBeInTheDocument()
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
     // No tag-along guests in this household, so the "joining the trip" callout is absent.
     expect(screen.queryByText(/joining the trip/i)).not.toBeInTheDocument()
@@ -202,10 +202,16 @@ describe('household invite pages', () => {
     expect(screen.getByRole('button', { name: /download \.ics file/i })).toBeInTheDocument()
   })
 
-  it('should offer Spanish calendar instructions and calendar entries while preserving the venue', async () => {
+  it.each([
+    ['BRIDE_FIRST', 'Boda de Hermione & Harry'],
+    ['GROOM_FIRST', 'Boda de Harry & Hermione'],
+  ] as const)('should preserve the venue and %s order in Spanish calendar entries', async (nameOrder, title) => {
     mockLocale = 'es'
     mockCookieGet.mockReturnValue({ value: 'cookie-code' })
-    mockGetInviteData.mockResolvedValue(inviteData)
+    mockGetInviteData.mockResolvedValue({
+      ...inviteData,
+      wedding: { ...inviteData.wedding, nameOrder },
+    })
     const InvitePage = (await import('~/app/w/[websiteSubUrl]/save-the-date/page')).default
     render(
       await InvitePage({ params: Promise.resolve({ websiteSubUrl: 'harry-and-hermione' }) }),
@@ -217,7 +223,7 @@ describe('household invite pages', () => {
     const google = new URL(
       screen.getByRole<HTMLAnchorElement>('link', { name: 'Google Calendar' }).href
     )
-    expect(google.searchParams.get('text')).toBe('Boda de Harry & Hermione')
+    expect(google.searchParams.get('text')).toBe(title)
     expect(google.searchParams.get('details')).toContain('Reserva la fecha')
     expect(google.searchParams.get('location')).toBe('Hacienda')
     const outlook = new URL(screen.getByRole<HTMLAnchorElement>('link', { name: 'Outlook' }).href)
@@ -318,7 +324,7 @@ describe('household invite pages', () => {
     })
 
     expect(mockGetPublicWeddingSummary).toHaveBeenCalledWith('ronald-and-ginny')
-    const expectedTitle = "Save the Date — Ronald & Ginny's Wedding"
+    const expectedTitle = "Save the Date — Ginny & Ronald's Wedding"
     expect(metadata.title).toBe(expectedTitle)
     expect(metadata.openGraph?.title).toBe(expectedTitle)
     expect(metadata.twitter?.title).toBe(expectedTitle)
@@ -340,9 +346,9 @@ describe('household invite pages', () => {
       params: Promise.resolve({ websiteSubUrl: 'ronald-and-ginny' }),
     })
 
-    expect(metadata.title).toBe("Save the Date — Ronald & Ginny's Wedding")
+    expect(metadata.title).toBe("Save the Date — Ginny & Ronald's Wedding")
     expect(metadata.openGraph?.description).toBe(
-      'Ronald & Ginny are getting married. Open your household save the date to confirm your details.'
+      'Ginny & Ronald are getting married. Open your household save the date to confirm your details.'
     )
   })
 

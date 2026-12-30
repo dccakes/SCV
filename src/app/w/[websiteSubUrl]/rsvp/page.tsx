@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { formatCoupleFullNames } from '~/app/utils/helpers'
 import { loadVisitorWedding } from '~/app/w/[websiteSubUrl]/_lib/load-visitor-wedding'
 import { resolveRecognizedRsvpHousehold } from '~/app/w/[websiteSubUrl]/_lib/recognized-rsvp-household'
 import { grantWebsiteAccess } from '~/app/w/[websiteSubUrl]/_lib/website-access'
@@ -32,11 +33,7 @@ export async function generateMetadata({ params }: RsvpPageProps): Promise<Metad
 
   let title = t('title')
   if (loadResult.status === 'ready') {
-    const { groomFirstName, groomLastName, brideFirstName, brideLastName } = loadResult.weddingData
-    const groomName = groomFirstName && groomLastName ? `${groomFirstName} ${groomLastName}` : ''
-    const brideName = brideFirstName && brideLastName ? `${brideFirstName} ${brideLastName}` : ''
-    const coupleName =
-      groomName && brideName ? `${groomName} & ${brideName}` : groomName || brideName
+    const coupleName = formatCoupleFullNames(loadResult.weddingData).join(' & ')
     if (coupleName) title = `${coupleName} — ${title}`
   }
 
