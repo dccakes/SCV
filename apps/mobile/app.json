@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "oswp",
     "userInterfaceStyle": "automatic",
-    "platforms": ["android", "ios", "web"],
+    "platforms": ["android", "ios"],
     "android": {
       "package": "io.carvallo.oswp",
       "allowBackup": false,
@@ -18,20 +18,32 @@
       },
       "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
-    "web": { "output": "single" },
     "plugins": [
       "expo-router",
-      ["expo-secure-store", { "configureAndroidBackup": false }],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
       "expo-web-browser",
       "expo-status-bar",
-      ["expo-font", { "fonts": ["./assets/fonts/InstrumentSerif-Regular.ttf"] }],
+      [
+        "expo-font",
+        {
+          "fonts": ["./assets/fonts/InstrumentSerif-Regular.ttf"]
+        }
+      ],
       [
         "expo-splash-screen",
         {
           "backgroundColor": "#FAF8F5",
           "image": "./assets/splash.png",
           "imageWidth": 120,
-          "dark": { "backgroundColor": "#141312", "image": "./assets/splash.png" }
+          "dark": {
+            "backgroundColor": "#141312",
+            "image": "./assets/splash.png"
+          }
         }
       ],
       [
@@ -53,6 +65,8 @@
         }
       ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
