@@ -61,6 +61,34 @@ jest.mock('~/components/ui/select', () => {
 
 let mockTagsData: Array<{ id: string; name: string; color?: string | null }> = []
 
+const mockUpdateMutation = () => ({
+  mutate: (
+    payload: unknown,
+    options?: {
+      onSuccess?: () => void
+      onError?: () => void
+    }
+  ) => {
+    mockHouseholdUpdateMutate(payload)
+
+    const resolveSuccess = () => options?.onSuccess?.()
+    const resolveError = () => options?.onError?.()
+
+    if (deferMutationResolution) {
+      pendingMutationSuccess = resolveSuccess
+      return
+    }
+
+    if (shouldMutationFail) {
+      resolveError()
+      return
+    }
+
+    resolveSuccess()
+  },
+  isPending: false,
+})
+
 jest.mock('~/trpc/react', () => ({
   api: {
     useUtils: () => ({
@@ -100,35 +128,8 @@ jest.mock('~/trpc/react', () => ({
       },
     },
     household: {
-      update: {
-        useMutation: () => ({
-          mutate: (
-            payload: unknown,
-            options?: {
-              onSuccess?: () => void
-              onError?: () => void
-            }
-          ) => {
-            mockHouseholdUpdateMutate(payload)
-
-            const resolveSuccess = () => options?.onSuccess?.()
-            const resolveError = () => options?.onError?.()
-
-            if (deferMutationResolution) {
-              pendingMutationSuccess = resolveSuccess
-              return
-            }
-
-            if (shouldMutationFail) {
-              resolveError()
-              return
-            }
-
-            resolveSuccess()
-          },
-          isPending: false,
-        }),
-      },
+      update: { useMutation: () => mockUpdateMutation() },
+      updateDetails: { useMutation: () => mockUpdateMutation() },
       delete: {
         useMutation: () => ({
           mutate: (
@@ -507,8 +508,9 @@ describe('GuestsView', () => {
     })
 
     expect(screen.getByText('brooke@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close guest details' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Discard and close' }))
+    expect(screen.queryByRole('button', { name: 'Discard and close' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
     expect(screen.getByText('late-success@example.com')).toBeInTheDocument()
   }, 10000)
@@ -722,6 +724,40 @@ describe('GuestsView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save members' }))
     await waitFor(() => expect(mockHouseholdUpdateMutate).toHaveBeenCalledTimes(2))
     expect(mockHouseholdUpdateMutate.mock.calls[1][0]).not.toHaveProperty('notes')
+  })
+
+  it.each([
+    'rename',
+    'remove',
+  ])('should save notes after a member %s without resubmitting stale members', async (action) => {
+    render(
+      <GuestsView
+        events={events}
+        households={households}
+        selectedEventId='all'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Manage members' }))
+    if (action === 'remove') {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Jamie Rivera' }))
+    } else {
+      fireEvent.change(screen.getByLabelText('First name (member 2)'), { target: { value: 'Sam' } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save members' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save members' })).not.toBeInTheDocument()
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Notes' }))
+    fireEvent.change(screen.getByPlaceholderText('No notes yet'), { target: { value: 'Ana Ruiz' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(mockHouseholdUpdateMutate).toHaveBeenLastCalledWith({
+      householdId: 'household-1',
+      notes: 'Ana Ruiz',
+    })
   })
 
   it('should keeps drawer draft intact when members modal is saved', async () => {
@@ -1024,7 +1060,7 @@ describe('GuestsView', () => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
   })
 
-  it('clears invalid legacy phone values from the contact editor and save payload', async () => {
+  it('should leave unrelated legacy phone values untouched when editing an email', async () => {
     const householdsWithLegacyPhones: HouseholdWithGuests[] = [
       {
         ...households[0],
@@ -1060,16 +1096,10 @@ describe('GuestsView', () => {
       expect(mockHouseholdUpdateMutate).toHaveBeenCalled()
     })
 
-    const payload = mockHouseholdUpdateMutate.mock.calls[0]?.[0] as {
-      guestParty: Array<{ guestId: number; phone: string | null }>
-    }
-
-    expect(payload.guestParty).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ guestId: 1, phone: null }),
-        expect.objectContaining({ guestId: 2, phone: null }),
-      ])
-    )
+    expect(mockHouseholdUpdateMutate).toHaveBeenCalledWith({
+      householdId: 'household-1',
+      email: 'legacy-fixed@example.com',
+    })
   })
 
   it('should guard closing when there are unsaved changes', () => {

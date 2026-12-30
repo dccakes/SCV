@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation'
 import {
   type Dispatch,
   type SetStateAction,
@@ -44,6 +45,7 @@ import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { normalizePhoneToE164 } from '~/lib/phone/phone-validator'
 import type { HouseholdWithGuests } from '~/server/application/dashboard/dashboard.types'
+import type { UpdateHouseholdDetailsInput } from '~/server/domains/household/household.validator'
 import { api } from '~/trpc/react'
 
 type GuestsViewProps = {
@@ -66,6 +68,7 @@ export default function GuestsView({
   onImportClick,
 }: GuestsViewProps) {
   const utils = api.useUtils()
+  const router = useRouter()
   const { data: allTags = [] } = api.guestTag.getAll.useQuery()
   const toggleGuestForm = useToggleGuestForm()
   const [filteredHouseholds, setFilteredHouseholds] = useState(households)
@@ -220,114 +223,58 @@ export default function GuestsView({
     [createDrawerDraft]
   )
 
-  const isDrawerDirty = useMemo(() => {
-    const keys: Array<keyof DrawerDraft> = [
-      'email',
-      'phone',
-      'address1',
-      'address2',
-      'city',
-      'state',
-      'zipCode',
-      'country',
-      'notes',
-      'likelihoodOfAttending',
-    ]
-    return keys.some((key) => drawerDraft[key] !== drawerBaseline[key])
+  const drawerChanges = useMemo(() => {
+    const keys = Object.keys(drawerDraft) as Array<keyof DrawerDraft>
+    return Object.fromEntries(
+      keys
+        .filter((key) => drawerDraft[key] !== drawerBaseline[key])
+        .map((key) => {
+          if (key === 'phone') return [key, normalizePhoneToE164(drawerDraft.phone) ?? null]
+          const value = drawerDraft[key]
+          return [key, value === '' ? null : value]
+        })
+    ) as Omit<UpdateHouseholdDetailsInput, 'householdId'>
   }, [drawerBaseline, drawerDraft])
+  const isDrawerDirty = Object.keys(drawerChanges).length > 0
 
+  const updateDetails = api.household.updateDetails.useMutation()
   const updateHouseholdMutation = api.household.update.useMutation()
   const deleteHouseholdMutation = api.household.delete.useMutation()
 
   const saveDrawerChanges = useCallback(() => {
-    if (!selectedCanonicalHousehold) return
+    if (!selectedHouseholdId || !isDrawerDirty) return
+    const activeHouseholdId = selectedHouseholdId
+    const draftSnapshot = drawerDraft
 
-    const activeHouseholdId = selectedCanonicalHousehold.id
-    const draftSnapshot: DrawerDraft = {
-      email: drawerDraft.email,
-      phone: drawerDraft.phone,
-      address1: drawerDraft.address1,
-      address2: drawerDraft.address2,
-      city: drawerDraft.city,
-      state: drawerDraft.state,
-      zipCode: drawerDraft.zipCode,
-      country: drawerDraft.country,
-      notes: drawerDraft.notes,
-      likelihoodOfAttending: drawerDraft.likelihoodOfAttending,
-    }
-
-    const guestParty = selectedCanonicalHousehold.guests.map((guest) => {
-      const invites: FormInvites = {}
-      guest.invitations.forEach((invitation) => {
-        invites[invitation.eventId] = invitation.rsvp ?? 'Not Invited'
-      })
-
-      return {
-        guestId: guest.id,
-        firstName: guest.firstName,
-        lastName: guest.lastName,
-        email: guest.isPrimaryContact ? draftSnapshot.email || null : guest.email,
-        phone: guest.isPrimaryContact
-          ? (normalizePhoneToE164(draftSnapshot.phone) ?? null)
-          : (normalizePhoneToE164(guest.phone) ?? null),
-        isPrimaryContact: guest.isPrimaryContact,
-        ageGroup: guest.ageGroup ?? 'ADULT',
-        isTagAlong: guest.isTagAlong ?? false,
-        tagIds: guest.guestTags?.map((guestTag) => guestTag.tagId) ?? [],
-        invites,
-      }
-    })
-
-    updateHouseholdMutation.mutate(
-      {
-        householdId: activeHouseholdId,
-        address1: draftSnapshot.address1 || null,
-        address2: draftSnapshot.address2 || null,
-        city: draftSnapshot.city || null,
-        state: draftSnapshot.state || null,
-        zipCode: draftSnapshot.zipCode || null,
-        country: draftSnapshot.country || null,
-        notes: draftSnapshot.notes || null,
-        likelihoodOfAttending: draftSnapshot.likelihoodOfAttending,
-        guestParty,
-        gifts: selectedCanonicalHousehold.gifts.map((gift) => ({
-          eventId: gift.eventId,
-          thankyou: gift.thankyou,
-          description: gift.description ?? null,
-        })),
-      },
+    updateDetails.mutate(
+      { householdId: activeHouseholdId, ...drawerChanges },
       {
         onSuccess: () => {
+          const { email, phone, ...fields } = drawerChanges
           setFilteredHouseholds((previous) =>
             previous.map((household) => {
               if (household.id !== activeHouseholdId) return household
 
               return {
                 ...household,
-                address1: draftSnapshot.address1 || null,
-                address2: draftSnapshot.address2 || null,
-                city: draftSnapshot.city || null,
-                state: draftSnapshot.state || null,
-                zipCode: draftSnapshot.zipCode || null,
-                country: draftSnapshot.country || null,
-                notes: draftSnapshot.notes || null,
-                likelihoodOfAttending: draftSnapshot.likelihoodOfAttending,
+                ...fields,
                 guests: household.guests.map((guest) => {
                   if (!guest.isPrimaryContact) return guest
 
                   return {
                     ...guest,
-                    email: draftSnapshot.email || null,
-                    phone: normalizePhoneToE164(draftSnapshot.phone) ?? null,
+                    ...(email !== undefined ? { email } : {}),
+                    ...(phone !== undefined ? { phone } : {}),
                   }
                 }),
               }
             })
           )
-          if (selectedHouseholdId === activeHouseholdId) {
+          if (initializedDrawerHouseholdIdRef.current === activeHouseholdId) {
             setDrawerBaseline(draftSnapshot)
             setEditingSections(new Set())
           }
+          router.refresh()
           toast.success('Guest details saved')
           void utils.dashboard.getForActiveWorkspace.invalidate()
         },
@@ -336,7 +283,7 @@ export default function GuestsView({
         },
       }
     )
-  }, [drawerDraft, selectedCanonicalHousehold, selectedHouseholdId, updateHouseholdMutation, utils])
+  }, [drawerDraft, drawerChanges, isDrawerDirty, selectedHouseholdId, updateDetails, router, utils])
 
   const saveMembersChanges = useCallback(
     async (nextMembers: HouseholdMemberDraft[]) => {
@@ -465,6 +412,7 @@ export default function GuestsView({
                   }
                 })
               )
+              router.refresh()
               toast.success('Household members saved')
               void utils.dashboard.getForActiveWorkspace.invalidate()
               resolve(true)
@@ -477,7 +425,7 @@ export default function GuestsView({
         )
       })
     },
-    [events, selectedCanonicalHousehold, selectedHousehold, updateHouseholdMutation, utils]
+    [events, selectedCanonicalHousehold, selectedHousehold, updateHouseholdMutation, router, utils]
   )
 
   const selectedEvent = useMemo(
@@ -755,7 +703,7 @@ export default function GuestsView({
                 type='button'
                 className='flex-1'
                 onClick={saveDrawerChanges}
-                disabled={updateHouseholdMutation.isPending}
+                disabled={updateDetails.isPending || updateHouseholdMutation.isPending}
               >
                 Save changes
               </Button>

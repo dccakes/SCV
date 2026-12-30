@@ -6,12 +6,12 @@
  */
 
 import type { Prisma, PrismaClient } from '@prisma/client'
-
 import type {
   Household,
   HouseholdSearchResult,
   HouseholdWithGuestsAndGifts,
 } from '~/server/domains/household/household.types'
+import type { UpdateHouseholdDetailsInput } from '~/server/domains/household/household.validator'
 
 /**
  * Shape returned to the guest-facing RSVP flow: the household with each guest's
@@ -52,6 +52,21 @@ export function tokenizeNameForSearch(value: string): string[] {
 
 export class HouseholdRepository {
   constructor(private db: PrismaClient | Prisma.TransactionClient) {}
+
+  async updateDetails(weddingId: string, input: UpdateHouseholdDetailsInput): Promise<Household> {
+    const { householdId, email, phone, ...fields } = input
+    return this.db.household.update({
+      where: { id: householdId, weddingId },
+      data: {
+        ...fields,
+        ...(email !== undefined || phone !== undefined
+          ? {
+              guests: { updateMany: { where: { isPrimaryContact: true }, data: { email, phone } } },
+            }
+          : {}),
+      },
+    })
+  }
 
   /**
    * Find a household by ID

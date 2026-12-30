@@ -222,6 +222,17 @@ describe('HouseholdManagementService', () => {
     )
   })
 
+  it('should reject a drawer edit for a different wedding', async () => {
+    mockBelongsToWeddingFn.mockResolvedValue(false)
+    await expect(
+      service.updateHouseholdDetails({
+        ctx: actorContext,
+        weddingId: 'wedding-123',
+        input: { householdId: 'other', notes: 'Private' },
+      })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
   it('should clear saved notes when the couple removes the text', async () => {
     await service.updateHouseholdWithGuests(actorContext, 'wedding-123', {
       householdId: 'household-123',
