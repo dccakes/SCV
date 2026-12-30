@@ -7,6 +7,7 @@ import { fetchWebsiteImages } from '~/server/infrastructure/scraper/website-imag
 jest.mock('undici', () => ({
   Agent: jest.fn().mockImplementation(() => ({
     close: jest.fn().mockResolvedValue(undefined),
+    destroy: jest.fn().mockResolvedValue(undefined),
   })),
 }))
 

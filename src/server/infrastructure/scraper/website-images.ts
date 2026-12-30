@@ -1,5 +1,4 @@
-import * as dns from 'node:dns/promises'
-import { Agent } from 'undici'
+import { isSafeFetchUrl, withSafeResponse } from '~/server/infrastructure/http/safe-fetch'
 
 type CandidatePage = {
   url: string
@@ -24,12 +23,7 @@ type CandidateImage = {
 }
 
 type ImageSource = 'direct-link' | 'img' | 'srcset' | 'lazy' | 'background' | 'social'
-type ResolvedAddress = { address: string; family: number }
-type FetchOptions = RequestInit & { dispatcher?: Agent }
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; OSWP/1.0)'
-const FETCH_TIMEOUT_MS = 10_000
-const MAX_REDIRECTS = 5
 const MAX_RESULTS = 20
 const MAX_SECONDARY_PAGES = 3
 const MAX_SITEMAP_BYTES = 500_000
@@ -116,90 +110,19 @@ export async function fetchWebsiteImages(url: string): Promise<string[]> {
 
 async function fetchText(url: string): Promise<{ finalUrl: string; text: string } | null> {
   try {
-    let currentUrl = toUrl(url)
-    if (!currentUrl || !isSafeFetchUrl(currentUrl)) return null
+    const result = await withSafeResponse(url, async (response, finalUrl) => {
+      if (!response.ok) return null
 
-    for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount++) {
-      const resolvedAddresses = await resolveSafeAddresses(currentUrl)
-      if (!resolvedAddresses) return null
+      const contentLength = response.headers?.get('content-length')
+      if (contentLength && parseInt(contentLength, 10) > MAX_SITEMAP_BYTES) return null
 
-      const dispatcher = createSafeDispatcher(resolvedAddresses)
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-
-      try {
-        const fetchOptions: FetchOptions = {
-          headers: { 'User-Agent': USER_AGENT },
-          redirect: 'manual',
-          signal: controller.signal,
-          dispatcher,
-        }
-        const response = await fetch(currentUrl.href, fetchOptions)
-
-        if (isRedirectResponse(response)) {
-          const location = response.headers?.get('location')
-          const redirectUrl = resolveUrl(location ?? undefined, currentUrl.href)
-          if (!redirectUrl || !isSafeFetchUrl(redirectUrl) || redirectCount === MAX_REDIRECTS) {
-            return null
-          }
-          currentUrl = redirectUrl
-          continue
-        }
-
-        if (!response.ok) {
-          return null
-        }
-
-        const contentLength = response.headers?.get('content-length')
-        if (contentLength && parseInt(contentLength, 10) > MAX_SITEMAP_BYTES) {
-          return null
-        }
-
-        const text = await readBoundedResponseText(response)
-        return text === null ? null : { finalUrl: currentUrl.href, text }
-      } finally {
-        clearTimeout(timeoutId)
-        await closeDispatcher(dispatcher)
-      }
-    }
-
-    return null
+      const text = await readBoundedResponseText(response)
+      return text === null ? null : { finalUrl, text }
+    })
+    return result
   } catch {
     return null
   }
-}
-
-async function resolveSafeAddresses(url: URL): Promise<ResolvedAddress[] | null> {
-  try {
-    const results = await dns.lookup(url.hostname, { all: true, verbatim: true })
-    const addresses = Array.isArray(results) ? results : [results]
-    if (addresses.length === 0) return null
-    if (addresses.some((result) => isLocalOrPrivateHostname(result.address))) return null
-    return addresses
-  } catch {
-    return null
-  }
-}
-
-function createSafeDispatcher(addresses: ResolvedAddress[]): Agent {
-  const [firstAddress] = addresses
-  if (!firstAddress) throw new Error('No resolved address available')
-
-  return new Agent({
-    connect: {
-      lookup(_hostname, options, callback) {
-        if (options.all) {
-          callback(null, addresses)
-          return
-        }
-        callback(null, firstAddress.address, firstAddress.family)
-      },
-    },
-  })
-}
-
-async function closeDispatcher(dispatcher: Agent) {
-  await dispatcher.close().catch(() => undefined)
 }
 
 async function readBoundedResponseText(response: Response): Promise<string | null> {
@@ -475,84 +398,6 @@ function toUrl(rawUrl: string): URL | null {
   } catch {
     return null
   }
-}
-
-function isRedirectResponse(response: Response): boolean {
-  return [301, 302, 303, 307, 308].includes(response.status)
-}
-
-function isSafeFetchUrl(url: URL): boolean {
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
-  return !isLocalOrPrivateHostname(url.hostname)
-}
-
-function isLocalOrPrivateHostname(hostname: string): boolean {
-  const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (
-    normalized === 'localhost' ||
-    normalized.endsWith('.localhost') ||
-    normalized === '0.0.0.0' ||
-    normalized === '::'
-  ) {
-    return true
-  }
-
-  return isPrivateIpv4(normalized) || isPrivateIpv6(normalized)
-}
-
-function isPrivateIpv4(hostname: string): boolean {
-  const parts = hostname.split('.')
-  if (parts.length !== 4) return false
-
-  const octets = parts.map((part) => {
-    if (!/^\d+$/.test(part)) return Number.NaN
-    const octet = Number(part)
-    return octet >= 0 && octet <= 255 ? octet : Number.NaN
-  })
-  if (octets.some((octet) => Number.isNaN(octet))) return false
-
-  const [first, second] = octets
-  if (first === undefined || second === undefined) return false
-
-  if (first === 10 || first === 127 || first === 0) return true
-  if (first === 172 && second >= 16 && second <= 31) return true
-  if (first === 192 && second === 168) return true
-  if (first === 169 && second === 254) return true
-
-  return false
-}
-
-function isPrivateIpv6(hostname: string): boolean {
-  const normalized = hostname.toLowerCase()
-  const mappedIpv4 = getIpv4MappedAddress(normalized)
-  if (mappedIpv4) return isPrivateIpv4(mappedIpv4)
-
-  return (
-    normalized === '::1' ||
-    normalized === '::' ||
-    normalized.startsWith('fc') ||
-    normalized.startsWith('fd') ||
-    normalized.startsWith('fe8') ||
-    normalized.startsWith('fe9') ||
-    normalized.startsWith('fea') ||
-    normalized.startsWith('feb')
-  )
-}
-
-function getIpv4MappedAddress(hostname: string): string | null {
-  const dottedMatch = hostname.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
-  if (dottedMatch?.[1]) return dottedMatch[1]
-
-  const hexMatch = hostname.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
-  const highHex = hexMatch?.[1]
-  const lowHex = hexMatch?.[2]
-  if (!highHex || !lowHex) return null
-
-  const high = parseInt(highHex, 16)
-  const low = parseInt(lowHex, 16)
-  if (!Number.isFinite(high) || !Number.isFinite(low)) return null
-
-  return [high >> 8, high & 255, low >> 8, low & 255].join('.')
 }
 
 function isSocialUrl(url: URL): boolean {
