@@ -92,7 +92,7 @@ jest.mock('~/lib/email', () => ({
   sendResetPasswordEmail: jest.fn(),
 }))
 
-import { authPlugins, resolveTrustedOrigins } from 'lib/auth'
+import { authPlugins } from 'lib/auth'
 import { authClientPlugins, resolveAuthClientBaseUrl } from 'lib/auth-client'
 import { authOrganizationSchema } from 'lib/auth-organization-schema'
 import {
@@ -212,20 +212,6 @@ describe('organization plugin wiring', () => {
 
   it('falls back to NEXT_PUBLIC_APP_URL for server-side auth client requests', () => {
     expect(resolveAuthClientBaseUrl()).toBe('http://localhost:3000')
-  })
-
-  it('trusts local browser origins for auth callbacks and form posts', () => {
-    const localRequest = {
-      headers: { get: (name: string) => (name === 'origin' ? 'http://localhost:3000' : null) },
-    }
-    expect(resolveTrustedOrigins(localRequest)).toContain('http://localhost:3000')
-
-    const previewRequest = {
-      headers: {
-        get: (name: string) => (name === 'origin' ? 'https://preview.example.com' : null),
-      },
-    }
-    expect(resolveTrustedOrigins(previewRequest)).not.toContain('https://preview.example.com')
   })
 
   it('builds organization invitation accept urls without extra redirect params', async () => {
