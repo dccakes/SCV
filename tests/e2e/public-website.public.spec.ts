@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
 
 test.describe('Public Wedding Website', () => {
   test('should load the public wedding website by subUrl', async ({ page }) => {
@@ -31,6 +32,37 @@ test.describe('Public Wedding Website', () => {
     // The app renders a custom "not found" page
     const body = page.locator('body')
     await expect(body).toContainText(/page not found/i)
+  })
+})
+
+test.describe('Shared link previews', () => {
+  test('the preview image has the right size and is not blank', async ({ page, request }) => {
+    await page.goto('/w/shrek-fiona')
+    const url = await page.locator('meta[property="og:image"]').getAttribute('content')
+    const response = await request.get(url ?? '', { maxRedirects: 0 })
+
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toBe('image/png')
+    const image = sharp(await response.body())
+    expect(await image.metadata()).toMatchObject({ width: 1200, height: 630 })
+    // A flat colour has no variation; text does.
+    const { channels } = await image.stats()
+    expect(channels[0]?.stdev).toBeGreaterThan(5)
+  })
+
+  test('a website that does not exist has no preview', async ({ request }) => {
+    const response = await request.get('/api/og/wedding/no-such-wedding')
+    expect(response.status()).toBe(404)
+  })
+
+  test('the tab icon and invitation load without an account', async ({ request }) => {
+    const icon = await request.get('/w/shrek-fiona/icon', { maxRedirects: 0 })
+    expect(icon.status()).toBe(200)
+    expect(icon.headers()['content-type']).toBe('image/png')
+
+    const invitation = await request.get('/w/shrek-fiona/invitation', { maxRedirects: 0 })
+    expect(invitation.status()).toBe(200)
+    expect(await invitation.text()).toContain('Fiona')
   })
 })
 
