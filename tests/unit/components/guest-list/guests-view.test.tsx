@@ -1472,6 +1472,42 @@ describe('GuestsView', () => {
     )
   })
 
+  it('should keep a draft open when a refreshed name no longer matches the search', () => {
+    const props = {
+      events,
+      households,
+      selectedEventId: 'all',
+      setPrefillHousehold: jest.fn(),
+      setPrefillEvent: jest.fn(),
+      onImportClick: jest.fn(),
+    }
+    const { rerender } = render(<GuestsView {...props} />)
+    fireEvent.change(screen.getByPlaceholderText('Find guests'), { target: { value: 'Alex' } })
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Notes' }))
+    fireEvent.change(screen.getByPlaceholderText('No notes yet'), {
+      target: { value: 'Save this note' },
+    })
+
+    const renamed = households.map((household) => ({
+      ...household,
+      guests: household.guests.map((guest) =>
+        guest.id === 1 ? { ...guest, firstName: 'Sasha' } : guest
+      ),
+    }))
+    rerender(<GuestsView {...props} households={renamed} />)
+
+    expect(screen.getByPlaceholderText('No notes yet')).toHaveValue('Save this note')
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(mockHouseholdUpdateMutate).toHaveBeenLastCalledWith({
+      householdId: 'household-1',
+      notes: 'Save this note',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Close guest details' }))
+    expect(screen.getByPlaceholderText('Find guests')).toHaveValue('Alex')
+    expect(screen.getByText('No households yet')).toBeVisible()
+  })
+
   it('should reapply a search to refreshed households and reset it when switching events', () => {
     const props = {
       events,

@@ -175,10 +175,14 @@ export default function GuestsView({
     return map
   }, [allHouseholds])
 
-  const selectedHousehold = useMemo(
-    () => filteredHouseholds.find((household) => household.id === selectedHouseholdId),
-    [filteredHouseholds, selectedHouseholdId]
-  )
+  const selectedHousehold = useMemo(() => {
+    if (!selectedHouseholdId) return undefined
+    // Prefer local edits, but keep the drawer open if a refresh filters its row out.
+    return (
+      filteredHouseholds.find((household) => household.id === selectedHouseholdId) ??
+      households.find((household) => household.id === selectedHouseholdId)
+    )
+  }, [filteredHouseholds, households, selectedHouseholdId])
 
   const selectedCanonicalHousehold = useMemo(
     () => allHouseholds.find((household) => household.id === selectedHouseholdId),
