@@ -518,7 +518,8 @@ describe('DashboardService', () => {
       milestoneRepo
     )
 
-    await service.getOverviewForScopedWedding('user-123', 'wedding-scoped')
+    const overview = await service.getOverviewForScopedWedding('user-123', 'wedding-scoped')
+    expect(overview?.weddingId).toBe('wedding-scoped')
 
     expect(mockHouseholdFindByWeddingIdWithGuestsAndGifts).toHaveBeenCalledWith('wedding-scoped')
   })

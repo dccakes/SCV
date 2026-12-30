@@ -9,7 +9,7 @@
     "#tests/*": "./tests/*.ts"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "scripts": {
     "build": "npx prisma generate && npm run build:ci",

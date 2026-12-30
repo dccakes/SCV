@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { formatCoupleNames } from '~/app/utils/helpers'
 import type { StepFormProps } from '~/app/utils/shared-types'
 import { useRsvpForm, useUpdateRsvpForm } from '~/components/contexts/rsvp-form-context'
 import { api } from '~/trpc/react'
@@ -46,10 +47,7 @@ export default function FindYourInvitationForm({ goNext }: StepFormProps) {
   return (
     <div className='flex flex-col gap-5'>
       <h2 className='text-2xl tracking-widest'>
-        {t('weddingTitle', {
-          brideFirstName: weddingData.brideFirstName ?? '',
-          groomFirstName: weddingData.groomFirstName ?? '',
-        })}
+        {t('weddingTitle', { coupleNames: formatCoupleNames(weddingData) })}
       </h2>
       <p className='mb-3 font-thin'>{t('groupNote')}</p>
       <input

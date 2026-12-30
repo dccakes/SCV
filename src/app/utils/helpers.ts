@@ -8,48 +8,14 @@ function formatDateStandard(date: Date | null | undefined) {
   })
 }
 
-export type WeddingNameOrder = 'BRIDE_FIRST' | 'GROOM_FIRST'
+export {
+  formatCoupleFullNames,
+  formatCoupleInitials,
+  formatCoupleNames,
+  getCoupleNameOrder,
+  type WeddingNameOrder,
+} from '~/lib/couple-names'
 export type WeddingTimeFormat = 'TWELVE_HOUR' | 'TWENTY_FOUR_HOUR'
-
-type CoupleNameInput = {
-  brideFirstName?: string | null
-  brideLastName?: string | null
-  groomFirstName?: string | null
-  groomLastName?: string | null
-  nameOrder?: WeddingNameOrder | null
-}
-
-function getCoupleNameOrder(wedding: CoupleNameInput) {
-  const bride = {
-    firstName: wedding.brideFirstName?.trim() ?? '',
-    lastName: wedding.brideLastName?.trim() ?? '',
-  }
-  const groom = {
-    firstName: wedding.groomFirstName?.trim() ?? '',
-    lastName: wedding.groomLastName?.trim() ?? '',
-  }
-  return wedding.nameOrder === 'GROOM_FIRST' ? [groom, bride] : [bride, groom]
-}
-
-function formatCoupleNames(wedding: CoupleNameInput): string {
-  return getCoupleNameOrder(wedding)
-    .map(({ firstName }) => firstName)
-    .filter(Boolean)
-    .join(' & ')
-}
-
-function formatCoupleFullNames(wedding: CoupleNameInput): string[] {
-  return getCoupleNameOrder(wedding)
-    .map(({ firstName, lastName }) => [firstName, lastName].filter(Boolean).join(' '))
-    .filter(Boolean)
-}
-
-function formatCoupleInitials(wedding: CoupleNameInput): string {
-  return getCoupleNameOrder(wedding)
-    .map(({ firstName }) => firstName[0] ?? '')
-    .filter(Boolean)
-    .join(' & ')
-}
 
 function formatWeddingTime(time: string, format?: WeddingTimeFormat | null): string {
   // Older event forms stored AM/PM strings. Native time inputs store HH:mm.
@@ -218,9 +184,6 @@ export {
   convertDate,
   dataUrlToFile,
   debounce,
-  formatCoupleFullNames,
-  formatCoupleInitials,
-  formatCoupleNames,
   formatDateHTML5,
   formatDateNumber,
   formatDateStandard,
@@ -228,5 +191,4 @@ export {
   formatWeddingTime,
   generateRandomColor,
   generateTimes,
-  getCoupleNameOrder,
 }

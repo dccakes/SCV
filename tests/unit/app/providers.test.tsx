@@ -117,12 +117,47 @@ describe('Providers', () => {
       )
     })
 
+    it('carries callbackUrl over to the email verification step', () => {
+      window.history.pushState({}, '', '/auth/sign-in?callbackUrl=%2Fdashboard%3Ftab%3Devents')
+
+      renderAndGetNavigate()('/auth/email-verification?email=a%40b.com')
+
+      expect(mockPush).toHaveBeenCalledWith(
+        '/auth/email-verification?email=a%40b.com&callbackUrl=%2Fdashboard%3Ftab%3Devents'
+      )
+    })
+
+    it('preserves a hash fragment on the same-origin verification URL', () => {
+      window.history.pushState({}, '', '/auth/sign-in?callbackUrl=%2Fdashboard')
+
+      renderAndGetNavigate()('/auth/email-verification?email=a%40b.com#code')
+
+      expect(mockPush).toHaveBeenCalledWith(
+        '/auth/email-verification?email=a%40b.com&callbackUrl=%2Fdashboard#code'
+      )
+    })
+
+    it('does not append callback parameters to an external verification URL', () => {
+      window.history.pushState({}, '', '/auth/sign-in?callbackUrl=%2Fdashboard')
+      const externalPath = 'https://attacker.example/auth/email-verification?email=a%40b.com'
+
+      renderAndGetNavigate()(externalPath)
+
+      expect(mockPush).toHaveBeenCalledWith(externalPath)
+    })
+
     it('leaves the email verification path alone when there is no redirectTo', () => {
       window.history.pushState({}, '', '/auth/sign-up')
 
       renderAndGetNavigate()('/auth/email-verification?email=a%40b.com')
 
       expect(mockPush).toHaveBeenCalledWith('/auth/email-verification?email=a%40b.com')
+    })
+
+    it('leaves intentional sign-in navigation from sign-up alone', () => {
+      window.history.pushState({}, '', '/auth/sign-up')
+      renderAndGetNavigate()('/auth/sign-in?redirectTo=%2Fevents')
+      expect(mockPush).toHaveBeenCalledWith('/auth/sign-in?redirectTo=%2Fevents')
     })
 
     it('does not touch other paths', () => {

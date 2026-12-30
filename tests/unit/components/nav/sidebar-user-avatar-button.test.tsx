@@ -1,27 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import SidebarUserAvatarButton from '~/components/nav/sidebar-user-avatar-button'
-import { useWorkspace } from '~/hooks/use-workspace'
-
-jest.mock('~/hooks/use-workspace', () => ({
-  useWorkspace: jest.fn(() => ({
-    workspace: { role: 'admin' },
-  })),
-}))
-
-const mockUseWorkspace = useWorkspace as jest.Mock
 
 describe('SidebarUserAvatarButton', () => {
-  beforeEach(() => {
-    mockUseWorkspace.mockReset()
-    mockUseWorkspace.mockReturnValue({
-      workspace: { role: 'admin' },
-    })
-  })
-
   it('should render profile details and sign out label when expanded', () => {
     render(
       <SidebarUserAvatarButton
+        workspaceRole='admin'
         firstName='Shrek'
         initials='SO'
         isCollapsed={false}
@@ -49,12 +34,9 @@ describe('SidebarUserAvatarButton', () => {
   })
 
   it('renders workspace role label from the active role', () => {
-    mockUseWorkspace.mockReturnValue({
-      workspace: { role: 'viewer' },
-    })
-
     render(
       <SidebarUserAvatarButton
+        workspaceRole='viewer'
         firstName='Lillian'
         initials='QL'
         isCollapsed={false}

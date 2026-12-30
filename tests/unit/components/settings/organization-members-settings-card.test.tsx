@@ -18,6 +18,17 @@ jest.mock('sonner', () => ({
 }))
 
 describe('OrganizationMembersSettingsCard', () => {
+  it('pins the request to the rendered organization and rejects a mismatched response', async () => {
+    mockFetch.mockResolvedValue({ data: { id: 'other' } })
+    render(<OrganizationMembersSettingsCard organizationId='rendered' />)
+    await waitFor(() =>
+      expect(mockFetch).toHaveBeenCalledWith('/organization/get-full-organization', {
+        query: { organizationId: 'rendered' },
+      })
+    )
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
   beforeEach(() => {
     mockFetch.mockReset()
   })
@@ -25,7 +36,7 @@ describe('OrganizationMembersSettingsCard', () => {
   it('shows a loading state before organization data resolves', () => {
     mockFetch.mockImplementation(() => new Promise(() => undefined))
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading organization members...')
     expect(screen.getByRole('button', { name: 'Invite Member' })).toBeDisabled()
@@ -76,7 +87,7 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('Shrek Ogre')).toBeInTheDocument()
@@ -127,7 +138,7 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('Fiona Ogre')).toBeInTheDocument()
@@ -180,7 +191,7 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('Fiona Ogre')).toBeInTheDocument()
@@ -233,7 +244,7 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('Fiona Ogre')).toBeInTheDocument()
@@ -252,7 +263,7 @@ describe('OrganizationMembersSettingsCard', () => {
       error: { message: 'organization/list-invitations failed upstream' },
     })
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('Unable to load organization members.')).toBeInTheDocument()
@@ -325,13 +336,15 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Invite Member' })).toBeEnabled()
     })
 
-    expect(mockFetch).toHaveBeenCalledWith('/organization/list-invitations')
+    expect(mockFetch).toHaveBeenCalledWith('/organization/list-invitations', {
+      query: { organizationId: 'org-seed-shrek-fiona' },
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Invite Member' }))
     fireEvent.change(screen.getByLabelText('Email'), {
@@ -408,7 +421,7 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Edit Role' })).toBeEnabled()
@@ -489,7 +502,7 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByText('Pending Invitations')).toBeInTheDocument()
@@ -553,7 +566,7 @@ describe('OrganizationMembersSettingsCard', () => {
       }
     )
 
-    render(<OrganizationMembersSettingsCard />)
+    render(<OrganizationMembersSettingsCard organizationId='org-seed-shrek-fiona' />)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Remove Fiona Ogre' })).toBeEnabled()

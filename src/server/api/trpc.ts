@@ -38,10 +38,9 @@ import { DomainError } from '~/server/shared/domain-error'
 export const createTRPCContext = async (opts: {
   headers: Headers
   /**
-   * 'rsc' marks in-process server-component callers (set only by `~/trpc/server`); HTTP requests
-   * leave it unset. Never derive this from a request header: those are client-controlled.
+   * The adapter sets the source. Never derive it from client-controlled headers.
    */
-  source?: 'rsc'
+  source?: 'rsc' | 'http'
 }) => {
   const session = await auth.api.getSession({
     headers: opts.headers,
@@ -232,9 +231,24 @@ export const publicProcedure = baseProcedure.use(publicRateLimitMiddleware)
  *
  * @see https://trpc.io/docs/procedures
  */
-export const protectedProcedure = baseProcedure.use(({ ctx, next }) => {
+export const protectedProcedure = baseProcedure.use(({ ctx, next, type, path }) => {
   if (!ctx.auth?.userId) {
     throw new TRPCError({ code: 'UNAUTHORIZED' })
+  }
+  // The tab supplies a precondition, never authority. Keep using the server-resolved scope.
+  if (ctx.source === 'http') {
+    const expected = ctx.headers.get('x-expected-wedding-id')
+    const scopedWrite =
+      type === 'mutation' && path !== 'wedding.create' && path !== 'user.updateProfile'
+    if (
+      (scopedWrite && !expected) ||
+      (expected !== null && expected !== ctx.auth.activeWeddingId)
+    ) {
+      throw new TRPCError({
+        code: 'CONFLICT',
+        message: 'Your active wedding changed. Reload before continuing.',
+      })
+    }
   }
   const authz: AuthzContext = {
     userId: ctx.auth.userId,

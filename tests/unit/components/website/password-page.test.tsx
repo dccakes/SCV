@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
 
 import PasswordPage from '~/components/website/password-page'
 
@@ -13,6 +14,17 @@ function submitPassword(verify: (password: string) => Promise<boolean>) {
 
 describe('PasswordPage', () => {
   beforeEach(() => mockRefresh.mockClear())
+
+  it('should explain incorrect passwords and unavailable retries in Spanish', async () => {
+    const verify = jest.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('busy'))
+    render(<PasswordPage verifyWebsitePassword={verify} />, 'es')
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'demo' } })
+    const unlock = screen.getByRole('button', { name: 'Entrar al sitio' })
+    fireEvent.click(unlock)
+    expect(await screen.findByText(/Contraseña incorrecta/)).toBeInTheDocument()
+    fireEvent.click(unlock)
+    expect(await screen.findByText(/Espera un minuto/)).toBeInTheDocument()
+  })
 
   it('refreshes into the site when the password is right', async () => {
     submitPassword(jest.fn().mockResolvedValue(true))

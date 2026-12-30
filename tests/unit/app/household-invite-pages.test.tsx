@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { createTranslator } from 'next-intl'
+import { messages, renderLocalized as render } from 'tests/unit/i18n/render-localized'
 import {
   Headers as UndiciHeaders,
   Request as UndiciRequest,
@@ -36,26 +38,11 @@ jest.mock('~/server/application/household-invite', () => ({
   },
 }))
 
-const inviteTranslations: Record<string, string> = {
-  saveTheDate: 'Save the date',
-  detailsUpdated: 'Your details were updated.',
-  date: 'Date',
-  location: 'Location',
-  toBeAnnounced: 'To be announced',
-  addToCalendar: 'Add to your calendar',
-  invitedHousehold: 'Invited household',
-  formalInvitationNote:
-    'Formal invitation details will follow. For now, please make sure we have the correct names and mailing address for your household.',
-  updateDetails: 'Update our details',
-  viewWebsite: 'View our website',
-  couldNotOpen: 'We could not open this invitation.',
-  invalidLinkDescription:
-    'This invite link may be expired, mistyped, or opened without the original household link. Please use the save-the-date link you received, or ask the couple for a new one.',
-}
-
+let mockLocale: 'en' | 'es' = 'en'
 jest.mock('next-intl/server', () => ({
-  getLocale: () => Promise.resolve('en'),
-  getTranslations: () => Promise.resolve((key: string) => inviteTranslations[key] ?? key),
+  getLocale: async () => mockLocale,
+  getTranslations: async (namespace: keyof typeof messages.en) =>
+    createTranslator({ locale: mockLocale, messages: messages[mockLocale], namespace }),
 }))
 
 jest.mock('~/components/website/household-invite/invalid-household-invite', () => ({
@@ -72,6 +59,7 @@ jest.mock('~/components/website/household-invite/invalid-household-invite', () =
 
 const inviteData = {
   weddingId: 'wedding-123',
+  isRsvpEnabled: true,
   expiresAt: new Date('2027-06-18T12:00:00.000Z'),
   wedding: {
     groomFirstName: 'Harry',
@@ -108,6 +96,7 @@ const inviteData = {
 
 describe('household invite pages', () => {
   beforeEach(() => {
+    mockLocale = 'en'
     mockCookieGet.mockReset()
     mockRedirect.mockReset()
     mockGetInviteData.mockReset()
@@ -187,13 +176,17 @@ describe('household invite pages', () => {
     // the two events span May 30–31, and the first event's venue is the location.
     expect(screen.getByText('May 30, 2027 – May 31, 2027')).toBeInTheDocument()
     expect(screen.getByText('Hacienda')).toBeInTheDocument()
-    expect(screen.getByText('Harry & Hermione')).toBeInTheDocument()
+    expect(screen.getByText('Hermione & Harry')).toBeInTheDocument()
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
     // No tag-along guests in this household, so the "joining the trip" callout is absent.
     expect(screen.queryByText(/joining the trip/i)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /update our details/i })).toHaveAttribute(
       'href',
       '/w/harry-and-hermione/save-the-date/update'
+    )
+    expect(screen.getByRole('link', { name: /send rsvp/i })).toHaveAttribute(
+      'href',
+      '/w/harry-and-hermione/rsvp'
     )
     expect(screen.getByRole('link', { name: /view our website/i })).toHaveAttribute(
       'href',
@@ -206,7 +199,70 @@ describe('household invite pages', () => {
     const googleLink = screen.getByRole('link', { name: /google calendar/i })
     expect(googleLink).toHaveAttribute('href', expect.stringContaining('dates=20270530%2F20270601'))
     expect(screen.getByRole('link', { name: /outlook/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /apple calendar/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /download \.ics file/i })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['BRIDE_FIRST', 'Boda de Hermione & Harry'],
+    ['GROOM_FIRST', 'Boda de Harry & Hermione'],
+  ] as const)('should preserve the venue and %s order in Spanish calendar entries', async (nameOrder, title) => {
+    mockLocale = 'es'
+    mockCookieGet.mockReturnValue({ value: 'cookie-code' })
+    mockGetInviteData.mockResolvedValue({
+      ...inviteData,
+      wedding: { ...inviteData.wedding, nameOrder },
+    })
+    const InvitePage = (await import('~/app/w/[websiteSubUrl]/save-the-date/page')).default
+    render(
+      await InvitePage({ params: Promise.resolve({ websiteSubUrl: 'harry-and-hermione' }) }),
+      mockLocale
+    )
+
+    expect(screen.getByRole('button', { name: 'Descargar archivo .ics' })).toBeInTheDocument()
+    expect(screen.getByText(/Descarga el archivo .ics.*Calendario de Apple/)).toBeInTheDocument()
+    const google = new URL(
+      screen.getByRole<HTMLAnchorElement>('link', { name: 'Google Calendar' }).href
+    )
+    expect(google.searchParams.get('text')).toBe(title)
+    expect(google.searchParams.get('details')).toContain('Reserva la fecha')
+    expect(google.searchParams.get('location')).toBe('Hacienda')
+    const outlook = new URL(screen.getByRole<HTMLAnchorElement>('link', { name: 'Outlook' }).href)
+    expect(outlook.searchParams.get('subject')).toBe(google.searchParams.get('text'))
+    expect(outlook.searchParams.get('body')).toBe(google.searchParams.get('details'))
+  })
+
+  it('should show the Spanish invitation preview and household update form', async () => {
+    mockLocale = 'es'
+    mockCookieGet.mockReturnValue({ value: 'cookie-code' })
+    mockGetInviteData.mockResolvedValue(inviteData)
+    mockGetPublicWeddingSummary.mockResolvedValue(inviteData.wedding)
+    const params = Promise.resolve({ websiteSubUrl: 'harry-and-hermione' })
+    const { generateMetadata } = await import('~/app/w/[websiteSubUrl]/save-the-date/page')
+    const metadata = await generateMetadata({ params })
+    expect(metadata.title).toContain('Reserva la fecha')
+    expect(metadata.description).toContain('30 de mayo de 2027')
+    const UpdatePage = (await import('~/app/w/[websiteSubUrl]/save-the-date/update/page')).default
+    render(
+      await UpdatePage({ params, searchParams: Promise.resolve({ error: 'save' }) }),
+      mockLocale
+    )
+    expect(screen.getByRole('heading', { name: 'Actualizar nuestros datos' })).toBeInTheDocument()
+    expect(screen.getByText(/No pudimos guardar/)).toBeInTheDocument()
+  })
+
+  it('does not render the RSVP link when RSVP is disabled', async () => {
+    mockCookieGet.mockReturnValue({ value: 'cookie-code' })
+    mockGetInviteData.mockResolvedValue({ ...inviteData, isRsvpEnabled: false })
+    const InvitePage = (await import('~/app/w/[websiteSubUrl]/save-the-date/page')).default
+
+    render(
+      await InvitePage({
+        params: Promise.resolve({ websiteSubUrl: 'harry-and-hermione' }),
+        searchParams: Promise.resolve({}),
+      })
+    )
+
+    expect(screen.queryByRole('link', { name: /send rsvp/i })).not.toBeInTheDocument()
   })
 
   it('themes the invite card with the chosen template and the couple’s Save the Date copy', async () => {
@@ -268,7 +324,7 @@ describe('household invite pages', () => {
     })
 
     expect(mockGetPublicWeddingSummary).toHaveBeenCalledWith('ronald-and-ginny')
-    const expectedTitle = "Save the Date — Ronald & Ginny's Wedding"
+    const expectedTitle = "Save the Date — Ginny & Ronald's Wedding"
     expect(metadata.title).toBe(expectedTitle)
     expect(metadata.openGraph?.title).toBe(expectedTitle)
     expect(metadata.twitter?.title).toBe(expectedTitle)
@@ -290,9 +346,9 @@ describe('household invite pages', () => {
       params: Promise.resolve({ websiteSubUrl: 'ronald-and-ginny' }),
     })
 
-    expect(metadata.title).toBe("Save the Date — Ronald & Ginny's Wedding")
+    expect(metadata.title).toBe("Save the Date — Ginny & Ronald's Wedding")
     expect(metadata.openGraph?.description).toBe(
-      'Ronald & Ginny are getting married. Open your household save the date to confirm your details.'
+      'Ginny & Ronald are getting married. Open your household save the date to confirm your details.'
     )
   })
 
