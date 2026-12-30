@@ -1,4 +1,4 @@
-import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 describe('selectWeddingEvent', () => {
   it('prefers the explicit Wedding Day over a separate ceremony', () => {

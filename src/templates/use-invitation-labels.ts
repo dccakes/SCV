@@ -1,6 +1,6 @@
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import type { WeddingPageData } from '~/server/domains/website/website.types'
-import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export function useInvitationLabels(wedding: WeddingPageData) {
   const t = useTranslations('invite')

@@ -15,13 +15,13 @@ import { requirePermission } from '~/server/authz/permission-checker'
 import { readWorkspaceCapabilities } from '~/server/authz/workspace-capabilities'
 import { eventService } from '~/server/domains/event'
 import { weddingService } from '~/server/domains/wedding'
-import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
 import {
   createWeddingSchema,
   toggleWeddingAddOnSchema,
   updateWeddingSchema,
   weddingDetailsPatchSchema,
 } from '~/server/domains/wedding/wedding.validator'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export const weddingRouter = createTRPCRouter({
   /**

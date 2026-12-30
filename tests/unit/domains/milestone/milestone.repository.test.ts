@@ -145,7 +145,7 @@ describe('MilestoneRepository', () => {
           attestedAt: new Date('2026-04-24T00:00:00.000Z'),
         },
       ],
-      events: [{ date: new Date('2026-09-12T00:00:00.000Z') }],
+      events: [{ name: 'Ceremony', date: new Date('2026-09-12T00:00:00.000Z') }],
       guests: [{ id: 'guest-1' }, { id: 'guest-2' }],
       vendors: [{ category: VendorCategory.VENUE, status: VendorStatus.SELECTED }],
       invitations: [{ rsvp: 'Attending' }],
@@ -160,8 +160,8 @@ describe('MilestoneRepository', () => {
           orderBy: [{ category: 'asc' }, { position: 'asc' }, { createdAt: 'asc' }],
         },
         events: {
-          orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
-          select: { date: true },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: { name: true, date: true },
         },
         guests: {
           select: { id: true },
@@ -197,6 +197,57 @@ describe('MilestoneRepository', () => {
     ])
   })
 
+  describe('wedding date milestones', () => {
+    const dinner = { name: 'Welcome Dinner', date: new Date('2027-06-11') }
+    const ceremony = { name: 'Ceremony', date: new Date('2027-06-12') }
+
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2027-06-11T12:00:00Z'))
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it.each([
+      {
+        scenario: 'Wedding Day takes precedence over an earlier Ceremony',
+        events: [dinner, { ...ceremony, date: dinner.date }, { ...ceremony, name: 'Wedding Day' }],
+        dateStatus: 'done',
+      },
+      {
+        scenario: 'Ceremony follows a welcome dinner',
+        events: [dinner, ceremony],
+        dateStatus: 'done',
+      },
+      {
+        scenario: 'Wedding Day has no date even though Ceremony does',
+        events: [dinner, ceremony, { name: 'Wedding Day', date: null }],
+        dateStatus: 'pending',
+      },
+      {
+        scenario: 'multiple custom events leave the wedding date ambiguous',
+        events: [dinner, { ...ceremony, name: 'Brunch' }],
+        dateStatus: 'pending',
+      },
+    ])('should keep the wedding pending when $scenario', async ({ events, dateStatus }) => {
+      mockWeddingFindUnique.mockResolvedValue({
+        milestones: ['date_set', 'wedding_day'].map((key) => ({ ...milestoneRow, id: key, key })),
+        events,
+        guests: [],
+        vendors: [],
+        invitations: [],
+      })
+
+      const milestones = await repository.findByWeddingIdWithEffectiveStatus('wedding-1')
+
+      expect(milestones).toMatchObject([
+        { key: 'date_set', effectiveStatus: dateStatus },
+        { key: 'wedding_day', effectiveStatus: 'pending' },
+      ])
+    })
+  })
+
   it('returns an empty list when the wedding is not found', async () => {
     mockWeddingFindUnique.mockResolvedValue(null)
 
@@ -218,7 +269,7 @@ describe('MilestoneRepository', () => {
           position: 8,
         },
       ],
-      events: [{ date: new Date('2026-09-12T00:00:00.000Z') }],
+      events: [{ name: 'Ceremony', date: new Date('2026-09-12T00:00:00.000Z') }],
       guests: Array.from({ length: 10 }, (_, index) => ({ id: `guest-${index + 1}` })),
       vendors: [],
       invitations: [

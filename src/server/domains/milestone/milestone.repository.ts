@@ -8,6 +8,7 @@ import type {
   MilestoneUpdateData,
   MilestoneWithEffectiveStatus,
 } from '~/server/domains/milestone/milestone.types'
+import { eventCreationOrder, selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export class MilestoneRepository {
   constructor(private db: PrismaClient) {}
@@ -35,8 +36,8 @@ export class MilestoneRepository {
           orderBy: [{ category: 'asc' }, { position: 'asc' }, { createdAt: 'asc' }],
         },
         events: {
-          orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
-          select: { date: true },
+          orderBy: eventCreationOrder,
+          select: { name: true, date: true },
         },
         guests: {
           select: { id: true },
@@ -54,7 +55,7 @@ export class MilestoneRepository {
       return []
     }
 
-    const primaryEventDate = wedding.events.find((event) => event.date !== null)?.date ?? null
+    const primaryEventDate = selectWeddingEvent(wedding.events)?.date ?? null
     const derivationState = {
       primaryEventDate,
       guestCount: wedding.guests.length,

@@ -22,6 +22,7 @@ import { RSVP_STATUS } from '~/lib/constants/rsvp'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
 import type { EventRepository } from '~/server/domains/event/event.repository'
+import { toEventDate } from '~/server/domains/event/event.rules'
 import type { Event, EventWithStats } from '~/server/domains/event/event.types'
 import type { CreateEventInput, UpdateEventInput } from '~/server/domains/event/event.validator'
 
@@ -67,7 +68,7 @@ export class EventService {
         data: {
           name,
           weddingId,
-          date: data.date ? new Date(`${data.date.slice(0, 10)}T00:00:00.000Z`) : undefined,
+          date: toEventDate(data.date),
           startTime,
           endTime,
           venue,
@@ -193,7 +194,7 @@ export class EventService {
         where: { id: data.eventId },
         data: {
           name: data.eventName,
-          date: data.date ? new Date(`${data.date.slice(0, 10)}T00:00:00.000Z`) : undefined,
+          date: toEventDate(data.date),
           startTime: data.startTime,
           endTime: data.endTime,
           venue: data.venue,

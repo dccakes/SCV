@@ -9,6 +9,29 @@ import {
   updateEventSchema,
 } from '~/server/domains/event/event.validator'
 
+describe.each([
+  { operation: 'create', schema: createEventSchema },
+  { operation: 'update', schema: updateEventSchema },
+])('$operation event dates', ({ schema }) => {
+  const event = { eventId: 'event-123', eventName: 'Ceremony' }
+
+  it('should normalize a single-digit month and day before saving', () => {
+    expect(schema.parse({ ...event, date: '2035-6-2' }).date).toBe('2035-06-02')
+  })
+
+  it.each([
+    '2035-10-101',
+    '2035-02-29',
+    '2035-13-01',
+  ])('should reject an invalid calendar date of %s', (date) => {
+    expect(schema.safeParse({ ...event, date }).success).toBe(false)
+  })
+
+  it.each(['', undefined])('should allow an unset date of %s', (date) => {
+    expect(schema.safeParse({ ...event, date }).success).toBe(true)
+  })
+})
+
 describe('createEventSchema', () => {
   it('should validate a valid event creation input', () => {
     const validInput = {

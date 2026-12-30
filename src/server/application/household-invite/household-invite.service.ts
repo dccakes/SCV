@@ -7,7 +7,6 @@ import { ANALYTICS_ACTIONS, ANALYTICS_SCOPES, buildEventName } from '~/lib/analy
 import { createHouseholdInviteCode } from '~/server/application/household-invite/household-invite-code'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
-import { eventCreationOrder } from '~/server/domains/event/event.repository'
 import { rsvpHouseholdSelect } from '~/server/domains/household/household.repository'
 import type { HouseholdSearchResult } from '~/server/domains/household/household.types'
 import {
@@ -15,9 +14,9 @@ import {
   WebsiteSectionType,
 } from '~/server/domains/website-section/website-section.types'
 import { saveTheDateSectionContentSchema } from '~/server/domains/website-section/website-section.validator'
-import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
 import { captureServerEvent } from '~/server/infrastructure/analytics/capture'
 import { sanitizePayload } from '~/server/infrastructure/analytics/payload'
+import { eventCreationOrder, selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 type HouseholdInviteDb = Pick<PrismaClient, 'household' | 'website' | 'guest' | '$transaction'>
 

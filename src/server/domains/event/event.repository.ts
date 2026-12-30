@@ -5,17 +5,11 @@
  * This layer handles all direct database access for events.
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client'
+import type { PrismaClient } from '@prisma/client'
 
 import { DEFAULT_LIKELIHOOD_WEIGHT, LIKELIHOOD_WEIGHTS, RSVP_STATUS } from '~/lib/constants'
 import type { Event, EventWithQuestions, EventWithStats } from '~/server/domains/event/event.types'
-
-// Events created in one transaction can share a timestamp. Keep the same primary
-// event on the dashboard, website and household invitations.
-export const eventCreationOrder = [
-  { createdAt: 'asc' },
-  { id: 'asc' },
-] satisfies Prisma.EventOrderByWithRelationInput[]
+import { eventCreationOrder } from '~/server/shared/wedding-event.rules'
 
 export class EventRepository {
   constructor(private db: PrismaClient) {}

@@ -18,6 +18,7 @@ import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
 import { checklistSeedingService } from '~/server/domains/checklist'
 import type { EventRepository } from '~/server/domains/event/event.repository'
+import { toEventDate } from '~/server/domains/event/event.rules'
 import type { Event } from '~/server/domains/event/event.types'
 import type { CreateEventInput, UpdateEventInput } from '~/server/domains/event/event.validator'
 
@@ -54,7 +55,7 @@ export class EventManagementService {
         data: {
           name,
           weddingId,
-          date: date ? new Date(date) : undefined,
+          date: toEventDate(date),
           startTime,
           endTime,
           venue,
@@ -134,7 +135,7 @@ export class EventManagementService {
         where: { id: data.eventId },
         data: {
           name: data.eventName,
-          date: data.date ? new Date(data.date) : undefined,
+          date: toEventDate(data.date),
           startTime: data.startTime,
           endTime: data.endTime,
           venue: data.venue,

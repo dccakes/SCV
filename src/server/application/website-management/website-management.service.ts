@@ -24,7 +24,7 @@ import {
 } from '~/server/domains/website-section/website-section.types'
 import { parseSectionContent } from '~/server/domains/website-section/website-section.validator'
 import type { WeddingRepository } from '~/server/domains/wedding/wedding.repository'
-import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export class WebsiteManagementService {
   constructor(

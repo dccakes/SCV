@@ -40,7 +40,7 @@ import type { UserRepository } from '~/server/domains/user/user.repository'
 import type { WebsiteRepository } from '~/server/domains/website/website.repository'
 import { computeWebsiteUrl } from '~/server/domains/website/website.utils'
 import type { WeddingRepository } from '~/server/domains/wedding/wedding.repository'
-import { selectWeddingEvent } from '~/server/domains/wedding/wedding.rules'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export class DashboardService {
   constructor(
