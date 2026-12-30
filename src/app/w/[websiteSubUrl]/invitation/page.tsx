@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { formatCoupleNames } from '~/app/utils/helpers'
 import { loadVisitorWedding } from '~/app/w/[websiteSubUrl]/_lib/load-visitor-wedding'
 import { grantWebsiteAccess } from '~/app/w/[websiteSubUrl]/_lib/website-access'
 import PasswordPage from '~/components/website/password-page'
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: InvitationPageProps): Promise
   return {
     title:
       loadResult.status === 'ready'
-        ? `${t('invitationTitle')} — ${loadResult.weddingData.groomFirstName} & ${loadResult.weddingData.brideFirstName}`
+        ? `${t('invitationTitle')} — ${formatCoupleNames(loadResult.weddingData)}`
         : t('invitationTitle'),
   }
 }

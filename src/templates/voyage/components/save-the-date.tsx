@@ -1,5 +1,7 @@
 import Link from 'next/link'
+import { formatCoupleNames } from '~/app/utils/helpers'
 import { SaveTheDateCalendar } from '~/components/website/save-the-date-calendar'
+import { CoupleNames } from '~/templates/shared/couple-names'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import { useInvitationLabels } from '~/templates/use-invitation-labels'
 import { HeroBackground } from '~/templates/voyage/components/media'
@@ -18,7 +20,7 @@ export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfac
   const heroUrl = website.headerImageUrl ?? website.coverPhotoUrl ?? null
   const venue = weddingData.events[0]?.venue ?? null
   const copy = weddingData.saveTheDate
-  const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
+  const coupleNames = formatCoupleNames(weddingData)
 
   return (
     <main className='w-full'>
@@ -26,9 +28,10 @@ export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfac
         <div className='mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center gap-8 px-6 py-24 text-center text-[#F7F3EC]'>
           <Eyebrow className='text-[#D3BD8A]'>{copy?.eyebrow ?? t('templateTitle')}</Eyebrow>
           <h1 className={`${headingFont} font-light text-5xl italic sm:text-7xl`}>
-            {weddingData.brideFirstName}
-            <span className='mx-3 text-[#D1B879] not-italic'>&amp;</span>
-            {weddingData.groomFirstName}
+            <CoupleNames
+              weddingData={weddingData}
+              separatorClassName='mx-3 text-[#D1B879] not-italic'
+            />
           </h1>
           <GoldRule className='bg-[#D3BD8A]/70' />
           <p

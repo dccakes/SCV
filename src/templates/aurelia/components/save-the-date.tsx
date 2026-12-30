@@ -1,6 +1,8 @@
 import Link from 'next/link'
+import { formatCoupleNames } from '~/app/utils/helpers'
 import { SaveTheDateCalendar } from '~/components/website/save-the-date-calendar'
 import { AureliaHeaderImage } from '~/templates/aurelia/components/media'
+import { CoupleNames } from '~/templates/shared/couple-names'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import { useInvitationLabels } from '~/templates/use-invitation-labels'
 
@@ -10,7 +12,7 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
   const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const venue = weddingData.events[0]?.venue
   const copy = weddingData.saveTheDate
-  const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
+  const coupleNames = formatCoupleNames(weddingData)
 
   return (
     <main className='flex min-h-screen flex-col items-center justify-center gap-10 px-6 py-24 text-center'>
@@ -23,9 +25,10 @@ export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
         {copy?.eyebrow ?? t('templateTitle')}
       </p>
       <h1 className={`${headingFont} text-6xl text-foreground italic sm:text-7xl`}>
-        {weddingData.brideFirstName}
-        <span className='mx-3 font-light text-primary not-italic'>&</span>
-        {weddingData.groomFirstName}
+        <CoupleNames
+          weddingData={weddingData}
+          separatorClassName='mx-3 font-light text-primary not-italic'
+        />
       </h1>
       <div className='flex items-center gap-4 text-muted-foreground'>
         <span className='h-px w-12 bg-border' />

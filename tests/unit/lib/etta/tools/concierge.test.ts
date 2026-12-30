@@ -34,6 +34,7 @@ const mockCtx: EttaContext = {
     groomLastName: 'Doe',
     brideFirstName: 'Jane',
     brideLastName: 'Smith',
+    nameOrder: 'BRIDE_FIRST',
   },
   guestCount: 50,
   eventCount: 2,

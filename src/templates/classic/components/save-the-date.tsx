@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatCoupleNames } from '~/app/utils/helpers'
 import { SaveTheDateCalendar } from '~/components/website/save-the-date-calendar'
 import { ClassicHeaderImage } from '~/templates/classic/components/media'
 import type { TemplateSurfaceProps } from '~/templates/types'
@@ -8,7 +9,7 @@ export function ClassicSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
   const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const venue = weddingData.events[0]?.venue
   const copy = weddingData.saveTheDate
-  const coupleNames = `${weddingData.brideFirstName} & ${weddingData.groomFirstName}`
+  const coupleNames = formatCoupleNames(weddingData)
 
   return (
     <main className='flex min-h-screen w-full items-center justify-center bg-background px-4 py-12 sm:py-20'>

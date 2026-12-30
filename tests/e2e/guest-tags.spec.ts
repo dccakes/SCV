@@ -108,10 +108,13 @@ test.describe('Guest Tags - Cancel does not persist', () => {
     // Open tags modal and select a tag
     await page.getByRole('button', { name: /tags/i }).first().click()
     await expect(page.getByRole('heading', { name: /tags for/i })).toBeVisible()
-    await page.getByRole('checkbox', { name: 'Family' }).click()
+    const family = page.getByRole('checkbox', { name: 'Family' })
+    await family.check()
+    await expect(family).toBeChecked()
 
-    // Cancel instead of saving
+    // Wait for the closing dialog to leave before reopening it.
     await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByRole('heading', { name: /tags for/i })).toBeHidden()
 
     // The tag badge should NOT appear in the form since we cancelled
     // (the Tags button should not show a count badge)
@@ -121,6 +124,7 @@ test.describe('Guest Tags - Cancel does not persist', () => {
     // Reopen the modal - it should show no tags selected (not stale state)
     await tagsButton.click()
     await expect(page.getByRole('heading', { name: /tags for/i })).toBeVisible()
-    expect(await page.getByRole('checkbox', { name: 'Family' }).isChecked()).toBe(false)
+    await expect(family).toBeVisible()
+    await expect(family).not.toBeChecked()
   })
 })

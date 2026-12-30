@@ -1,4 +1,5 @@
 import type { ModelMessage } from 'ai'
+import type { WeddingNameOrder } from '~/lib/couple-names'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 
 // ── Actor Types ──────────────────────────────────────────────────────────────
@@ -37,6 +38,7 @@ export interface EttaContext {
     groomLastName: string
     brideFirstName: string
     brideLastName: string
+    nameOrder: WeddingNameOrder
   }
   guestCount: number
   eventCount: number

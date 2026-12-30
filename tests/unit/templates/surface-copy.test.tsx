@@ -1,7 +1,10 @@
 import { screen } from '@testing-library/react'
 import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
+import { AureliaHome } from '~/templates/aurelia/components/home'
 import { AureliaInvitation } from '~/templates/aurelia/components/invitation'
 import { AureliaSaveTheDate } from '~/templates/aurelia/components/save-the-date'
+import { ClassicHome } from '~/templates/classic/components/home'
+import { ClassicHomeMobile } from '~/templates/classic/components/home-mobile'
 import { ClassicInvitation } from '~/templates/classic/components/invitation'
 import { ClassicSaveTheDate } from '~/templates/classic/components/save-the-date'
 import { VoyageInvitation } from '~/templates/voyage/components/invitation'
@@ -26,6 +29,40 @@ const baseWedding = {
   },
 }
 
+describe.each([
+  ['Classic', ClassicHome],
+  ['Classic mobile', ClassicHomeMobile],
+  ['Aurelia', AureliaHome],
+] as const)('%s home', (_name, Component) => {
+  it('orders the names and initials and formats both ends of the event', () => {
+    const weddingData = {
+      ...baseWedding,
+      groomFirstName: 'Alex',
+      nameOrder: 'GROOM_FIRST',
+      timeFormat: 'TWELVE_HOUR',
+      events: [{ id: '1', name: 'Reception', startTime: '18:30', endTime: '22:00' }],
+    }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Alex\s*&\s*Jane/)
+    expect(screen.getByText('A & J')).toBeInTheDocument()
+    expect(screen.getByText(/6:30 PM [-–] 10:00 PM/)).toBeInTheDocument()
+  })
+})
+
+const renamedCeremony = {
+  ...baseWedding,
+  timeFormat: 'TWENTY_FOUR_HOUR',
+  events: [
+    {
+      name: 'Swamp Ceremony',
+      date: new Date('2027-05-30T12:00:00Z'),
+      startTime: '15:00',
+      venue: 'Old Oak Grove',
+    },
+    { name: 'Wedding Day', date: new Date('2027-05-31'), venue: 'The Inn' },
+  ],
+}
+
 const datedWedding = {
   ...baseWedding,
   website: { ...baseWedding.website, url: 'https://example.com/w/x', isRsvpEnabled: true },
@@ -39,6 +76,25 @@ const saveTheDateComponents = [
 ] as const
 
 describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component) => {
+  it('shows the renamed first event venue even if a later event is named Wedding Day', () => {
+    render(<Component path='/w/x' weddingData={renamedCeremony as never} />)
+    expect(screen.getByText('Old Oak Grove')).toBeInTheDocument()
+  })
+
+  it('renders couple names in the configured order', () => {
+    const { container } = render(
+      <Component path='/w/x' weddingData={{ ...baseWedding, nameOrder: 'GROOM_FIRST' } as never} />
+    )
+
+    expect(container).toHaveTextContent(/John\s*&\s*Jane/)
+  })
+
+  it('omits the separator when only one name is available', () => {
+    const weddingData = { ...baseWedding, groomFirstName: '' }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Jane$/)
+  })
+
   it('should translate the calendar, date and default wording for Spanish guests', () => {
     render(<Component path='/w/x' weddingData={datedWedding as never} />, 'es')
     expect(screen.getByText('Reserva la fecha')).toBeInTheDocument()
@@ -92,6 +148,63 @@ const invitationComponents = [
 ] as const
 
 describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => {
+  it('renders couple names in the configured order', () => {
+    const { container } = render(
+      <Component path='/w/x' weddingData={{ ...baseWedding, nameOrder: 'GROOM_FIRST' } as never} />
+    )
+
+    expect(container).toHaveTextContent(/John Doe.*Jane Smith/)
+  })
+
+  it('omits the second heading and conjunction for a single partner', () => {
+    const weddingData = { ...baseWedding, groomFirstName: '', groomLastName: '' }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Jane Smith')
+    expect(screen.queryByText('and')).not.toBeInTheDocument()
+  })
+
+  it('shows the time and venue of a renamed ceremony', () => {
+    const { container } = render(<Component path='/w/x' weddingData={renamedCeremony as never} />)
+    expect(screen.getAllByText(/May 30, 2027/)).toHaveLength(1)
+    expect(container).toHaveTextContent('15:00')
+    expect(container).toHaveTextContent('Old Oak Grove')
+  })
+
+  it('keeps the date pending when only a later event has a date', () => {
+    const weddingData = {
+      ...baseWedding,
+      date: undefined,
+      events: [
+        { name: 'Welcome', date: null },
+        { name: 'Our big day', date: new Date('2027-05-30T12:00:00Z') },
+      ],
+    }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByText(/date to be announced/i)).toBeInTheDocument()
+    expect(screen.queryByText('May 30, 2027')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['TWELVE_HOUR', '19:30', '7:30 PM'],
+    ['TWENTY_FOUR_HOUR', '7:30 PM', '19:30'],
+  ])('renders the ceremony time in %s format', (timeFormat, startTime, expected) => {
+    const weddingData = {
+      ...baseWedding,
+      timeFormat,
+      events: [{ name: 'Wedding Day', date: new Date('2027-05-30'), startTime }],
+    }
+    const { container } = render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(container).toHaveTextContent(expected)
+  })
+
+  it('keeps the couple’s name and time preferences in Spanish', () => {
+    const weddingData = { ...renamedCeremony, nameOrder: 'GROOM_FIRST', timeFormat: 'TWELVE_HOUR' }
+    const { container } = render(<Component path='/w/x' weddingData={weddingData as never} />, 'es')
+    expect(container).toHaveTextContent(/John Doe\s*y\s*Jane Smith/)
+    expect(container).toHaveTextContent('3:00 PM')
+    expect(container).toHaveTextContent('30 de mayo de 2027')
+  })
+
   it('should translate the invitation while keeping the couple’s message', () => {
     const weddingData = { ...datedWedding, invitation: { message: 'Black tie optional.' } }
     render(<Component path='/w/x' weddingData={weddingData as never} />, 'es')

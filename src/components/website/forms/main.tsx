@@ -75,7 +75,6 @@ export default function MainRsvpForm({
   useConfirmReloadPage(currentStep > 1 && currentStep < numSteps.current)
   useEffect(() => {
     updateRsvpForm({ weddingData })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updateRsvpForm, weddingData])
 
   const submitRsvpForm = api.website.submitPublicRsvpForm.useMutation({

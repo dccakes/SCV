@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { AiOutlineCalendar } from 'react-icons/ai'
 import { IoIosCheckmarkCircleOutline } from 'react-icons/io'
+import { formatWeddingTime } from '~/app/utils/helpers'
 import type { Event, Guest, RsvpFormResponse, StepFormProps } from '~/app/utils/shared-types'
 import { useRsvpForm, useUpdateRsvpForm } from '~/components/contexts/rsvp-form-context'
 import { upsertRsvpResponses } from '~/components/website/forms/rsvp-state'
@@ -50,7 +51,12 @@ export default function EventRsvpForm({
         <div className='flex gap-2'>
           <AiOutlineCalendar size={20} />
           <span>
-            {event.startTime ? t('eventDateTime', { date, time: event.startTime }) : date}
+            {event.startTime
+              ? t('eventDateTime', {
+                  date,
+                  time: formatWeddingTime(event.startTime, rsvpFormData.weddingData.timeFormat),
+                })
+              : date}
           </span>
         </div>
       )}
