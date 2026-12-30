@@ -12,6 +12,7 @@ export const mockSelfFillWeddingData: SelfFillWeddingData = {
   groomLastName: 'Doe',
   brideFirstName: 'Jane',
   brideLastName: 'Smith',
+  nameOrder: 'BRIDE_FIRST',
   events: [
     {
       id: 'event-123',

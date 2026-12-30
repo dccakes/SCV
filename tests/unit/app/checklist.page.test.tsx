@@ -70,7 +70,7 @@ describe('ChecklistPage', () => {
   })
 
   it('fetches checklist data server-side and passes it to the client component', async () => {
-    mockGetRequiredWedding.mockResolvedValue(undefined)
+    mockGetRequiredWedding.mockResolvedValue({ id: 'wedding-123' })
     mockGetTasks.mockResolvedValue([{ id: 'task-1' }])
     mockGetMilestones.mockResolvedValue([{ id: 'milestone-1' }])
     mockGetEvents.mockResolvedValue([{ id: 'event-1' }])
@@ -91,7 +91,7 @@ describe('ChecklistPage', () => {
   })
 
   it('renders the authenticated page shell', async () => {
-    mockGetRequiredWedding.mockResolvedValue(undefined)
+    mockGetRequiredWedding.mockResolvedValue({ id: 'wedding-123' })
     mockGetTasks.mockResolvedValue([])
     mockGetMilestones.mockResolvedValue([])
     mockGetEvents.mockResolvedValue([])

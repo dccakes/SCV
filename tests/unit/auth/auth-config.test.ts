@@ -52,6 +52,7 @@ type AuthConfig = {
     }) => Promise<void>
   }
   rateLimit?: { storage?: string }
+  advanced?: { database?: { joins?: boolean } }
   emailVerification?: {
     sendOnSignUp?: boolean
     sendOnSignIn?: boolean
@@ -114,6 +115,11 @@ describe('auth email verification config', () => {
 
   it('persists rate limits in the database', () => {
     expect(config.rateLimit?.storage).toBe('database')
+  })
+
+  // Better Auth 1.7 moved this from `experimental` and silently ignores the old location.
+  it('loads related auth records with database joins', () => {
+    expect(config.advanced?.database?.joins).toBe(true)
   })
 
   describe('sign-up with an existing email', () => {

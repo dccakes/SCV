@@ -110,6 +110,15 @@ describe('proxy', () => {
     )
   })
 
+  it('lets guests reach the wedding invitation page without opening nested routes', async () => {
+    mockGetSessionCookie.mockReturnValue(null)
+    const invitation = await proxy(createRequest('/w/shrek-and-fiona/invitation'))
+    const nested = await proxy(createRequest('/w/shrek-and-fiona/invitation/edit'))
+
+    expect(invitation.headers.get('location')).toBeNull()
+    expect(nested.headers.get('location')).toContain('/auth/sign-in')
+  })
+
   it('allows unauthenticated users on public routes', async () => {
     mockGetSessionCookie.mockReturnValue(null)
 
@@ -166,6 +175,27 @@ describe('proxy', () => {
     expect(authApiResponse.headers.get('location')).toBeNull()
     expect(blobUploadResponse.headers.get('location')).toBeNull()
     expect(mockGetSessionCookie).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    '/api/og/wedding/shrek-and-fiona',
+    '/w/shrek-and-fiona/icon',
+    '/w/shrek-and-fiona/invitation',
+  ])('lets people without an account reach %s', async (path) => {
+    await proxy(createRequest(path))
+
+    expect(mockRedirect).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    '/api/og/other',
+    '/w/shrek-and-fiona/unknown',
+    '/w/shrek-and-fiona/invitation/extra',
+  ])('still protects %s', async (path) => {
+    mockGetSessionCookie.mockReturnValue(null)
+    await proxy(createRequest(path))
+
+    expect(mockRedirect).toHaveBeenCalled()
   })
 
   it('lets anonymous guests reach the PostHog reverse proxy for events, logs, and traces', async () => {

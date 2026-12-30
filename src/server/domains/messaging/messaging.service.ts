@@ -35,7 +35,7 @@ export class MessagingService {
     weddingId: string,
     channel: Channel
   ): Promise<{ token: string; deepLink: string; expiresAt: Date }> {
-    requirePermission(ctx, { wedding: ['read'] })
+    requirePermission(ctx, { wedding: ['update'] })
 
     const username = env.TELEGRAM_BOT_USERNAME
     if (!username) {

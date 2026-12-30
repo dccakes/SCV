@@ -65,6 +65,24 @@ describe('validateCoupleSession', () => {
     await expect(validateCoupleSession(new Headers())).rejects.toThrow()
   })
 
+  it.each([
+    'viewer',
+    'legacy-editor',
+  ])('rejects %s: Etta is for people who can edit', async (role) => {
+    mockGetSession.mockResolvedValue({ user: { id: 'user-1' }, session: { id: 'session-1' } })
+    mockResolveWorkspaceScope.mockResolvedValue({
+      activeOrganization: { organizationId: 'org-1', role },
+      activeWeddingId: 'wedding-1',
+    })
+
+    await expect(validateCoupleSession(new Headers())).rejects.toEqual(
+      expect.objectContaining({
+        name: 'EttaAuthError',
+        status: 403,
+      } satisfies Partial<EttaAuthError>)
+    )
+  })
+
   it('throws when there is no active wedding in workspace scope', async () => {
     mockGetSession.mockResolvedValue({
       user: { id: 'user-1' },
@@ -129,6 +147,18 @@ describe('validateGuestToken', () => {
 // ── resolveEttaAuth ─────────────────────────────────────────────────────────
 
 describe('resolveEttaAuth', () => {
+  it('rejects a planner conversation from a stale tab', async () => {
+    mockGetSession.mockResolvedValue({ user: { id: 'u' } })
+    mockResolveWorkspaceScope.mockResolvedValue({
+      activeWeddingId: 'b',
+      activeOrganization: { organizationId: 'org-b', role: 'admin' },
+    })
+    const req = new Request('http://localhost/api/etta', {
+      method: 'POST',
+      body: JSON.stringify({ persona: 'planner', weddingId: 'a', messages: [] }),
+    })
+    await expect(resolveEttaAuth(req)).rejects.toThrow(/workspace/i)
+  })
   it('resolves couple auth when no guestToken', async () => {
     mockGetSession.mockResolvedValue({
       user: { id: 'user-1' },
@@ -143,6 +173,7 @@ describe('resolveEttaAuth', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        weddingId: 'wedding-1',
         messages: [{ role: 'user', content: 'hello' }],
       }),
     })
@@ -167,6 +198,7 @@ describe('resolveEttaAuth', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        weddingId: 'wedding-1',
         messages: [
           {
             id: 'msg-1',
@@ -201,6 +233,7 @@ describe('resolveEttaAuth', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        weddingId: 'w1',
         messages: [{ role: 'user', content: 'hello' }],
         persona: 'concierge',
       }),
@@ -244,5 +277,41 @@ describe('resolveEttaAuth', () => {
 
     await expect(resolveEttaAuth(req)).rejects.toThrow()
     expect(mockGetSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('resolveEttaAuth telemetry ids', () => {
+  const guestRequest = async (
+    body: Record<string, unknown>,
+    headers: Record<string, string> = {}
+  ) =>
+    new Request('http://localhost/api/etta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'hello' }],
+        persona: 'concierge',
+        guestToken: await issueGuestToken('wedding-2', 99),
+        ...body,
+      }),
+    })
+
+  it('uses the useChat id as the conversation and the posthog-js header as the replay session', async () => {
+    const result = await resolveEttaAuth(
+      await guestRequest({ id: 'chat_Ab-1' }, { 'x-posthog-session-id': 'replay-1' })
+    )
+
+    expect(result.conversationId).toBe('web:chat_Ab-1')
+    expect(result.browserSessionId).toBe('replay-1')
+  })
+
+  it('ignores missing or malformed client ids instead of failing the chat', async () => {
+    const result = await resolveEttaAuth(await guestRequest({ id: 'x'.repeat(200) }))
+
+    expect(result).not.toHaveProperty('conversationId')
+    expect(result).not.toHaveProperty('browserSessionId')
+    expect((await resolveEttaAuth(await guestRequest({ id: 'a b<script>' }))).conversationId).toBe(
+      undefined
+    )
   })
 })

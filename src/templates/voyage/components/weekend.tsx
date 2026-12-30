@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatWeddingTime, type WeddingTimeFormat } from '~/app/utils/helpers'
 import { Decor } from '~/templates/voyage/components/decor'
 import {
   bodyFont,
@@ -11,14 +12,23 @@ import {
 import { Band, LinkifiedBlurb } from '~/templates/voyage/components/sections'
 import { eventDate, orderedEvents, type VoyageEvent } from '~/templates/voyage/site'
 
+function formatEventTimeRange(event: VoyageEvent, timeFormat?: WeddingTimeFormat): string {
+  if (!event.startTime) return 'Time to be announced'
+  const start = formatWeddingTime(event.startTime, timeFormat)
+  const end = event.endTime ? `–${formatWeddingTime(event.endTime, timeFormat)}` : ''
+  return `${start}${end}`
+}
+
 export function VoyageWeekend({
   events,
   path,
   summary = false,
+  timeFormat,
 }: {
   events: VoyageEvent[]
   path: string
   summary?: boolean
+  timeFormat?: WeddingTimeFormat
 }) {
   const sorted = orderedEvents(events)
   return (
@@ -60,9 +70,7 @@ export function VoyageWeekend({
                   )}
                 </p>
                 <p className={`${headingFont} text-2xl`}>
-                  {event.startTime
-                    ? `${event.startTime}${event.endTime ? `–${event.endTime}` : ''}`
-                    : 'Time to be announced'}
+                  {formatEventTimeRange(event, timeFormat)}
                 </p>
               </div>
               <div className='space-y-4'>

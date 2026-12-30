@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, type ReactNode, useContext, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useState } from 'react'
 
 import type {
   Guest,
@@ -73,18 +73,19 @@ export const useUpdateRsvpForm = () => {
   return useContext(RsvpFormUpdateContext)
 }
 
-export const RsvpFormProvider = ({ children, recognizedHousehold }: RsvpFormProviderProps) => {
+export const RsvpFormProvider = ({
+  children,
+  recognizedHousehold,
+}: Readonly<RsvpFormProviderProps>) => {
   const [rsvpFormData, setRsvpFormData] = useState<RsvpFormState>(() =>
     recognizedHousehold
       ? { ...INITIAL_STATE, matchedHouseholds: [recognizedHousehold], recognized: true }
       : INITIAL_STATE
   )
 
-  const updateFields = (fields: Partial<RsvpFormState>) => {
-    setRsvpFormData((prev) => {
-      return { ...prev, ...fields }
-    })
-  }
+  const updateFields = useCallback((fields: Partial<RsvpFormState>) => {
+    setRsvpFormData((prev) => ({ ...prev, ...fields }))
+  }, [])
 
   return (
     <RsvpFormContext.Provider value={rsvpFormData}>

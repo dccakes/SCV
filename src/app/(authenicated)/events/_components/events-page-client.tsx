@@ -14,6 +14,7 @@ import { EventCard } from '~/app/(authenicated)/events/_components/event-card'
 import { ManageEventGuestsDialog } from '~/app/(authenicated)/events/_components/manage-event-guests-dialog'
 import { ManageEventQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-event-questions-dialog'
 import { ManageGeneralQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-general-questions-dialog'
+import type { WeddingTimeFormat } from '~/app/utils/helpers'
 import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
 import {
   type EventFormData,
@@ -36,10 +37,15 @@ import { api } from '~/trpc/react'
 
 type EventsPageClientProps = Readonly<{
   initialEvents: EventWithStats[]
+  timeFormat?: WeddingTimeFormat
   initialRsvpEventId?: string
 }>
 
-export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPageClientProps) {
+export function EventsPageClient({
+  initialEvents,
+  timeFormat = 'TWENTY_FOUR_HOUR',
+  initialRsvpEventId,
+}: EventsPageClientProps) {
   const canEdit = useCanEdit()
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<EventWithStats | undefined>(undefined)
@@ -333,6 +339,7 @@ export function EventsPageClient({ initialEvents, initialRsvpEventId }: EventsPa
           <EventCard
             key={event.id}
             event={event}
+            timeFormat={timeFormat}
             onEdit={handleEditEvent}
             onDelete={handleDeleteEvent}
             onManageGuests={handleManageGuests}

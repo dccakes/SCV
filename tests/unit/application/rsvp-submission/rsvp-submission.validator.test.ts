@@ -5,6 +5,7 @@
 import {
   answerToQuestionSchema,
   rsvpResponseSchema,
+  submitPublicRsvpSchema,
   submitRsvpSchema,
 } from '~/server/application/rsvp-submission/rsvp-submission.validator'
 
@@ -102,6 +103,16 @@ describe('answerToQuestionSchema', () => {
 
     const result = answerToQuestionSchema.safeParse(invalidInput)
     expect(result.success).toBe(false)
+  })
+
+  it('rejects unknown question types', () => {
+    expect(
+      answerToQuestionSchema.safeParse({
+        questionId: 'question-123',
+        questionType: 'Other',
+        response: 'Custom',
+      }).success
+    ).toBe(false)
   })
 
   it('should require questionType', () => {
@@ -283,5 +294,48 @@ describe('submitRsvpSchema', () => {
 
     const result = submitRsvpSchema.safeParse(invalidInput)
     expect(result.success).toBe(false)
+  })
+})
+
+describe.each([
+  submitRsvpSchema,
+  submitPublicRsvpSchema,
+])('RSVP size limits (schema %#)', (schema) => {
+  const rsvpResponses = Array.from({ length: 100 }, (_, guestId) => ({
+    eventId: 'event',
+    guestId,
+    rsvp: 'Attending',
+  }))
+  const answersToQuestions = Array.from({ length: 100 }, (_, guestId) => ({
+    questionId: 'question',
+    guestId,
+    questionType: 'Text',
+    response: 'Answer',
+  }))
+  const input = { subUrl: 'ash-and-jamie', rsvpResponses, answersToQuestions }
+
+  it('accepts the maximum number of responses and answers', () => {
+    expect(schema.safeParse(input).success).toBe(true)
+  })
+
+  it('rejects more than 100 event responses', () => {
+    expect(
+      schema.safeParse({
+        ...input,
+        rsvpResponses: [...rsvpResponses, { eventId: 'event', guestId: 100, rsvp: 'Declined' }],
+      }).success
+    ).toBe(false)
+  })
+
+  it('rejects more than 100 answers', () => {
+    expect(
+      schema.safeParse({
+        ...input,
+        answersToQuestions: [
+          ...answersToQuestions,
+          { questionId: 'question', guestId: 100, questionType: 'Text', response: 'Answer' },
+        ],
+      }).success
+    ).toBe(false)
   })
 })

@@ -2,8 +2,10 @@ import { convertToModelMessages } from 'ai'
 import { jwtVerify, SignJWT } from 'jose'
 import { auth } from '~/lib/auth'
 import type { EttaRequest } from '~/lib/etta/types'
+import { POSTHOG_SESSION_ID_HEADER, parseTelemetryId } from '~/lib/observability/config'
 import { resolveWorkspaceScope } from '~/server/application/workspace/workspace-scope'
 import type { AuthzContext } from '~/server/authz/authorization.types'
+import { hasPermission } from '~/server/authz/permission-checker'
 
 export class EttaAuthError extends Error {
   constructor(
@@ -40,7 +42,9 @@ async function normalizeMessages(messages: unknown): Promise<EttaRequest['messag
 
 /**
  * Resolves the AuthzContext for the requesting user — Etta operates with
- * the same permissions as the couple member who is chatting.
+ * the same permissions as the couple member who is chatting. View-only users
+ * are refused: Etta is a planning tool, and chatting or resolving suggestions
+ * writes to the wedding.
  */
 export async function validateCoupleSession(
   headers: Headers
@@ -61,6 +65,9 @@ export async function validateCoupleSession(
   }
 
   const authz: AuthzContext = { userId, activeOrganization }
+  if (!hasPermission(authz, { wedding: ['update'] })) {
+    throw new EttaAuthError('You have view-only access to this wedding', 403)
+  }
 
   return { weddingId: activeWeddingId, userId, authz }
 }
@@ -102,16 +109,36 @@ export async function validateGuestToken(
 
 // ── Request Resolution ──────────────────────────────────────────────────────
 
+/**
+ * PostHog AI observability grouping: the `useChat` id (one per conversation)
+ * and the posthog-js session id header (links the trace to its replay).
+ */
+function resolveTelemetryIds(
+  req: Request,
+  body: { id?: unknown }
+): Pick<EttaRequest, 'conversationId' | 'browserSessionId'> {
+  const chatId = parseTelemetryId(body.id)
+  const browserSessionId = parseTelemetryId(req.headers.get(POSTHOG_SESSION_ID_HEADER))
+  return {
+    ...(chatId ? { conversationId: `web:${chatId}` } : {}),
+    ...(browserSessionId ? { browserSessionId } : {}),
+  }
+}
+
 export async function resolveEttaAuth(req: Request): Promise<EttaRequest> {
   const body = await req.json()
   const { messages, persona, guestToken } = body
   const modelMessages = await normalizeMessages(messages)
+  const telemetryIds = resolveTelemetryIds(req, body)
 
   if (persona === 'concierge' && guestToken) {
     const { weddingId, guestId } = await validateGuestToken(guestToken)
-    return { actor: 'guest', weddingId, guestId, messages: modelMessages }
+    return { actor: 'guest', weddingId, guestId, messages: modelMessages, ...telemetryIds }
   }
 
   const { weddingId, authz } = await validateCoupleSession(req.headers)
-  return { actor: 'couple', weddingId, authz, messages: modelMessages }
+  if (body.weddingId !== weddingId) {
+    throw new EttaAuthError('Workspace changed. Reload before continuing.', 412)
+  }
+  return { actor: 'couple', weddingId, authz, messages: modelMessages, ...telemetryIds }
 }

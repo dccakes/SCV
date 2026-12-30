@@ -1,12 +1,12 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { formatCoupleNames } from '~/app/utils/helpers'
 import AuthenticatedAppShell from '~/components/layout/authenticated-app-shell'
+import { WorkspaceBoundary } from '~/components/layout/workspace-boundary'
 import { auth } from '~/lib/auth'
 import { getUserFirstName, getUserInitials } from '~/lib/user-display'
-import { resolveWorkspaceScope } from '~/server/application/workspace/workspace-scope'
 import { isAccessError } from '~/server/authz/auth-error-helpers'
-import { readWorkspaceCapabilities } from '~/server/authz/workspace-capabilities'
 import { api } from '~/trpc/server'
 
 type AuthenticatedLayoutFrameProps = {
@@ -24,17 +24,11 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
     redirect('/auth/sign-in')
   }
 
-  const workspaceScope = await resolveWorkspaceScope({
-    session,
-    userId,
-  })
+  // Share the request-scoped tRPC context used to render the page.
+  const { weddingId, capabilities } = await api.wedding.getWorkspace()
+  if (!weddingId || !capabilities.canViewPlanning) redirect('/')
 
-  const workspaceCapabilities = readWorkspaceCapabilities(workspaceScope.activeOrganization?.role)
-  if (!workspaceCapabilities.canViewPlanning) {
-    redirect('/')
-  }
-
-  const canEditPlanning = workspaceCapabilities.canEditPlanning
+  const { canEditPlanning } = capabilities
   // Etta's tools are overwhelmingly write actions, so viewers don't get the panel.
   const ettaPanelVisible = showEttaPanel && canEditPlanning
 
@@ -43,10 +37,7 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
   let weddingLocation: string | undefined
   try {
     const details = await api.wedding.getDetails()
-    const brideFirstName = details?.brideFirstName?.trim() ?? ''
-    const groomFirstName = details?.groomFirstName?.trim() ?? ''
-    coupleName =
-      brideFirstName && groomFirstName ? `${brideFirstName} & ${groomFirstName}` : undefined
+    coupleName = details ? formatCoupleNames(details) || undefined : undefined
     weddingDate = details?.weddingDate
       ? new Date(details.weddingDate).toLocaleDateString('en-us', {
           weekday: 'long',
@@ -65,31 +56,21 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
   const currentUserFirstName = getUserFirstName(session?.user?.name, session?.user?.email)
   const currentUserInitials = getUserInitials(session?.user?.name, session?.user?.email)
 
-  let weddingId: string | undefined
-  if (ettaPanelVisible) {
-    try {
-      const wedding = await api.wedding.getActive()
-      weddingId = wedding?.id
-    } catch (error) {
-      if (!isAccessError(error)) {
-        throw error
-      }
-    }
-  }
-
   return (
-    <AuthenticatedAppShell
-      coupleName={coupleName}
-      currentUserFirstName={currentUserFirstName}
-      currentUserInitials={currentUserInitials}
-      weddingDate={weddingDate}
-      weddingLocation={weddingLocation}
-      showEttaPanel={ettaPanelVisible}
-      canEditPlanning={canEditPlanning}
-      weddingId={weddingId}
-      isEttaConfigured={isEttaConfigured}
-    >
-      {children}
-    </AuthenticatedAppShell>
+    <WorkspaceBoundary weddingId={weddingId}>
+      <AuthenticatedAppShell
+        coupleName={coupleName}
+        currentUserFirstName={currentUserFirstName}
+        currentUserInitials={currentUserInitials}
+        weddingDate={weddingDate}
+        weddingLocation={weddingLocation}
+        showEttaPanel={ettaPanelVisible}
+        canEditPlanning={canEditPlanning}
+        weddingId={weddingId}
+        isEttaConfigured={isEttaConfigured}
+      >
+        {children}
+      </AuthenticatedAppShell>
+    </WorkspaceBoundary>
   )
 }

@@ -12,7 +12,16 @@ import { isVoyagePage } from '~/templates/voyage/site'
 const isPostHogProxyPath = (pathname: string): boolean =>
   pathname === POSTHOG_PROXY_PATH || pathname.startsWith(`${POSTHOG_PROXY_PATH}/`)
 
-const PUBLIC_PREFIXES = ['/auth', '/api/auth', '/join', '/blog', '/api/webhooks', '/api/cron']
+const PUBLIC_PREFIXES = [
+  '/auth',
+  '/api/auth',
+  '/join',
+  '/blog',
+  '/api/webhooks',
+  '/api/cron',
+  // Link previews, fetched by apps such as WhatsApp and iMessage.
+  '/api/og/wedding',
+]
 
 // Guest-facing tRPC procedures that must be reachable without a session. The
 // wedding-website RSVP flow and the /join/[token] self-registration page call
@@ -44,6 +53,9 @@ const PUBLIC_EXACT_PATHS = ['/', '/api/blob/upload', '/api/locale', '/pricing', 
 const isReservedSlug = (slug: string): boolean =>
   reservedWebsiteRootSegmentsSet.has(slug) || slug.startsWith('auth') || slug.startsWith('join')
 
+// `icon` is the browser tab icon, not a page, but follows the same path shape.
+const PUBLIC_WEBSITE_PAGES = new Set(['rsvp', 'save-the-date', 'invitation', 'icon'])
+
 const isPublicWebsitePath = (pathname: string): boolean => {
   const segments = pathname.split('/').filter(Boolean)
 
@@ -57,8 +69,7 @@ const isPublicWebsitePath = (pathname: string): boolean => {
     if (segments.length === 2) return true
     // Each content route still enforces website password/invite access itself.
     if (segments.length === 3 && segments[2] && isVoyagePage(segments[2])) return true
-    if (segments.length === 3 && segments[2] === 'rsvp') return true
-    if (segments.length === 3 && segments[2] === 'save-the-date') return true
+    if (segments.length === 3 && segments[2] && PUBLIC_WEBSITE_PAGES.has(segments[2])) return true
     if (segments.length === 4 && segments[2] === 'save-the-date') return true
     return false
   }

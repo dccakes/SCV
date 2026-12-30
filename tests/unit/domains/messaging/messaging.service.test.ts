@@ -127,7 +127,7 @@ describe('MessagingService', () => {
     it('checks permission via requirePermission', async () => {
       mockCreatePairingTokenFn.mockResolvedValue(mockPairingToken)
       await service.createPairingToken(ctx, 'wedding-123', 'telegram')
-      expect(mockRequirePermission).toHaveBeenCalledWith(ctx, { wedding: ['read'] })
+      expect(mockRequirePermission).toHaveBeenCalledWith(ctx, { wedding: ['update'] })
     })
   })
 

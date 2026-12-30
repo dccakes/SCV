@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { Dispatch, SetStateAction } from 'react'
 import { FaCircleCheck } from 'react-icons/fa6'
 import { RxCrossCircled } from 'react-icons/rx'
+import { formatCoupleNames } from '~/app/utils/helpers'
 import type { Event, RsvpFormResponse } from '~/app/utils/shared-types'
 import { useRsvpForm } from '~/components/contexts/rsvp-form-context'
 
@@ -19,17 +19,14 @@ export default function RsvpConfirmation({ basePath, setCurrentStep }: RsvpConfi
   return (
     <div className='flex flex-col pt-5 pb-8'>
       <h2 className='text-2xl tracking-widest'>
-        {t('confirmationTitle', {
-          groomFirstName: rsvpFormData.weddingData.groomFirstName ?? '',
-          brideFirstName: rsvpFormData.weddingData.brideFirstName ?? '',
-        })}
+        {t('confirmationTitle', { coupleNames: formatCoupleNames(rsvpFormData.weddingData) })}
       </h2>
-      <Link
+      <a
         className={`my-5 bg-gray-700 py-3 text-center text-white text-xl tracking-wide`}
         href={basePath}
       >
         {t('backToHomepage')}
-      </Link>
+      </a>
       <div className='flex justify-between border-b-2 py-4'>
         <h2 className='text-xl'>{t('yourRsvpResponse')}</h2>
         <button type='button' className='border-b-2 py-1' onClick={() => setCurrentStep(3)}>

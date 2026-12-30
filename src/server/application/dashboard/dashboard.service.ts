@@ -84,6 +84,8 @@ export class DashboardService {
       groomLastName: string
       brideFirstName: string
       brideLastName: string
+      nameOrder: WeddingData['nameOrder']
+      timeFormat: WeddingData['timeFormat']
     }
   ): Promise<DashboardData | null> {
     const weddingId = wedding.id
@@ -111,7 +113,7 @@ export class DashboardService {
       // For now, return minimal wedding data without website
     }
 
-    // Get wedding date and location from the first event (created as "Ceremony" during onboarding)
+    // The first event supplies the wedding date and location throughout the application.
     const primaryEvent = events[0]
     const weddingDate = primaryEvent?.date
     const weddingLocation = primaryEvent?.venue
@@ -133,6 +135,7 @@ export class DashboardService {
     })
 
     return {
+      weddingId,
       weddingData,
       totalGuests,
       totalEvents: events.length,
@@ -199,6 +202,8 @@ export class DashboardService {
       groomLastName: string
       brideFirstName: string
       brideLastName: string
+      nameOrder: WeddingData['nameOrder']
+      timeFormat: WeddingData['timeFormat']
     },
     weddingDate: Date | null | undefined,
     weddingLocation: string | null | undefined
@@ -229,6 +234,8 @@ export class DashboardService {
 
     return {
       website: websiteWithQuestions,
+      nameOrder: wedding.nameOrder,
+      timeFormat: wedding.timeFormat,
       groomFirstName: wedding.groomFirstName,
       groomLastName: wedding.groomLastName,
       brideFirstName: wedding.brideFirstName,

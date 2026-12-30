@@ -49,6 +49,8 @@ describe('WeddingSettingsForm', () => {
     render(wrap(false, <WeddingSettingsForm initialData={initialData} />))
     expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument()
     expect(screen.getByDisplayValue('Shrek')).toBeDisabled()
+    expect(screen.getByLabelText('Couple name order')).toBeDisabled()
+    expect(screen.getByLabelText('Time format')).toBeDisabled()
   })
 })
 
@@ -91,7 +93,7 @@ describe('OrganizationMembersSettingsCard for viewers', () => {
   })
 
   it('lists members without any write controls', async () => {
-    render(wrap(false, <OrganizationMembersSettingsCard />))
+    render(wrap(false, <OrganizationMembersSettingsCard organizationId='org-1' />))
     await waitFor(() => expect(screen.getByText('Shrek Ogre')).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: 'Invite Member' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit Role' })).not.toBeInTheDocument()

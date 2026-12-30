@@ -1,7 +1,13 @@
 import { render, screen } from '@testing-library/react'
+import { createTranslator } from 'next-intl'
 import { createElement, type ReactNode } from 'react'
-
 import RsvpPage, { generateMetadata } from '~/app/w/[websiteSubUrl]/rsvp/page'
+import en from '~/i18n/messages/en.json'
+
+jest.mock('next-intl/server', () => ({
+  getTranslations: async (namespace: keyof typeof en) =>
+    createTranslator({ locale: 'en', messages: en, namespace }),
+}))
 
 const mockFetchWeddingData = jest.fn()
 const mockCookiesGet = jest.fn()
@@ -55,6 +61,21 @@ describe('rsvp page loader', () => {
     mockCookiesGet.mockReset()
     mockCookiesGet.mockReturnValue(undefined)
     mockNotFound.mockReset()
+  })
+
+  it.each([
+    ['BRIDE_FIRST', 'Jane Smith & John Doe — RSVP'],
+    ['GROOM_FIRST', 'John Doe & Jane Smith — RSVP'],
+  ])('uses %s for the RSVP page title', async (nameOrder, title) => {
+    mockFetchWeddingData.mockResolvedValue({
+      groomFirstName: 'John',
+      groomLastName: 'Doe',
+      brideFirstName: 'Jane',
+      brideLastName: 'Smith',
+      nameOrder,
+    })
+    const params = Promise.resolve({ websiteSubUrl: 'john-and-jane' })
+    expect((await generateMetadata({ params })).title).toBe(title)
   })
 
   it('loads the same suburl for metadata and page rendering', async () => {

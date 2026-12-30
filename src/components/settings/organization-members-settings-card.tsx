@@ -71,6 +71,7 @@ type FullOrganizationResponse = Organization & {
 }
 
 type Invitation = {
+  organizationId?: string
   email?: string | null
   expiresAt?: string | Date | null
   id: string
@@ -104,8 +105,14 @@ function getInitials(name?: string | null, email?: string | null) {
   return getUserInitials(name, email)
 }
 
-async function authGet<T>(path: string, fallbackMessage: string): Promise<T> {
-  const result = (await authClient.$fetch(path)) as AuthFetchResult<T>
+async function authGet<T>(
+  path: string,
+  organizationId: string,
+  fallbackMessage: string
+): Promise<T> {
+  const result = (await authClient.$fetch(path, {
+    query: { organizationId },
+  })) as AuthFetchResult<T>
 
   if (result.error) {
     throw new Error(fallbackMessage)
@@ -123,10 +130,16 @@ async function authPost<T>(
   body: Record<string, unknown>,
   fallbackMessage: string
 ): Promise<T> {
-  const result = (await authClient.$fetch(path, {
-    body,
-    method: 'POST',
-  })) as AuthFetchResult<T>
+  let result: AuthFetchResult<T>
+
+  try {
+    result = (await authClient.$fetch(path, {
+      body,
+      method: 'POST',
+    })) as AuthFetchResult<T>
+  } catch {
+    throw new Error(fallbackMessage)
+  }
 
   if (result.error) {
     throw new Error(fallbackMessage)
@@ -139,13 +152,16 @@ async function authPost<T>(
   return result.data
 }
 
-async function fetchOrganizationState(): Promise<Omit<OrganizationState, 'error' | 'isLoading'>> {
+async function fetchOrganizationState(
+  organizationId: string
+): Promise<Omit<OrganizationState, 'error' | 'isLoading'>> {
   const organization = await authGet<FullOrganizationResponse>(
     '/organization/get-full-organization',
+    organizationId,
     'Unable to load organization.'
   )
 
-  if (!organization?.id) {
+  if (!organizationId || organization?.id !== organizationId) {
     throw new Error('No active organization found.')
   }
 
@@ -176,9 +192,14 @@ async function fetchOrganizationState(): Promise<Omit<OrganizationState, 'error'
   try {
     const invitations = await authGet<Invitation[]>(
       '/organization/list-invitations',
+      organizationId,
       'Unable to load organization invitations.'
     )
-    pendingInvitations = invitations.filter((invitation) => invitation.status === 'pending')
+    pendingInvitations = invitations.filter(
+      (invitation) =>
+        (!invitation.organizationId || invitation.organizationId === organizationId) &&
+        invitation.status === 'pending'
+    )
   } catch {
     pendingInvitations = []
   }
@@ -192,7 +213,9 @@ async function fetchOrganizationState(): Promise<Omit<OrganizationState, 'error'
   }
 }
 
-export function OrganizationMembersSettingsCard() {
+export function OrganizationMembersSettingsCard({
+  organizationId,
+}: Readonly<{ organizationId: string }>) {
   const canEdit = useCanEdit()
   const [state, setState] = useState<OrganizationState>(initialState)
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false)
@@ -207,7 +230,7 @@ export function OrganizationMembersSettingsCard() {
       isLoading: true,
     }))
 
-    void fetchOrganizationState()
+    void fetchOrganizationState(organizationId)
       .then((nextState) => {
         if (!isActive) return
         setState({
@@ -232,7 +255,7 @@ export function OrganizationMembersSettingsCard() {
     return () => {
       isActive = false
     }
-  }, [])
+  }, [organizationId])
 
   useEffect(() => loadOrganizationState(), [loadOrganizationState])
 

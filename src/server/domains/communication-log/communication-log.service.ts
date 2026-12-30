@@ -11,6 +11,7 @@
 // biome-ignore lint/style/noRestrictedImports: cross-domain read-only aggregation requires direct DB access for derived timeline events
 import type { PrismaClient } from '@prisma/client'
 import { TRPCError } from '@trpc/server'
+import { RSVP_STATUS } from '~/lib/constants/rsvp'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
 import type { CommunicationLogRepository } from '~/server/domains/communication-log/communication-log.repository'
@@ -67,20 +68,32 @@ export class CommunicationLogService {
       })
     }
 
-    // Invitations → INVITATION_SENT and RSVP_RECEIVED entries
+    // Invitations → INVITATION_SENT and RSVP_RECEIVED entries.
+    // INVITATION_SENT comes only from a recorded sentAt, never from RSVP status.
+    // A household is marked sent together, so its guests share one timestamp:
+    // log one entry per event and send time rather than one per guest.
+    const loggedSends = new Set<string>()
     for (const inv of invitations) {
       const eventName = inv.event.name
       const guestName = `${inv.guest.firstName} ${inv.guest.lastName}`
 
-      entries.push({
-        type: 'INVITATION_SENT',
-        message: `Invitation sent for ${eventName}`,
-        date: inv.invitedAt,
-        eventId: inv.eventId,
-        eventName,
-      })
+      if (inv.sentAt) {
+        const sendKey = `${inv.eventId}:${inv.sentAt.getTime()}`
+        if (!loggedSends.has(sendKey)) {
+          loggedSends.add(sendKey)
+          entries.push({
+            type: 'INVITATION_SENT',
+            message: `Invitation sent for ${eventName}`,
+            date: inv.sentAt,
+            eventId: inv.eventId,
+            eventName,
+          })
+        }
+      }
 
-      if (inv.submittedAt) {
+      // Resetting or re-inviting a guest preserves the previous submission timestamp.
+      const hasResponse = inv.rsvp === RSVP_STATUS.ATTENDING || inv.rsvp === RSVP_STATUS.DECLINED
+      if (inv.submittedAt && hasResponse) {
         entries.push({
           type: 'RSVP_RECEIVED',
           message: `${guestName} RSVP'd ${inv.rsvp} for ${eventName}`,
@@ -162,7 +175,7 @@ export class CommunicationLogService {
       select: {
         eventId: true,
         rsvp: true,
-        invitedAt: true,
+        sentAt: true,
         submittedAt: true,
         event: { select: { name: true } },
         guest: { select: { firstName: true, lastName: true } },

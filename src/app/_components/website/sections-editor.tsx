@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { SingleImageUpload } from '~/app/_components/website/image-upload'
 import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
+import { useWorkspaceDraft } from '~/components/layout/workspace-boundary'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
@@ -83,6 +84,13 @@ type SectionCardProps = {
   initialEnabled: boolean
 }
 
+// Keep nested FAQ answers, travel notes and other text easy to copy without JSON escaping.
+function draftText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (!value || typeof value !== 'object') return ''
+  return Object.values(value).map(draftText).filter(Boolean).join('\n')
+}
+
 function SectionCard({ entry, initialContent, initialEnabled }: SectionCardProps) {
   const router = useRouter()
   const canEdit = useCanEdit()
@@ -94,15 +102,21 @@ function SectionCard({ entry, initialContent, initialEnabled }: SectionCardProps
     onError: (error) => {
       toast.error(error.message || `Unable to save the ${entry.label} section.`)
     },
-    onSuccess: () => {
+    onSuccess: (_, saved) => {
       toast.success(`${entry.label} saved`)
-      setBaseline(JSON.stringify({ initialContent: content, initialEnabled: isEnabled }))
+      setBaseline(
+        JSON.stringify({ initialContent: saved.content, initialEnabled: saved.isEnabled })
+      )
       router.refresh()
     },
   })
 
   const hasChanges =
     baseline !== JSON.stringify({ initialContent: content, initialEnabled: isEnabled })
+
+  useWorkspaceDraft(
+    hasChanges ? `${entry.label} (${isEnabled ? 'On' : 'Off'})\n${draftText(content)}` : null
+  )
 
   const save = () => {
     upsertSection.mutate({

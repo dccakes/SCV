@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-
+import { screen } from '@testing-library/react'
+import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
 import { EnvelopeReveal } from '~/components/website/household-invite/envelope-reveal'
 
 const setMatchMedia = (matches: boolean) => {
@@ -19,16 +19,23 @@ const setMatchMedia = (matches: boolean) => {
   })
 }
 
-const renderReveal = () =>
+const renderReveal = (locale: 'en' | 'es' = 'en') =>
   render(
     <EnvelopeReveal coupleNames='Diego & Laura' websiteSubUrl='diego-and-laura'>
       <div>Invite card body</div>
-    </EnvelopeReveal>
+    </EnvelopeReveal>,
+    locale
   )
 
 describe('EnvelopeReveal', () => {
   afterEach(() => {
     window.sessionStorage.clear()
+  })
+
+  it('should show the invitation greeting in Spanish', () => {
+    setMatchMedia(false)
+    renderReveal('es')
+    expect(screen.getByText('¡Te invitamos!')).toBeInTheDocument()
   })
 
   it('plays the envelope intro on the first visit of a session', () => {

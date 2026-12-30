@@ -7,6 +7,7 @@ const mockToggleGuestForm = jest.fn()
 const mockRefresh = jest.fn()
 const mockHouseholdUpdateMutate = jest.fn()
 const mockDashboardInvalidate = jest.fn()
+const mockSetHouseholdSentMutate = jest.fn()
 let shouldMutationFail = false
 let deferMutationResolution = false
 let pendingMutationSuccess: (() => void) | undefined
@@ -148,6 +149,12 @@ jest.mock('~/trpc/react', () => ({
       update: {
         useMutation: () => ({ mutate: jest.fn(), isPending: false }),
       },
+      setHouseholdSent: {
+        useMutation: () => ({
+          mutate: (...args: unknown[]) => mockSetHouseholdSentMutate(...args),
+          isPending: false,
+        }),
+      },
     },
     householdInvite: {
       generateLink: {
@@ -237,6 +244,7 @@ const households: HouseholdWithGuests[] = [
             submittedBy: null,
             submittedAt: null,
             invitedAt: new Date('2026-01-01T00:00:00.000Z'),
+            sentAt: null,
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             updatedAt: new Date('2026-01-01T00:00:00.000Z'),
           },
@@ -250,6 +258,7 @@ const households: HouseholdWithGuests[] = [
             submittedBy: null,
             submittedAt: null,
             invitedAt: new Date('2026-01-01T00:00:00.000Z'),
+            sentAt: null,
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             updatedAt: new Date('2026-01-01T00:00:00.000Z'),
           },
@@ -279,6 +288,7 @@ const households: HouseholdWithGuests[] = [
             submittedBy: null,
             submittedAt: null,
             invitedAt: new Date('2026-01-01T00:00:00.000Z'),
+            sentAt: null,
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             updatedAt: new Date('2026-01-01T00:00:00.000Z'),
           },
@@ -351,6 +361,7 @@ const householdsWithSecondFamily: HouseholdWithGuests[] = [
             submittedBy: null,
             submittedAt: null,
             invitedAt: new Date('2026-01-02T00:00:00.000Z'),
+            sentAt: null,
             createdAt: new Date('2026-01-02T00:00:00.000Z'),
             updatedAt: new Date('2026-01-02T00:00:00.000Z'),
           },
@@ -400,6 +411,7 @@ const householdsWithFilteredGuests: {
               submittedBy: null,
               submittedAt: null,
               invitedAt: new Date('2026-01-03T00:00:00.000Z'),
+              sentAt: null,
               createdAt: new Date('2026-01-03T00:00:00.000Z'),
               updatedAt: new Date('2026-01-03T00:00:00.000Z'),
             },
@@ -1054,6 +1066,151 @@ describe('GuestsView', () => {
     expect(manageLink).toHaveAttribute('href', '/events?eventId=event-1&tab=rsvps')
   })
 
+  it('marks the household invitation to an event as sent', () => {
+    mockSetHouseholdSentMutate.mockClear()
+
+    render(
+      <GuestsView
+        events={events}
+        households={households}
+        selectedEventId='event-1'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+    fireEvent.click(screen.getByRole('button', { name: /mark wedding day invitation as sent/i }))
+
+    expect(mockSetHouseholdSentMutate).toHaveBeenCalledWith({
+      householdId: 'household-1',
+      eventId: 'event-1',
+      sent: true,
+    })
+  })
+
+  it('shows when the invitation was sent and lets the couple undo it', () => {
+    mockSetHouseholdSentMutate.mockClear()
+    const sentAt = new Date('2026-03-15T12:00:00.000Z')
+    const householdsSent: HouseholdWithGuests[] = [
+      {
+        ...households[0],
+        guests: households[0].guests.map((guest) => ({
+          ...guest,
+          invitations: guest.invitations.map((invitation) =>
+            invitation.eventId === 'event-1' ? { ...invitation, sentAt } : invitation
+          ),
+        })),
+      },
+    ]
+
+    render(
+      <GuestsView
+        events={events}
+        households={householdsSent}
+        selectedEventId='event-1'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+
+    // Same formatter the drawer's timeline uses, so this holds in any timezone
+    expect(screen.getByText(`Sent ${sentAt.toLocaleDateString()}`)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /mark wedding day invitation as sent/i })
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /undo wedding day invitation sent/i }))
+
+    expect(mockSetHouseholdSentMutate).toHaveBeenCalledWith({
+      householdId: 'household-1',
+      eventId: 'event-1',
+      sent: false,
+    })
+  })
+
+  it('shows a partial send and still offers to mark the rest or undo', () => {
+    mockSetHouseholdSentMutate.mockClear()
+    const sentAt = new Date('2026-03-15T12:00:00.000Z')
+    // Only Alex's event-1 invitation is sent; Jamie was invited later
+    const householdsPartial: HouseholdWithGuests[] = [
+      {
+        ...households[0],
+        guests: households[0].guests.map((guest) => ({
+          ...guest,
+          invitations: guest.invitations.map((invitation) =>
+            invitation.eventId === 'event-1' && guest.id === 1
+              ? { ...invitation, sentAt }
+              : invitation
+          ),
+        })),
+      },
+    ]
+
+    render(
+      <GuestsView
+        events={events}
+        households={householdsPartial}
+        selectedEventId='event-1'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+
+    expect(screen.getByText('Sent to 1 of 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /mark wedding day invitation as sent/i }))
+    expect(mockSetHouseholdSentMutate).toHaveBeenLastCalledWith({
+      householdId: 'household-1',
+      eventId: 'event-1',
+      sent: true,
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /undo wedding day invitation sent/i }))
+    expect(mockSetHouseholdSentMutate).toHaveBeenLastCalledWith({
+      householdId: 'household-1',
+      eventId: 'event-1',
+      sent: false,
+    })
+  })
+
+  it('does not offer to mark sent when nobody in the household is invited to the event', () => {
+    const householdsNotInvited: HouseholdWithGuests[] = [
+      {
+        ...households[0],
+        guests: households[0].guests.map((guest) => ({
+          ...guest,
+          invitations: guest.invitations.map((invitation) =>
+            invitation.eventId === 'event-1' ? { ...invitation, rsvp: 'Not Invited' } : invitation
+          ),
+        })),
+      },
+    ]
+
+    render(
+      <GuestsView
+        events={events}
+        households={householdsNotInvited}
+        selectedEventId='event-1'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+
+    expect(
+      screen.queryByRole('button', { name: /mark wedding day invitation as sent/i })
+    ).not.toBeInTheDocument()
+  })
+
   it('should reset drawer values when drawer is discarded and closed', () => {
     render(
       <GuestsView
@@ -1386,12 +1543,16 @@ describe('GuestsView', () => {
 })
 
 describe('GuestsView permissions', () => {
-  const renderView = (canEditPlanning: boolean, selectedEventId = 'all') =>
+  const renderView = (
+    canEditPlanning: boolean,
+    selectedEventId = 'all',
+    shownHouseholds = households
+  ) =>
     render(
       <WorkspaceCapabilitiesProvider canEditPlanning={canEditPlanning}>
         <GuestsView
           events={events}
-          households={households}
+          households={shownHouseholds}
           selectedEventId={selectedEventId}
           setPrefillHousehold={jest.fn()}
           setPrefillEvent={jest.fn()}
@@ -1420,6 +1581,28 @@ describe('GuestsView permissions', () => {
     expect(screen.queryByRole('button', { name: 'Delete party' })).not.toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Add a note...')).not.toBeInTheDocument()
     expect(screen.queryByText('Drag slider to set likelihood')).not.toBeInTheDocument()
+  })
+
+  it('shows viewers when an invitation was sent, without mark-sent or undo buttons', () => {
+    const sentAt = new Date('2026-05-02T00:00:00.000Z')
+    const markSent = (household: HouseholdWithGuests): HouseholdWithGuests => ({
+      ...household,
+      guests: household.guests.map((guest) => ({
+        ...guest,
+        invitations: guest.invitations.map((invitation) => ({ ...invitation, sentAt })),
+      })),
+    })
+    renderView(false, 'all', households.map(markSent))
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+
+    expect(screen.getAllByText(`Sent ${sentAt.toLocaleDateString()}`).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /invitation (as )?sent/i })).not.toBeInTheDocument()
+  })
+
+  it('offers viewers no mark-sent button for an unsent invitation', () => {
+    renderView(false)
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+    expect(screen.queryByRole('button', { name: /invitation (as )?sent/i })).not.toBeInTheDocument()
   })
 
   it('hides the edit-event pencil for viewers when an event tab is selected', () => {

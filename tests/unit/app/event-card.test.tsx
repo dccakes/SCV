@@ -84,6 +84,26 @@ describe('EventCard', () => {
     expect(screen.getByRole('button', { name: /event actions/i })).toBeInTheDocument()
   })
 
+  it.each([
+    ['14:30', '16:00', '2:30 PM - 4:00 PM'],
+    ['14:30', null, 'Starts at 2:30 PM'],
+    [null, '16:00', 'Ends at 4:00 PM'],
+  ])('formats available event times as %s, %s', (startTime, endTime, expected) => {
+    render(
+      <EventCard
+        event={{ ...mockEvent, startTime, endTime }}
+        timeFormat='TWELVE_HOUR'
+        onEdit={jest.fn()}
+        onDelete={jest.fn()}
+        onManageGuests={jest.fn()}
+        onManageQuestions={jest.fn()}
+        onToggleCollectRsvp={jest.fn()}
+      />
+    )
+
+    expect(screen.getByText(expected)).toBeInTheDocument()
+  })
+
   it('calls RSVP toggle callback when collect RSVP switch is changed', () => {
     const onToggleCollectRsvp = jest.fn()
 

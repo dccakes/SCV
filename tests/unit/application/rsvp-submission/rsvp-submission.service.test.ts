@@ -15,6 +15,7 @@ jest.mock('~/server/domains/household/household.repository')
 jest.mock('~/server/domains/wedding/wedding.repository')
 
 import { RsvpSubmissionService } from '~/server/application/rsvp-submission/rsvp-submission.service'
+import type { SubmitRsvpSchemaInput } from '~/server/application/rsvp-submission/rsvp-submission.validator'
 import { requirePermission } from '~/server/authz/permission-checker'
 import {
   GuestRepository,
@@ -36,6 +37,7 @@ import {
   mockAdjustOptionResponseCount,
   mockDeleteAnswer,
   mockDeleteOptionResponse,
+  mockFindForRsvpSubmission,
   mockFindOptionResponse,
   mockUpsertAnswer,
   mockUpsertOptionResponse,
@@ -71,6 +73,14 @@ describe('RsvpSubmissionService', () => {
     },
   }
 
+  const optionQuestion = {
+    id: 'question-123',
+    type: 'Option',
+    allowOther: false,
+    options: [{ id: 'option-456' }],
+  }
+  const textQuestion = { id: 'question-text', type: 'Text', allowOther: false, options: [] }
+
   beforeEach(() => {
     resetInvitationMocks()
     resetQuestionMocks()
@@ -87,6 +97,7 @@ describe('RsvpSubmissionService', () => {
     mockHouseholdCountByIdsInWedding.mockResolvedValue(1)
     mockFindWeddingIdByValidTokenAndSubUrl.mockResolvedValue('wedding-123')
     mockFindOptionResponse.mockResolvedValue(null)
+    mockFindForRsvpSubmission.mockResolvedValue([optionQuestion])
 
     const invitationRepo = new InvitationRepository({} as never)
     const questionRepo = new QuestionRepository({} as never)
@@ -110,6 +121,7 @@ describe('RsvpSubmissionService', () => {
       answersToQuestions: [],
     })
 
+    expect(mockFindForRsvpSubmission).not.toHaveBeenCalled()
     expect(mockRequirePermission).toHaveBeenCalledWith(actorContext, { rsvp: ['edit_response'] })
   })
 
@@ -129,7 +141,11 @@ describe('RsvpSubmissionService', () => {
   })
 
   it('updates invitations and question answers via repositories inside transaction', async () => {
-    const result = await service.submitRsvp({
+    mockFindForRsvpSubmission.mockResolvedValue([
+      textQuestion,
+      { ...optionQuestion, id: 'question-option' },
+    ])
+    const result = await service.submitManagedRsvp(actorContext, 'wedding-123', {
       rsvpResponses: [{ eventId: 'event-123', guestId: 1, rsvp: 'Attending' }],
       answersToQuestions: [
         {
@@ -176,6 +192,9 @@ describe('RsvpSubmissionService', () => {
   })
 
   it('updates option response and adjusts counts when selection changed', async () => {
+    mockFindForRsvpSubmission.mockResolvedValue([
+      { ...optionQuestion, options: [{ id: 'new-option' }] },
+    ])
     mockFindOptionResponse.mockResolvedValue({
       questionId: 'question-123',
       guestId: 1,
@@ -187,7 +206,7 @@ describe('RsvpSubmissionService', () => {
       updatedAt: new Date(),
     })
 
-    await service.submitRsvp({
+    await service.submitManagedRsvp(actorContext, 'wedding-123', {
       rsvpResponses: [],
       answersToQuestions: [
         {
@@ -208,6 +227,9 @@ describe('RsvpSubmissionService', () => {
   })
 
   it('does not rewrite option response when selection is unchanged', async () => {
+    mockFindForRsvpSubmission.mockResolvedValue([
+      { ...optionQuestion, options: [{ id: 'same-option' }] },
+    ])
     mockFindOptionResponse.mockResolvedValue({
       questionId: 'question-123',
       guestId: 1,
@@ -219,7 +241,7 @@ describe('RsvpSubmissionService', () => {
       updatedAt: new Date(),
     })
 
-    await service.submitRsvp({
+    await service.submitManagedRsvp(actorContext, 'wedding-123', {
       rsvpResponses: [],
       answersToQuestions: [
         {
@@ -237,7 +259,7 @@ describe('RsvpSubmissionService', () => {
   })
 
   it('uses default identifiers for null guest/household IDs', async () => {
-    await service.submitRsvp({
+    await service.submitManagedRsvp(actorContext, 'wedding-123', {
       rsvpResponses: [],
       answersToQuestions: [
         {
@@ -257,11 +279,12 @@ describe('RsvpSubmissionService', () => {
   })
 
   it('clears prior option response when saving a text answer for an option question', async () => {
+    mockFindForRsvpSubmission.mockResolvedValue([{ ...optionQuestion, allowOther: true }])
     mockFindOptionResponse.mockResolvedValue({
       optionId: 'option-123',
     })
 
-    await service.submitRsvp({
+    await service.submitManagedRsvp(actorContext, 'wedding-123', {
       rsvpResponses: [],
       answersToQuestions: [
         {
@@ -360,6 +383,100 @@ describe('RsvpSubmissionService', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
     expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+
+  describe.each(['public', 'managed'])('%s RSVP answer validation', (route) => {
+    const submit = (answersToQuestions: SubmitRsvpSchemaInput['answersToQuestions']) => {
+      const data = { rsvpResponses: [], answersToQuestions }
+      return route === 'public'
+        ? service.submitPublicRsvp({ ...data, subUrl: 'ash-and-jamie' })
+        : service.submitManagedRsvp(actorContext, 'wedding-123', data)
+    }
+
+    it('rejects a question outside the wedding', async () => {
+      mockFindForRsvpSubmission.mockResolvedValue([])
+      await expect(
+        submit([{ questionId: 'foreign', questionType: 'Text', response: 'Answer', guestId: 1 }])
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockFindForRsvpSubmission).toHaveBeenCalledWith('wedding-123', ['foreign'], [])
+      expect(mockDb.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('rejects an option belonging to a different question in the same batch', async () => {
+      mockFindForRsvpSubmission.mockResolvedValue([
+        optionQuestion,
+        { ...optionQuestion, id: 'other', options: [] },
+      ])
+      await expect(
+        submit([
+          {
+            questionId: 'question-123',
+            questionType: 'Option',
+            response: 'option-456',
+            guestId: 1,
+          },
+          { questionId: 'other', questionType: 'Option', response: 'option-456', guestId: 1 },
+        ])
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockFindForRsvpSubmission).toHaveBeenCalledWith(
+        'wedding-123',
+        ['question-123', 'other'],
+        ['option-456']
+      )
+      expect(mockDb.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('rejects text when Other is disabled', async () => {
+      await expect(
+        submit([
+          { questionId: 'question-123', questionType: 'Text', response: 'Custom', guestId: 1 },
+        ])
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockDb.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('rejects blank Other answers', async () => {
+      mockFindForRsvpSubmission.mockResolvedValue([{ ...optionQuestion, allowOther: true }])
+      await expect(
+        submit([{ questionId: 'question-123', questionType: 'Text', response: '  ', guestId: 1 }])
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockDb.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('rejects an option for a text question even if an old option still exists', async () => {
+      mockFindForRsvpSubmission.mockResolvedValue([{ ...optionQuestion, type: 'Text' }])
+      await expect(
+        submit([
+          {
+            questionId: 'question-123',
+            questionType: 'Option',
+            response: 'option-456',
+            guestId: 1,
+          },
+        ])
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockDb.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('validates repeated selections and Other answers with one deduplicated lookup', async () => {
+      mockGuestCountByIdsInWedding.mockResolvedValue(3)
+      mockFindForRsvpSubmission.mockResolvedValue([{ ...optionQuestion, allowOther: true }])
+      await submit([
+        { questionId: 'question-123', questionType: 'Option', response: 'option-456', guestId: 1 },
+        { questionId: 'question-123', questionType: 'Option', response: 'option-456', guestId: 2 },
+        { questionId: 'question-123', questionType: 'Text', response: 'Custom', guestId: 3 },
+      ])
+      expect(mockFindForRsvpSubmission).toHaveBeenCalledTimes(1)
+      expect(mockFindForRsvpSubmission).toHaveBeenCalledWith(
+        'wedding-123',
+        ['question-123'],
+        ['option-456']
+      )
+      expect(mockUpsertOptionResponse).toHaveBeenCalledTimes(2)
+      expect(mockUpsertAnswer).toHaveBeenCalledWith(
+        expect.objectContaining({ guestId: 3, response: 'Custom' })
+      )
+    })
   })
 
   it('rejects when guest or household ids are outside wedding scope', async () => {

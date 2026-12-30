@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 import { memo } from 'react'
+import { formatWeddingTime, type WeddingTimeFormat } from '~/app/utils/helpers'
 
 import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
 import { Badge } from '~/components/ui/badge'
@@ -27,6 +28,7 @@ import type { EventWithStats } from '~/server/domains/event/event.types'
 
 type EventCardProps = Readonly<{
   event: EventWithStats
+  timeFormat?: WeddingTimeFormat
   onEdit: (eventId: string) => void
   onDelete: (eventId: string) => void
   onManageGuests: (eventId: string) => void
@@ -37,6 +39,7 @@ type EventCardProps = Readonly<{
 
 function EventCardBase({
   event,
+  timeFormat = 'TWENTY_FOUR_HOUR',
   onEdit,
   onDelete,
   onManageGuests,
@@ -52,6 +55,8 @@ function EventCardBase({
     guestResponses.declined +
     guestResponses.notInvited
   const totalInvited = guestResponses.attending + guestResponses.invited + guestResponses.declined
+  const start = event.startTime && formatWeddingTime(event.startTime, timeFormat)
+  const end = event.endTime && formatWeddingTime(event.endTime, timeFormat)
 
   return (
     <Card className='transition-shadow hover:shadow-md'>
@@ -101,9 +106,9 @@ function EventCardBase({
             </div>
           )}
 
-          {event.startTime && event.endTime && (
+          {(start || end) && (
             <div className='text-muted-foreground text-xs md:text-sm'>
-              {event.startTime} - {event.endTime}
+              {start && end ? `${start} - ${end}` : start ? `Starts at ${start}` : `Ends at ${end}`}
             </div>
           )}
 
