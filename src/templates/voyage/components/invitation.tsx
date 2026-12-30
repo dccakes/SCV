@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { formatCoupleFullNames, formatDateStandard, formatWeddingTime } from '~/app/utils/helpers'
+import { findWeddingEvent } from '~/server/domains/event/event.rules'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import {
   BotanicalSprig,
@@ -14,10 +15,12 @@ import {
 
 export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
   const { website } = weddingData
-  const weddingEvent =
-    weddingData.events.find((event) => event.name === 'Wedding Day') ?? weddingData.events[0]
+  const weddingEvent = findWeddingEvent(weddingData.events)
   const venue = weddingEvent?.venue ?? null
-  const dateLabel = weddingData.date?.standardFormat ?? 'Date to be announced'
+  const dateLabel =
+    weddingData.date?.standardFormat ??
+    formatDateStandard(weddingEvent?.date) ??
+    'Date to be announced'
   const copy = weddingData.invitation
   const [firstName, secondName] = formatCoupleFullNames(weddingData)
 
@@ -56,12 +59,9 @@ export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurface
             <p className={`${labelFont} text-[#1D2320] text-[0.72rem] uppercase tracking-[0.28em]`}>
               {dateLabel}
             </p>
-            {weddingEvent?.date ? (
+            {weddingEvent?.startTime ? (
               <p className={`${bodyFont} text-[#6F675D] text-sm`}>
-                {formatDateStandard(weddingEvent.date)}
-                {weddingEvent.startTime
-                  ? ` · ${formatWeddingTime(weddingEvent.startTime, weddingData.timeFormat)}`
-                  : ''}
+                {formatWeddingTime(weddingEvent.startTime, weddingData.timeFormat)}
               </p>
             ) : null}
             {venue ? (

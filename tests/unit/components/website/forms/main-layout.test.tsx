@@ -2,21 +2,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { Dispatch, SetStateAction } from 'react'
 import { sharedStyles } from '~/app/utils/shared-styles'
 import RsvpPageSkeleton from '~/app/w/[websiteSubUrl]/rsvp/loading'
+import { RsvpFormProvider } from '~/components/contexts/rsvp-form-context'
 import MainRsvpForm from '~/components/website/forms/main'
 
 const mockMutate = jest.fn()
 let capturedOnError: ((error: unknown) => void) | undefined
 let capturedOnSuccess: (() => void) | undefined
 let capturedSetCurrentStep: Dispatch<SetStateAction<number>> | undefined
-
-jest.mock('~/components/contexts/rsvp-form-context', () => ({
-  useRsvpForm: () => ({
-    selectedHousehold: undefined,
-    rsvpResponses: [],
-    answersToQuestions: [],
-  }),
-  useUpdateRsvpForm: () => jest.fn(),
-}))
 
 jest.mock('~/components/hooks', () => ({
   useConfirmReloadPage: jest.fn(),
@@ -105,6 +97,26 @@ describe('Main RSVP layout', () => {
     capturedOnError = undefined
     capturedOnSuccess = undefined
     capturedSetCurrentStep = undefined
+  })
+
+  it('settles on the invitation search without a context update loop', () => {
+    // React only logs runaway passive effects, so fail fast instead of hanging the suite.
+    const reportError = jest.spyOn(console, 'error').mockImplementation((message) => {
+      throw new Error(String(message))
+    })
+    try {
+      render(
+        <RsvpFormProvider>
+          <MainRsvpForm
+            weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+            basePath='/wedding'
+          />
+        </RsvpFormProvider>
+      )
+      expect(screen.getByText('Find invitation')).toBeInTheDocument()
+    } finally {
+      reportError.mockRestore()
+    }
   })
 
   it('uses a mobile-first responsive width contract for the main form', () => {

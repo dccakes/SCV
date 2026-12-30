@@ -78,6 +78,7 @@
     "busyDescription": "Lots of people are opening this link at once. Please wait about a minute and try again.",
     "tryAgain": "Try Again",
     "successTitle": "You're on the list!",
+    "successMessage": "Thank you, {firstName}! You have been added to the guest list.",
     "successNote": "{coupleNames} will be in touch with more details.",
     "firstName": "First Name",
     "lastName": "Last Name",

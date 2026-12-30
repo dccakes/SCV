@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { formatCoupleNames } from '~/app/utils/helpers'
 import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
 import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
+import { findWeddingEvent } from '~/server/domains/event/event.rules'
 import { AureliaHeaderImage } from '~/templates/aurelia/components/media'
 import { CoupleNames } from '~/templates/shared/couple-names'
 import type { TemplateSurfaceProps } from '~/templates/types'
@@ -9,7 +10,7 @@ import type { TemplateSurfaceProps } from '~/templates/types'
 const headingFont = 'font-[family-name:var(--tpl-heading-font)]'
 
 export function AureliaSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const weddingEvent = weddingData.events.find((event) => event.name === 'Wedding Day')
+  const weddingEvent = findWeddingEvent(weddingData.events)
   const venue = weddingEvent?.venue
   const copy = weddingData.saveTheDate
   const coupleNames = formatCoupleNames(weddingData)

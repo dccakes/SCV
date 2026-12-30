@@ -49,6 +49,20 @@ describe.each([
   })
 })
 
+const renamedCeremony = {
+  ...baseWedding,
+  timeFormat: 'TWENTY_FOUR_HOUR',
+  events: [
+    { name: 'Welcome dinner', date: new Date('2027-05-29'), venue: 'The Inn' },
+    {
+      name: 'Swamp Ceremony',
+      date: new Date('2027-05-30T12:00:00Z'),
+      startTime: '15:00',
+      venue: 'Old Oak Grove',
+    },
+  ],
+}
+
 const saveTheDateComponents = [
   ['Classic', ClassicSaveTheDate],
   ['Aurelia', AureliaSaveTheDate],
@@ -56,6 +70,11 @@ const saveTheDateComponents = [
 ] as const
 
 describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component) => {
+  it('shows the renamed ceremony venue even when another event comes first', () => {
+    render(<Component path='/w/x' weddingData={renamedCeremony as never} />)
+    expect(screen.getByText('Old Oak Grove')).toBeInTheDocument()
+  })
+
   it('renders couple names in the configured order', () => {
     const { container } = render(
       <Component path='/w/x' weddingData={{ ...baseWedding, nameOrder: 'GROOM_FIRST' } as never} />
@@ -120,6 +139,27 @@ describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => 
     render(<Component path='/w/x' weddingData={weddingData as never} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Jane Smith')
     expect(screen.queryByText('and')).not.toBeInTheDocument()
+  })
+
+  it('shows the time and venue of a renamed ceremony', () => {
+    const { container } = render(<Component path='/w/x' weddingData={renamedCeremony as never} />)
+    expect(screen.getAllByText(/May 30, 2027/)).toHaveLength(1)
+    expect(container).toHaveTextContent('15:00')
+    expect(container).toHaveTextContent('Old Oak Grove')
+  })
+
+  it('uses the first dated event for custom names when the formatted date is missing', () => {
+    const weddingData = {
+      ...baseWedding,
+      date: undefined,
+      events: [
+        { name: 'Welcome', date: null },
+        { name: 'Our big day', date: new Date('2027-05-30T12:00:00Z') },
+      ],
+    }
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+    expect(screen.getByText('May 30, 2027')).toBeInTheDocument()
+    expect(screen.queryByText(/date to be announced/i)).not.toBeInTheDocument()
   })
 
   it.each([

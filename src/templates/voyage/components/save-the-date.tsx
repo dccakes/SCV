@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { formatCoupleNames } from '~/app/utils/helpers'
 import { AddToCalendarButtons } from '~/components/website/add-to-calendar-buttons'
 import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
+import { findWeddingEvent } from '~/server/domains/event/event.rules'
 import { CoupleNames } from '~/templates/shared/couple-names'
 import type { TemplateSurfaceProps } from '~/templates/types'
 import { HeroBackground } from '~/templates/voyage/components/media'
@@ -17,8 +18,7 @@ import {
 export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
   const { website } = weddingData
   const heroUrl = website.headerImageUrl ?? website.coverPhotoUrl ?? null
-  const weddingEvent =
-    weddingData.events.find((event) => event.name === 'Wedding Day') ?? weddingData.events[0]
+  const weddingEvent = findWeddingEvent(weddingData.events)
   const venue = weddingEvent?.venue ?? null
   const dateLabel = weddingData.date?.standardFormat ?? 'Date to be announced'
   const copy = weddingData.saveTheDate

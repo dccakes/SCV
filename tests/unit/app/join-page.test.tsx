@@ -1,6 +1,9 @@
+import { QueryClient, type UseMutationOptions, useMutation } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 
+import { createTranslator } from 'next-intl'
 import JoinPage from '~/app/join/[token]/page'
+import es from '~/i18n/messages/es.json'
 
 type QueryOptions = {
   enabled?: boolean
@@ -9,17 +12,25 @@ type QueryOptions = {
 
 const mockRefetch = jest.fn()
 const mockUseQuery = jest.fn()
+const mockTranslate = jest.fn()
+const mockRegister = jest.fn()
+let mockClient: QueryClient
+function useMockRegister(
+  options: UseMutationOptions<{ message: string }, Error, { firstName: string }>
+) {
+  return useMutation({ ...options, mutationFn: mockRegister }, mockClient)
+}
 
 jest.mock('next/navigation', () => ({ useParams: () => ({ token: 'tok_123' }) }))
 jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string, values?: { coupleNames?: string }) =>
-    values?.coupleNames ?? key,
+  ...jest.requireActual('next-intl'),
+  useTranslations: () => mockTranslate,
 }))
 jest.mock('~/trpc/react', () => ({
   api: {
     selfFill: {
       getByToken: { useQuery: (...args: unknown[]) => mockUseQuery(...args) },
-      registerGuest: { useMutation: () => ({ mutate: jest.fn(), isPending: false }) },
+      registerGuest: { useMutation: useMockRegister },
     },
   },
 }))
@@ -30,6 +41,58 @@ const queryState = (overrides: Record<string, unknown>) => ({
   error: null,
   refetch: mockRefetch,
   ...overrides,
+})
+
+beforeEach(() => {
+  mockClient = new QueryClient()
+  mockRegister.mockReset()
+  mockTranslate.mockImplementation(
+    (key: string, values?: { coupleNames?: string }) => values?.coupleNames ?? key
+  )
+})
+
+function submitSpanishRegistration(email = 'ana@example.test') {
+  mockTranslate.mockImplementation(
+    createTranslator({ locale: 'es', messages: es, namespace: 'join' })
+  )
+  mockUseQuery.mockReturnValue(
+    queryState({ data: { groomFirstName: 'John', brideFirstName: 'Jane' } })
+  )
+  render(<JoinPage />)
+
+  fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Ana' } })
+  fireEvent.change(screen.getByLabelText(/^Apellido/), { target: { value: 'Luna' } })
+  fireEvent.change(screen.getByLabelText(/^Correo electrónico/), {
+    target: { value: email },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Agrégame a la lista' }))
+}
+
+it('shows a translated field error for an incomplete email address', async () => {
+  submitSpanishRegistration('ana@example')
+  expect(
+    await screen.findByText('Por favor ingresa un correo electrónico válido')
+  ).toBeInTheDocument()
+  expect(mockRegister).not.toHaveBeenCalled()
+})
+
+it('keeps the form usable when the email is already registered', async () => {
+  mockRegister.mockRejectedValueOnce({ data: { code: 'CONFLICT' } })
+  submitSpanishRegistration()
+  expect(await screen.findByText('Ya estás registrado para esta boda.')).toBeInTheDocument()
+  expect(screen.getByDisplayValue('ana@example.test')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Agrégame a la lista' })).toBeEnabled()
+})
+
+it('confirms registration in the guest’s language with their submitted first name', async () => {
+  mockRegister.mockResolvedValueOnce({
+    message: 'Thank you, Ana! You have been added to the guest list.',
+  })
+  submitSpanishRegistration()
+  expect(
+    await screen.findByText('¡Gracias, Ana! Te agregamos a la lista de invitados.')
+  ).toBeInTheDocument()
+  expect(screen.queryByText(/Thank you/)).not.toBeInTheDocument()
 })
 
 it.each([

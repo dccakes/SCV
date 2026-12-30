@@ -1,19 +1,18 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
-
 import { formatCoupleNames } from '~/app/utils/helpers'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { PhoneInput } from '~/components/ui/phone-input'
+import { zodFormResolver } from '~/lib/forms/zod-form-resolver'
 import { optionalPhoneSchema } from '~/lib/phone/phone-validator'
 import { api } from '~/trpc/react'
 
@@ -34,8 +33,7 @@ export default function SelfFillPage() {
   const t = useTranslations('join')
   const params = useParams()
   const token = params.token as string
-  const [isSubmitted, setIsSubmitted] = useState(false)
-  const [successMessage, setSuccessMessage] = useState('')
+  const [submittedFirstName, setSubmittedFirstName] = useState<string | null>(null)
 
   const selfFillFormSchema = z.object({
     firstName: z.string().min(1, t('firstNameRequired')).max(100),
@@ -68,9 +66,8 @@ export default function SelfFillPage() {
   const [mutationError, setMutationError] = useState<string | null>(null)
 
   const registerMutation = api.selfFill.registerGuest.useMutation({
-    onSuccess: (data) => {
-      setSuccessMessage(data.message)
-      setIsSubmitted(true)
+    onSuccess: (_data, input) => {
+      setSubmittedFirstName(input.firstName)
       setMutationError(null)
     },
     onError: (error) => {
@@ -93,7 +90,7 @@ export default function SelfFillPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SelfFillFormData>({
-    resolver: zodResolver(selfFillFormSchema),
+    resolver: zodFormResolver(selfFillFormSchema),
     defaultValues: {
       firstName: '',
       lastName: '',
@@ -108,8 +105,8 @@ export default function SelfFillPage() {
     },
   })
 
-  const onSubmit = async (data: SelfFillFormData) => {
-    await registerMutation.mutateAsync({
+  const onSubmit = (data: SelfFillFormData) => {
+    registerMutation.mutate({
       token,
       firstName: data.firstName,
       lastName: data.lastName,
@@ -166,7 +163,7 @@ export default function SelfFillPage() {
 
   const coupleNames = formatCoupleNames(wedding)
 
-  if (isSubmitted) {
+  if (submittedFirstName !== null) {
     return (
       <div className='flex min-h-screen items-center justify-center bg-background p-4'>
         <Card className='w-full max-w-md'>
@@ -175,7 +172,9 @@ export default function SelfFillPage() {
               <CheckCircle2 className='h-10 w-10 text-success' />
             </div>
             <CardTitle className='text-2xl text-success'>{t('successTitle')}</CardTitle>
-            <CardDescription className='text-base'>{successMessage}</CardDescription>
+            <CardDescription className='text-base'>
+              {t('successMessage', { firstName: submittedFirstName })}
+            </CardDescription>
           </CardHeader>
           <CardContent className='text-center text-muted-foreground text-sm'>
             <p>{t('successNote', { coupleNames })}</p>

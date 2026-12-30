@@ -61,7 +61,7 @@ export default function MainRsvpForm({
   weddingData,
   basePath,
   embedded = false,
-}: MainRsvpFormProps) {
+}: Readonly<MainRsvpFormProps>) {
   const rsvpFormData = useRsvpForm()
   const numSteps = useRef(NUM_STATIC_STEPS)
   const updateRsvpForm = useUpdateRsvpForm()
@@ -73,7 +73,6 @@ export default function MainRsvpForm({
   useConfirmReloadPage(currentStep > 1 && currentStep < numSteps.current)
   useEffect(() => {
     updateRsvpForm({ weddingData })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updateRsvpForm, weddingData])
 
   const submitRsvpForm = api.website.submitPublicRsvpForm.useMutation({
