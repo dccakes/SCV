@@ -1,7 +1,13 @@
 import { render, screen } from '@testing-library/react'
+import { createTranslator } from 'next-intl'
 import { createElement, type ReactNode } from 'react'
-
 import RsvpPage, { generateMetadata } from '~/app/w/[websiteSubUrl]/rsvp/page'
+import en from '~/i18n/messages/en.json'
+
+jest.mock('next-intl/server', () => ({
+  getTranslations: async (namespace: keyof typeof en) =>
+    createTranslator({ locale: 'en', messages: en, namespace }),
+}))
 
 const mockFetchWeddingData = jest.fn()
 const mockCookiesGet = jest.fn()

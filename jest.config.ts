@@ -28,6 +28,7 @@ const config: Config = {
   setupFilesAfterEnv: ['<rootDir>/tests/unit/setup.ts'],
   moduleDirectories: ['node_modules', '<rootDir>/src'],
   moduleNameMapper: {
+    '^tests/(.*)$': '<rootDir>/tests/$1',
     '^~/(.*)$': '<rootDir>/src/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
@@ -39,20 +40,22 @@ export default async () => {
   const cfg = await (createJestConfig(config) as () => Promise<Config>)()
 
   const esmPackages = [
-    'geist',
-    // Exercise the real translation catalog and ICU interpolation in tests.
+    // Render guest pages with the real translation catalogs and ICU formatting.
     'next-intl',
     'use-intl',
     'intl-messageformat',
     '@formatjs',
+    'geist',
     'copy-anything',
     'is-what',
     'superjson',
     '@react-email',
     'jose',
-    // Better Auth's access-control plugin is ESM and imports its scoped packages.
+    // Better Auth and the ESM dependencies used by its request handler.
     'better-auth',
     '@better-auth',
+    '@noble',
+    'rou3',
     'react-phone-number-input',
     'libphonenumber-js',
     'posthog-node',

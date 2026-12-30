@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+
 import { formatCoupleFullNames } from '~/app/utils/helpers'
 import { loadVisitorWedding } from '~/app/w/[websiteSubUrl]/_lib/load-visitor-wedding'
 import { resolveRecognizedRsvpHousehold } from '~/app/w/[websiteSubUrl]/_lib/recognized-rsvp-household'
@@ -20,6 +22,7 @@ type RsvpPageProps = {
 export async function generateMetadata({ params }: RsvpPageProps): Promise<Metadata> {
   const { websiteSubUrl } = await params
   const { loadResult } = await loadVisitorWedding(websiteSubUrl)
+  const t = await getTranslations('rsvp')
 
   // Nested `icon.tsx` route conventions are silently dropped whenever an
   // ancestor layout (the root layout, here) sets `metadata.icons` explicitly —
@@ -28,10 +31,10 @@ export async function generateMetadata({ params }: RsvpPageProps): Promise<Metad
   // per-website favicon route, matching the wedding page.
   const iconUrl = `/w/${websiteSubUrl}/icon`
 
-  let title = 'RSVP'
+  let title = t('title')
   if (loadResult.status === 'ready') {
     const coupleName = formatCoupleFullNames(loadResult.weddingData).join(' & ')
-    if (coupleName) title = `${coupleName} — RSVP`
+    if (coupleName) title = `${coupleName} — ${title}`
   }
 
   return {

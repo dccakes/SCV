@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import type { Dispatch, SetStateAction } from 'react'
+import { act, fireEvent, screen } from '@testing-library/react'
+import { type Dispatch, Profiler, type SetStateAction } from 'react'
+import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
 import { sharedStyles } from '~/app/utils/shared-styles'
 import RsvpPageSkeleton from '~/app/w/[websiteSubUrl]/rsvp/loading'
 import { RsvpFormProvider } from '~/components/contexts/rsvp-form-context'
@@ -99,24 +100,37 @@ describe('Main RSVP layout', () => {
     capturedSetCurrentStep = undefined
   })
 
-  it('settles on the invitation search without a context update loop', () => {
-    // React only logs runaway passive effects, so fail fast instead of hanging the suite.
-    const reportError = jest.spyOn(console, 'error').mockImplementation((message) => {
-      throw new Error(String(message))
-    })
-    try {
-      render(
+  it('should label the RSVP form and close control in Spanish', () => {
+    render(
+      <MainRsvpForm
+        weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+        basePath='/wedding'
+      />,
+      'es'
+    )
+    expect(screen.getByRole('heading', { name: 'Confirmar asistencia' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar formulario' })).toBeInTheDocument()
+  })
+
+  it('should open the RSVP form without an infinite update loop', () => {
+    // Stop a runaway effect before it can hang the test runner.
+    let renders = 0
+    const guard = () => {
+      renders += 1
+      if (renders > 20) throw new Error('RSVP form did not settle')
+    }
+    render(
+      <Profiler id='rsvp' onRender={guard}>
         <RsvpFormProvider>
           <MainRsvpForm
             weddingData={{ events: [], website: { generalQuestions: [] } } as never}
             basePath='/wedding'
           />
         </RsvpFormProvider>
-      )
-      expect(screen.getByText('Find invitation')).toBeInTheDocument()
-    } finally {
-      reportError.mockRestore()
-    }
+      </Profiler>
+    )
+
+    expect(screen.getByRole('heading', { name: 'RSVP' })).toBeInTheDocument()
   })
 
   it('uses a mobile-first responsive width contract for the main form', () => {

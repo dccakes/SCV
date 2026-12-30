@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-
+import { screen } from '@testing-library/react'
+import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
 import { AureliaHome } from '~/templates/aurelia/components/home'
 import { AureliaInvitation } from '~/templates/aurelia/components/invitation'
 import { AureliaSaveTheDate } from '~/templates/aurelia/components/save-the-date'
@@ -53,14 +53,20 @@ const renamedCeremony = {
   ...baseWedding,
   timeFormat: 'TWENTY_FOUR_HOUR',
   events: [
-    { name: 'Welcome dinner', date: new Date('2027-05-29'), venue: 'The Inn' },
     {
       name: 'Swamp Ceremony',
       date: new Date('2027-05-30T12:00:00Z'),
       startTime: '15:00',
       venue: 'Old Oak Grove',
     },
+    { name: 'Wedding Day', date: new Date('2027-05-31'), venue: 'The Inn' },
   ],
+}
+
+const datedWedding = {
+  ...baseWedding,
+  website: { ...baseWedding.website, url: 'https://example.com/w/x', isRsvpEnabled: true },
+  events: [{ date: new Date('2027-05-30T00:00:00Z'), venue: 'Garden' }],
 }
 
 const saveTheDateComponents = [
@@ -70,7 +76,7 @@ const saveTheDateComponents = [
 ] as const
 
 describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component) => {
-  it('shows the renamed ceremony venue even when another event comes first', () => {
+  it('shows the renamed first event venue even if a later event is named Wedding Day', () => {
     render(<Component path='/w/x' weddingData={renamedCeremony as never} />)
     expect(screen.getByText('Old Oak Grove')).toBeInTheDocument()
   })
@@ -87,6 +93,22 @@ describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component)
     const weddingData = { ...baseWedding, groomFirstName: '' }
     render(<Component path='/w/x' weddingData={weddingData as never} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Jane$/)
+  })
+
+  it('should translate the calendar, date and default wording for Spanish guests', () => {
+    render(<Component path='/w/x' weddingData={datedWedding as never} />, 'es')
+    expect(screen.getByText('Reserva la fecha')).toBeInTheDocument()
+    expect(screen.getByText(/30 de mayo de 2027/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Descargar archivo .ics' })).toBeInTheDocument()
+    const google = new URL(
+      screen.getByRole<HTMLAnchorElement>('link', { name: 'Google Calendar' }).href
+    )
+    expect(google.searchParams.get('text')).toBe('Boda de Jane & John')
+    expect(google.searchParams.get('details')).toContain('https://example.com/w/x')
+    expect(screen.getByRole('link', { name: 'Confirmar asistencia' })).toHaveAttribute(
+      'href',
+      '/w/x/rsvp'
+    )
   })
 
   it('renders the couple-provided wording when present', () => {
@@ -148,7 +170,7 @@ describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => 
     expect(container).toHaveTextContent('Old Oak Grove')
   })
 
-  it('uses the first dated event for custom names when the formatted date is missing', () => {
+  it('keeps the date pending when only a later event has a date', () => {
     const weddingData = {
       ...baseWedding,
       date: undefined,
@@ -158,8 +180,8 @@ describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => 
       ],
     }
     render(<Component path='/w/x' weddingData={weddingData as never} />)
-    expect(screen.getByText('May 30, 2027')).toBeInTheDocument()
-    expect(screen.queryByText(/date to be announced/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/date to be announced/i)).toBeInTheDocument()
+    expect(screen.queryByText('May 30, 2027')).not.toBeInTheDocument()
   })
 
   it.each([
@@ -173,6 +195,50 @@ describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => 
     }
     const { container } = render(<Component path='/w/x' weddingData={weddingData as never} />)
     expect(container).toHaveTextContent(expected)
+  })
+
+  it('keeps the couple’s name and time preferences in Spanish', () => {
+    const weddingData = { ...renamedCeremony, nameOrder: 'GROOM_FIRST', timeFormat: 'TWELVE_HOUR' }
+    const { container } = render(<Component path='/w/x' weddingData={weddingData as never} />, 'es')
+    expect(container).toHaveTextContent(/John Doe\s*y\s*Jane Smith/)
+    expect(container).toHaveTextContent('3:00 PM')
+    expect(container).toHaveTextContent('30 de mayo de 2027')
+  })
+
+  it('should translate the invitation while keeping the couple’s message', () => {
+    const weddingData = { ...datedWedding, invitation: { message: 'Black tie optional.' } }
+    render(<Component path='/w/x' weddingData={weddingData as never} />, 'es')
+    expect(screen.getByText('Junto con sus familias')).toBeInTheDocument()
+    expect(screen.getByText('Black tie optional.')).toBeInTheDocument()
+    expect(screen.getByText(/30 de mayo de 2027/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Confirmar asistencia' })).toBeInTheDocument()
+  })
+
+  it('shows one date and the time and venue of the first-created event', () => {
+    const weddingData = {
+      ...baseWedding,
+      events: [
+        {
+          name: 'Ceremony',
+          date: new Date('2027-05-30T12:00:00Z'),
+          startTime: '14:00',
+          venue: 'Garden',
+        },
+        {
+          name: 'Wedding Day',
+          date: new Date('2027-05-31T12:00:00Z'),
+          startTime: '17:00',
+          venue: 'Ballroom',
+        },
+      ],
+    }
+
+    render(<Component path='/w/x' weddingData={weddingData as never} />)
+
+    expect(screen.getByText('May 30, 2027')).toBeInTheDocument()
+    expect(screen.getByText(/14:00/)).toBeInTheDocument()
+    expect(screen.getByText('Garden')).toBeInTheDocument()
+    expect(screen.queryByText(/May 31|17:00|Ballroom/)).not.toBeInTheDocument()
   })
 
   it('renders the couple-provided wording when present', () => {

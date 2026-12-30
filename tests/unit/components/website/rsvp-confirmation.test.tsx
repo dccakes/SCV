@@ -33,4 +33,12 @@ describe('RsvpConfirmation', () => {
       screen.getByRole('heading', { name: 'confirmationTitle Alex & Jordan' })
     ).toBeInTheDocument()
   })
+
+  it('renders the homepage control as a native link to the wedding homepage', () => {
+    render(<RsvpConfirmation basePath='/wedding' setCurrentStep={jest.fn()} />)
+
+    const link = screen.getByRole('link', { name: 'backToHomepage' })
+    expect(link.tagName).toBe('A')
+    expect(link).toHaveAttribute('href', '/wedding')
+  })
 })

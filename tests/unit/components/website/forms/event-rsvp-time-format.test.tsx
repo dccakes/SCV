@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderLocalized } from 'tests/unit/i18n/render-localized'
 import type { Event, Guest } from '~/app/utils/shared-types'
 import { useRsvpForm, useUpdateRsvpForm } from '~/components/contexts/rsvp-form-context'
 import EventRsvpForm from '~/components/website/forms/steps/event-rsvp'
 
-jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 jest.mock('~/components/contexts/rsvp-form-context', () => ({
   useRsvpForm: jest.fn(),
   useUpdateRsvpForm: jest.fn(),
@@ -40,7 +40,7 @@ describe('EventRsvpForm time preference', () => {
       answersToQuestions: [],
     })
 
-    render(
+    renderLocalized(
       <EventRsvpForm
         event={event}
         invitedGuests={[] as Guest[]}

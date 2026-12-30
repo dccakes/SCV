@@ -5,10 +5,17 @@
  * This layer handles all direct database access for events.
  */
 
-import type { PrismaClient } from '@prisma/client'
+import type { Prisma, PrismaClient } from '@prisma/client'
 
 import { DEFAULT_LIKELIHOOD_WEIGHT, LIKELIHOOD_WEIGHTS, RSVP_STATUS } from '~/lib/constants'
 import type { Event, EventWithQuestions, EventWithStats } from '~/server/domains/event/event.types'
+
+// Events created in one transaction can share a timestamp. Keep the same primary
+// event on the dashboard, website and household invitations.
+export const eventCreationOrder = [
+  { createdAt: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.EventOrderByWithRelationInput[]
 
 export class EventRepository {
   constructor(private db: PrismaClient) {}
@@ -48,7 +55,7 @@ export class EventRepository {
   async findByWeddingId(weddingId: string): Promise<Event[]> {
     return this.db.event.findMany({
       where: { weddingId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: eventCreationOrder,
     })
   }
 
@@ -58,7 +65,7 @@ export class EventRepository {
   async findByWeddingIdWithQuestions(weddingId: string): Promise<EventWithQuestions[]> {
     return this.db.event.findMany({
       where: { weddingId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: eventCreationOrder,
       include: {
         questions: {
           orderBy: { createdAt: 'asc' },
@@ -82,7 +89,7 @@ export class EventRepository {
   async findByWeddingIdWithStats(weddingId: string): Promise<EventWithStats[]> {
     const events = await this.db.event.findMany({
       where: { weddingId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: eventCreationOrder,
       include: {
         // TODO(OSW-65 follow-up): split question hydration from stats query to avoid over-fetching
         // when only list analytics are needed. Keep coupled for now so /events question management

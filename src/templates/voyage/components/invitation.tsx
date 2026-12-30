@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { formatCoupleFullNames, formatDateStandard, formatWeddingTime } from '~/app/utils/helpers'
-import { findWeddingEvent } from '~/server/domains/event/event.rules'
+import { formatCoupleFullNames, formatWeddingTime } from '~/app/utils/helpers'
 import type { TemplateSurfaceProps } from '~/templates/types'
+import { useInvitationLabels } from '~/templates/use-invitation-labels'
 import {
   BotanicalSprig,
   bodyFont,
@@ -14,13 +14,10 @@ import {
 } from '~/templates/voyage/components/primitives'
 
 export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
+  const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const { website } = weddingData
-  const weddingEvent = findWeddingEvent(weddingData.events)
+  const weddingEvent = weddingData.events[0]
   const venue = weddingEvent?.venue ?? null
-  const dateLabel =
-    weddingData.date?.standardFormat ??
-    formatDateStandard(weddingEvent?.date) ??
-    'Date to be announced'
   const copy = weddingData.invitation
   const [firstName, secondName] = formatCoupleFullNames(weddingData)
 
@@ -36,16 +33,16 @@ export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurface
           className='pointer-events-none absolute top-1/2 -right-6 h-3/4 w-auto -translate-y-1/2 text-[#B15C41]/12'
         />
         <div className='relative flex flex-col items-center gap-5'>
-          <Eyebrow>{copy?.preface ?? 'Together with their families'}</Eyebrow>
+          <Eyebrow>{copy?.preface ?? t('preface')}</Eyebrow>
           <h1 className={sectionHeadingClass}>{firstName || 'Our Wedding'}</h1>
           {secondName && (
             <>
-              <span className={`${headingFont} text-[#B15C41] text-xl italic`}>and</span>
+              <span className={`${headingFont} text-[#B15C41] text-xl italic`}>{t('and')}</span>
               <h1 className={sectionHeadingClass}>{secondName}</h1>
             </>
           )}
           <p className={`${bodyFont} text-[#6F675D]`}>
-            {copy?.invitationLine ?? 'request the pleasure of your company'}
+            {copy?.invitationLine ?? t('invitationLine')}
           </p>
           {copy?.message ? (
             <p
@@ -74,14 +71,14 @@ export function VoyageInvitation({ weddingData, path }: Readonly<TemplateSurface
           </div>
           {website.isRsvpEnabled ? (
             <div className='pt-4'>
-              <PrimaryButton href={`${path}/rsvp`}>RSVP</PrimaryButton>
+              <PrimaryButton href={`${path}/rsvp`}>{rsvpLabel}</PrimaryButton>
             </div>
           ) : (
             <Link
               href={path}
               className={`${labelFont} pt-2 text-[#B15C41] text-[0.64rem] uppercase tracking-[0.26em] underline-offset-4 hover:underline`}
             >
-              Visit our website
+              {t('visitWebsite')}
             </Link>
           )}
         </div>
