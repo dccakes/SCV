@@ -189,11 +189,39 @@ describe('HouseholdInviteService', () => {
     await expect(service.getPublicWeddingSummary('unknown-slug')).resolves.toBeNull()
   })
 
+  it('keeps the full event list when the first-created event has no date or venue', async () => {
+    const firstEvent = { name: 'Welcome Dinner', date: null, venue: null }
+    const laterWeddingDay = {
+      name: 'Wedding Day',
+      date: new Date('2027-06-12T12:00:00.000Z'),
+      venue: 'Wedding Day venue',
+    }
+    const db = createDb()
+    db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123', templateId: null })
+    db.household.findFirst.mockResolvedValue({
+      ...inviteHousehold,
+      wedding: {
+        ...inviteHousehold.wedding,
+        events: [firstEvent, laterWeddingDay],
+      },
+    })
+    const service = new HouseholdInviteService(db as never)
+
+    const inviteData = await service.getInviteData('harry-and-hermione', INVITE_CODE)
+
+    expect(inviteData?.wedding).toMatchObject({
+      date: laterWeddingDay.date,
+      venue: laterWeddingDay.venue,
+    })
+    expect(inviteData?.events).toEqual([firstEvent, laterWeddingDay])
+  })
+
   it('returns the website template and enabled Save the Date copy with the invite data', async () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({
       weddingId: 'wedding-123',
       templateId: 'aurelia',
+      isRsvpEnabled: true,
       websiteSections: [
         {
           isEnabled: true,
@@ -208,6 +236,7 @@ describe('HouseholdInviteService', () => {
     const inviteData = await service.getInviteData('harry-and-hermione', code)
 
     expect(inviteData?.templateId).toBe('aurelia')
+    expect(inviteData?.isRsvpEnabled).toBe(true)
     expect(inviteData?.saveTheDate).toEqual({
       eyebrow: "You're Invited",
       message: 'Join us in Puebla.',
@@ -239,6 +268,7 @@ describe('HouseholdInviteService', () => {
     db.website.findFirst.mockResolvedValue({
       weddingId: 'wedding-123',
       templateId: null,
+      isRsvpEnabled: false,
       websiteSections: [{ isEnabled: false, content: { eyebrow: 'Hidden' } }],
     })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
@@ -248,6 +278,7 @@ describe('HouseholdInviteService', () => {
     const inviteData = await service.getInviteData('harry-and-hermione', code)
 
     expect(inviteData?.templateId).toBeNull()
+    expect(inviteData?.isRsvpEnabled).toBe(false)
     expect(inviteData?.saveTheDate).toBeUndefined()
   })
 

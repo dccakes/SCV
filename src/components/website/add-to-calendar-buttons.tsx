@@ -1,6 +1,7 @@
 'use client'
 
 import { CalendarPlus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Button } from '~/components/ui/button'
 import type { SaveTheDateCalendarLinks } from '~/lib/website/calendar'
@@ -20,6 +21,7 @@ export function AddToCalendarButtons({
   ics,
   fileName,
 }: Readonly<SaveTheDateCalendarLinks>) {
+  const t = useTranslations('invite')
   const downloadIcs = () => {
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -48,8 +50,9 @@ export function AddToCalendarButtons({
       </Button>
       <Button type='button' variant='outline' size='sm' onClick={downloadIcs}>
         <CalendarPlus />
-        Apple Calendar
+        {t('downloadIcs')}
       </Button>
+      <p className='w-full text-center text-muted-foreground text-sm'>{t('downloadIcsHint')}</p>
     </div>
   )
 }

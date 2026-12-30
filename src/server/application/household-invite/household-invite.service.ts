@@ -7,6 +7,7 @@ import { ANALYTICS_ACTIONS, ANALYTICS_SCOPES, buildEventName } from '~/lib/analy
 import { createHouseholdInviteCode } from '~/server/application/household-invite/household-invite-code'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
+import { eventCreationOrder } from '~/server/domains/event/event.repository'
 import { rsvpHouseholdSelect } from '~/server/domains/household/household.repository'
 import type { HouseholdSearchResult } from '~/server/domains/household/household.types'
 import {
@@ -46,6 +47,7 @@ export type HouseholdInviteData = {
    * itself with this so it matches the public Save the Date / Invitation pages.
    */
   templateId: string | null
+  isRsvpEnabled: boolean
   /**
    * The couple's editable Save the Date copy (when that section is enabled), so
    * the same customisation shown on the website surfaces flows into the invite.
@@ -265,7 +267,7 @@ export class HouseholdInviteService {
             brideFirstName: true,
             nameOrder: true,
             events: {
-              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+              orderBy: eventCreationOrder,
               select: { name: true, date: true, venue: true },
             },
           },
@@ -538,7 +540,7 @@ export class HouseholdInviteService {
               nameOrder: true,
               brideLastName: true,
               events: {
-                orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+                orderBy: eventCreationOrder,
                 select: { name: true, date: true, venue: true },
               },
             },
@@ -563,6 +565,7 @@ export class HouseholdInviteService {
         where: { weddingId },
         select: {
           templateId: true,
+          isRsvpEnabled: true,
           websiteSections: {
             where: { type: WebsiteSectionType.SAVE_THE_DATE },
             select: { isEnabled: true, content: true },
@@ -588,6 +591,7 @@ export class HouseholdInviteService {
       weddingId,
       expiresAt,
       templateId: website?.templateId ?? null,
+      isRsvpEnabled: website?.isRsvpEnabled ?? false,
       saveTheDate,
       wedding: {
         ...weddingNames,

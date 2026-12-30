@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { IoMdClose } from 'react-icons/io'
 import type { Event, Question, RsvpPageData } from '~/app/utils/shared-types'
@@ -61,7 +62,8 @@ export default function MainRsvpForm({
   weddingData,
   basePath,
   embedded = false,
-}: MainRsvpFormProps) {
+}: Readonly<MainRsvpFormProps>) {
+  const t = useTranslations('rsvp')
   const rsvpFormData = useRsvpForm()
   const numSteps = useRef(NUM_STATIC_STEPS)
   const updateRsvpForm = useUpdateRsvpForm()
@@ -87,11 +89,7 @@ export default function MainRsvpForm({
       // (translated) instead of showing the server's English text.
       const rateLimited = err.data?.code === 'TOO_MANY_REQUESTS'
       setIsSubmitRateLimited(rateLimited)
-      setSubmitError(
-        rateLimited
-          ? null
-          : getMutationErrorMessage(err, 'Failed to submit RSVP. Please try again.')
-      )
+      setSubmitError(rateLimited ? null : getMutationErrorMessage(err, t('submitFailed')))
     },
   })
   const progress = (currentStep / numSteps.current) * 100
@@ -167,7 +165,7 @@ export default function MainRsvpForm({
           const subUrl = weddingData.website?.subUrl
 
           if (!subUrl) {
-            setSubmitError('Something went wrong. Please refresh the page and try again.')
+            setSubmitError(t('refresh'))
             return
           }
 
@@ -234,18 +232,19 @@ const ProgressBar = ({
   basePath: string
   embedded: boolean
 }) => {
+  const t = useTranslations('rsvp')
   return (
     <div
       className={`${embedded ? 'relative mx-auto max-w-xl bg-background' : 'fixed top-0 z-10 bg-white'} w-full px-10 py-1 text-center`}
     >
       <button
         type='button'
-        aria-label='Close RSVP form'
+        aria-label={t('close')}
         className='absolute top-2 right-20 z-20 rounded-md text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
         onClick={() => {
           if (
             !shouldConfirmRsvpClose({ currentStep, numSteps }) ||
-            window.confirm('Are you sure? Your RSVP has not been sent.')
+            window.confirm(t('confirmClose'))
           ) {
             window.location.href = basePath
           }
@@ -253,7 +252,7 @@ const ProgressBar = ({
       >
         <IoMdClose size={25} />
       </button>
-      <h1 className='py-3 text-2xl'>RSVP</h1>
+      <h1 className='mr-20 py-3 text-base md:mr-0 md:text-2xl'>{t('title')}</h1>
       <div className='relative mb-2.5 h-3 w-full rounded-full bg-gray-200'>
         <div
           className='absolute top-0 left-0 mb-2.5 h-3 rounded-full bg-gray-700 transition-[width]'

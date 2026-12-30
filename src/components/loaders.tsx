@@ -1,4 +1,6 @@
-export const LoadingSpinner = (props: { size?: number; useAccentColor?: boolean }) => {
+export const LoadingSpinner = (
+  props: Readonly<{ size?: number; useAccentColor?: boolean; label?: string }>
+) => {
   return (
     <div role='status' className='flex justify-center'>
       <svg
@@ -19,15 +21,15 @@ export const LoadingSpinner = (props: { size?: number; useAccentColor?: boolean 
           fill='currentFill'
         />
       </svg>
-      <span className='sr-only'>Loading...</span>
+      <span className='sr-only'>{props.label ?? 'Loading...'}</span>
     </div>
   )
 }
 
-export const LoadingPage = () => {
+export const LoadingPage = ({ label }: Readonly<{ label?: string }>) => {
   return (
     <div className='absolute top-0 right-0 flex h-screen w-screen items-center justify-center'>
-      <LoadingSpinner size={60} />
+      <LoadingSpinner size={60} label={label} />
     </div>
   )
 }

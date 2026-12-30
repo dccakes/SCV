@@ -28,6 +28,7 @@ const config: Config = {
   setupFilesAfterEnv: ['<rootDir>/tests/unit/setup.ts'],
   moduleDirectories: ['node_modules', '<rootDir>/src'],
   moduleNameMapper: {
+    '^tests/(.*)$': '<rootDir>/tests/$1',
     '^~/(.*)$': '<rootDir>/src/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
@@ -39,6 +40,11 @@ export default async () => {
   const cfg = await (createJestConfig(config) as () => Promise<Config>)()
 
   const esmPackages = [
+    // Render guest pages with the real translation catalogs and ICU formatting.
+    'next-intl',
+    'use-intl',
+    'intl-messageformat',
+    '@formatjs',
     'geist',
     'copy-anything',
     'is-what',
