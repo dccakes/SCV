@@ -5,13 +5,14 @@
  * This layer handles all direct database access for households.
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client'
+import { Prisma, type PrismaClient } from '@prisma/client'
 import type {
   Household,
   HouseholdSearchResult,
   HouseholdWithGuestsAndGifts,
 } from '~/server/domains/household/household.types'
 import type { UpdateHouseholdDetailsInput } from '~/server/domains/household/household.validator'
+import { ConflictError } from '~/server/shared/domain-error'
 
 /**
  * Shape returned to the guest-facing RSVP flow: the household with each guest's
@@ -54,18 +55,38 @@ export class HouseholdRepository {
   constructor(private db: PrismaClient | Prisma.TransactionClient) {}
 
   async updateDetails(weddingId: string, input: UpdateHouseholdDetailsInput): Promise<Household> {
-    const { householdId, email, phone, ...fields } = input
-    return this.db.household.update({
-      where: { id: householdId, weddingId },
-      data: {
-        ...fields,
-        ...(email !== undefined || phone !== undefined
-          ? {
-              guests: { updateMany: { where: { isPrimaryContact: true }, data: { email, phone } } },
-            }
-          : {}),
-      },
-    })
+    const { householdId, primaryContactId, email, phone, ...fields } = input
+    const editingContact = email !== undefined || phone !== undefined
+    try {
+      return await this.db.household.update({
+        where: { id: householdId, weddingId },
+        data: {
+          ...fields,
+          ...(editingContact
+            ? {
+                guests: {
+                  update: {
+                    where: { id: primaryContactId, isPrimaryContact: true },
+                    data: { email, phone },
+                  },
+                },
+              }
+            : {}),
+        },
+      })
+    } catch (error) {
+      if (
+        editingContact &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new ConflictError(
+          'The primary contact changed. Review the contact details and try again.',
+          { cause: error }
+        )
+      }
+      throw error
+    }
   }
 
   /**

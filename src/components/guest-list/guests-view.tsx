@@ -105,6 +105,7 @@ export default function GuestsView({
     notes: '',
     likelihoodOfAttending: null,
   })
+  const [draftPrimaryId, setDraftPrimaryId] = useState<number>()
   const initializedDrawerHouseholdIdRef = useRef<string | undefined>(undefined)
 
   // The export always covers every guest, so its count ignores list filters
@@ -127,10 +128,6 @@ export default function GuestsView({
     }
     return { totalGuests: guests, totalTagAlongs: tagAlongs }
   }, [filteredHouseholds])
-
-  useEffect(() => {
-    setFilteredHouseholds(households)
-  }, [households])
 
   const sortByName = useCallback(() => {
     setNameSort((previous) => {
@@ -246,8 +243,17 @@ export default function GuestsView({
     const activeHouseholdId = selectedHouseholdId
     const draftSnapshot = drawerDraft
 
+    const editingContact = drawerChanges.email !== undefined || drawerChanges.phone !== undefined
+    if (editingContact && !draftPrimaryId) {
+      toast.error('Select a primary contact before editing contact details.')
+      return
+    }
     updateDetails.mutate(
-      { householdId: activeHouseholdId, ...drawerChanges },
+      {
+        householdId: activeHouseholdId,
+        ...drawerChanges,
+        ...(editingContact ? { primaryContactId: draftPrimaryId } : {}),
+      },
       {
         onSuccess: () => {
           const { email, phone, ...fields } = drawerChanges
@@ -259,7 +265,7 @@ export default function GuestsView({
                 ...household,
                 ...fields,
                 guests: household.guests.map((guest) => {
-                  if (!guest.isPrimaryContact) return guest
+                  if (guest.id !== draftPrimaryId) return guest
 
                   return {
                     ...guest,
@@ -278,12 +284,26 @@ export default function GuestsView({
           toast.success('Guest details saved')
           void utils.dashboard.getForActiveWorkspace.invalidate()
         },
-        onError: () => {
+        onError: (error) => {
+          if (error?.data?.code === 'CONFLICT') {
+            router.refresh()
+            toast.error(error.message)
+            return
+          }
           toast.error('Failed to save guest details')
         },
       }
     )
-  }, [drawerDraft, drawerChanges, isDrawerDirty, selectedHouseholdId, updateDetails, router, utils])
+  }, [
+    drawerDraft,
+    drawerChanges,
+    draftPrimaryId,
+    isDrawerDirty,
+    selectedHouseholdId,
+    updateDetails,
+    router,
+    utils,
+  ])
 
   const saveMembersChanges = useCallback(
     async (nextMembers: HouseholdMemberDraft[]) => {
@@ -368,7 +388,7 @@ export default function GuestsView({
             })),
           },
           {
-            onSuccess: () => {
+            onSuccess: (saved) => {
               setFilteredHouseholds((previous) =>
                 previous.map((household) => {
                   if (household.id !== activeHouseholdId) return household
@@ -380,7 +400,7 @@ export default function GuestsView({
                   return {
                     ...household,
                     guests: nextMembers.map((member, index) => {
-                      const guestId = member.id ?? -(index + 1)
+                      const guestId = member.id ?? saved?.guests[index]?.id ?? -(index + 1)
                       const sourceGuest =
                         (member.id !== undefined
                           ? canonicalGuestsById.get(member.id)
@@ -462,10 +482,27 @@ export default function GuestsView({
 
   useEffect(() => {
     if (!isDrawerOpen || !selectedHousehold) return
-    if (initializedDrawerHouseholdIdRef.current === selectedHousehold.id) return
-    resetDrawerDraft(selectedHousehold)
-    initializedDrawerHouseholdIdRef.current = selectedHousehold.id
-  }, [isDrawerOpen, resetDrawerDraft, selectedHousehold])
+    const primary = selectedHousehold.guests.find((guest) => guest.isPrimaryContact)
+    if (initializedDrawerHouseholdIdRef.current !== selectedHousehold.id) {
+      resetDrawerDraft(selectedHousehold)
+      initializedDrawerHouseholdIdRef.current = selectedHousehold.id
+      setDraftPrimaryId(primary?.id)
+      return
+    }
+    if (draftPrimaryId === primary?.id) return
+
+    // Email and phone belong to one guest. Keep all household-level edits.
+    const contact = {
+      email: primary?.email ?? '',
+      phone: normalizePhoneToE164(primary?.phone) ?? '',
+    }
+    if (drawerChanges.email !== undefined || drawerChanges.phone !== undefined) {
+      toast.info('Primary contact changed. Unsaved email and phone edits were reset.')
+    }
+    setDrawerDraft((draft) => ({ ...draft, ...contact }))
+    setDrawerBaseline((baseline) => ({ ...baseline, ...contact }))
+    setDraftPrimaryId(primary?.id)
+  }, [isDrawerOpen, resetDrawerDraft, selectedHousehold, draftPrimaryId, drawerChanges])
 
   const handleDiscardChanges = useCallback(() => {
     setDrawerDraft(drawerBaseline)
@@ -603,6 +640,7 @@ export default function GuestsView({
       )}
       <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
         <GuestSearchFilter
+          key={selectedEventId}
           setFilteredHouseholds={setFilteredHouseholds}
           households={households}
           events={events}

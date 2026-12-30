@@ -125,8 +125,16 @@ export const bulkCreateHouseholdsSchema = z.object({
 })
 
 export const updateHouseholdDetailsSchema = baseHouseholdFields
-  .extend(householdIdSchema.shape)
+  .extend({ ...householdIdSchema.shape, primaryContactId: z.number().int().positive().optional() })
   .strict()
+  .refine(
+    ({ email, phone, primaryContactId }) =>
+      (email === undefined && phone === undefined) || primaryContactId !== undefined,
+    {
+      message: 'Select a primary contact before editing contact details.',
+      path: ['primaryContactId'],
+    }
+  )
 
 // Export inferred types
 export type UpdateHouseholdDetailsInput = z.infer<typeof updateHouseholdDetailsSchema>

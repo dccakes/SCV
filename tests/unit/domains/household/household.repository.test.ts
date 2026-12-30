@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
 
 it('should persist an explicit null when clearing notes and leave omitted notes unchanged', async () => {
@@ -10,6 +11,19 @@ it('should persist an explicit null when clearing notes and leave omitted notes 
 })
 
 describe('HouseholdRepository.updateDetails', () => {
+  it('should report a conflict when the intended primary is no longer primary', async () => {
+    const update = jest.fn().mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Record missing', {
+        code: 'P2025',
+        clientVersion: Prisma.prismaVersion.client,
+      })
+    )
+    const repo = new HouseholdRepository({ household: { update } } as never)
+    await expect(
+      repo.updateDetails('wed', { householdId: 'hh', primaryContactId: 3, phone: null })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
+  })
+
   it('should clear notes without writing guests, gifts or invitations', async () => {
     const update = jest.fn()
     const repo = new HouseholdRepository({ household: { update } } as never)
@@ -23,12 +37,16 @@ describe('HouseholdRepository.updateDetails', () => {
   it('should change contact details only for the current primary guest in that household', async () => {
     const update = jest.fn()
     const repo = new HouseholdRepository({ household: { update } } as never)
-    await repo.updateDetails('wed', { householdId: 'hh', email: 'alex@example.com' })
+    await repo.updateDetails('wed', {
+      householdId: 'hh',
+      primaryContactId: 3,
+      email: 'alex@example.com',
+    })
     expect(update).toHaveBeenCalledWith({
       where: { id: 'hh', weddingId: 'wed' },
       data: {
         guests: {
-          updateMany: { where: { isPrimaryContact: true }, data: { email: 'alex@example.com' } },
+          update: { where: { id: 3, isPrimaryContact: true }, data: { email: 'alex@example.com' } },
         },
       },
     })

@@ -938,6 +938,52 @@ describe('GuestsView', () => {
     expect(screen.getByRole('dialog', { name: 'Manage Household Members' })).toBeInTheDocument()
   })
 
+  it('should reset only the contact fields when switching primary with unsaved edits', async () => {
+    const family = households.map((household) => ({
+      ...household,
+      guests: household.guests.map((guest) =>
+        guest.id === 2 ? { ...guest, email: 'jamie@example.com' } : guest
+      ),
+    }))
+    render(
+      <GuestsView
+        events={events}
+        households={family}
+        selectedEventId='all'
+        setPrefillHousehold={jest.fn()}
+        setPrefillEvent={jest.fn()}
+        onImportClick={jest.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Contact & Address' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), {
+      target: { value: 'draft-alex@example.com' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Address 1' }), {
+      target: { value: 'New Street' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Notes' }))
+    fireEvent.change(screen.getByPlaceholderText('No notes yet'), {
+      target: { value: 'Household note' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Manage members' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set Jamie Rivera as primary' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save members' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save members' })).not.toBeInTheDocument()
+    )
+
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue('jamie@example.com')
+    expect(document.querySelector('input[name="phone"]')).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(mockHouseholdUpdateMutate).toHaveBeenLastCalledWith({
+      householdId: 'household-1',
+      notes: 'Household note',
+      address1: 'New Street',
+    })
+  })
+
   it('should show remove disabled for current primary until another member is primary', () => {
     render(
       <GuestsView
@@ -1099,6 +1145,7 @@ describe('GuestsView', () => {
     expect(mockHouseholdUpdateMutate).toHaveBeenCalledWith({
       householdId: 'household-1',
       email: 'legacy-fixed@example.com',
+      primaryContactId: 1,
     })
   })
 
@@ -1423,6 +1470,30 @@ describe('GuestsView', () => {
         eventName: 'Wedding Day',
       })
     )
+  })
+
+  it('should reapply a search to refreshed households and reset it when switching events', () => {
+    const props = {
+      events,
+      households: householdsWithSecondFamily,
+      selectedEventId: 'all',
+      setPrefillHousehold: jest.fn(),
+      setPrefillEvent: jest.fn(),
+      onImportClick: jest.fn(),
+    }
+    const { rerender } = render(<GuestsView {...props} />)
+    fireEvent.change(screen.getByPlaceholderText('Find guests'), { target: { value: 'Rivera' } })
+    const refreshed = householdsWithSecondFamily.map((household) => ({ ...household }))
+    rerender(<GuestsView {...props} households={refreshed} />)
+    expect(screen.getByPlaceholderText('Find guests')).toHaveValue('Rivera')
+    expect(
+      screen.queryByRole('button', { name: /select brooke chen household/i })
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /select alex rivera household/i })).toBeVisible()
+
+    rerender(<GuestsView {...props} households={refreshed} selectedEventId='event-1' />)
+    expect(screen.getByPlaceholderText('Find guests')).toHaveValue('')
+    expect(screen.getByRole('button', { name: /select brooke chen household/i })).toBeVisible()
   })
 
   it('should filter households by first name', () => {

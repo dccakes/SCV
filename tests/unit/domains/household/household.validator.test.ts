@@ -201,6 +201,16 @@ it('should allow notes-only edits but reject membership changes through drawer u
   expect(updateHouseholdDetailsSchema.safeParse({ ...input, guestParty: [] }).success).toBe(false)
 })
 
+it('should require the intended primary guest when changing or clearing contact details', () => {
+  for (const change of [{ email: 'alex@example.com' }, { phone: null }]) {
+    const input = { householdId: 'hh', ...change }
+    expect(updateHouseholdDetailsSchema.safeParse(input).success).toBe(false)
+    expect(updateHouseholdDetailsSchema.safeParse({ ...input, primaryContactId: 3 }).success).toBe(
+      true
+    )
+  }
+})
+
 describe('updateHouseholdSchema', () => {
   it('should validate a valid household update input', () => {
     const validInput = {
