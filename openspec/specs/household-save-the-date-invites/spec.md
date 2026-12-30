@@ -58,13 +58,13 @@ The system SHALL show a recognized household a guest-facing save-the-date page w
 
 #### Scenario: Recognized household sees save-the-date details
 - **WHEN** a guest with a valid household invite cookie opens `/w/{websiteSubUrl}/save-the-date`
-- **THEN** the page displays the couple's first names from the wedding record
+- **THEN** the page displays the couple's first names from the wedding record, in the order the couple chose
 - **AND** displays the names of the household's guests, excluding tag-alongs
 - **AND** displays the event date, or the range from the first to the last dated event when they differ
-- **AND** displays the venue of the dated event named "Ceremony", falling back to the first dated event's venue
+- **AND** displays the venue of the event that was created first
 
 #### Scenario: Missing date or location is shown as to be announced
-- **WHEN** the wedding has no dated events, or the selected event has no venue
+- **WHEN** the wedding has no dated events, or the event that was created first has no venue
 - **THEN** the page displays a "to be announced" label in place of the missing detail
 
 #### Scenario: Couple's custom copy is shown when enabled
@@ -78,7 +78,7 @@ The system SHALL show a recognized household a guest-facing save-the-date page w
 
 #### Scenario: Link previews show public wedding details only
 - **WHEN** a link preview service without an invite cookie loads the save-the-date page for an existing website
-- **THEN** the page metadata includes the couple's first names, plus the date and venue of the "Wedding Day" event when set
+- **THEN** the page metadata includes the couple's first names, plus the date and venue of the event that was created first, when set
 - **AND** does not include household details
 - **AND** tells search engines not to index the page
 
@@ -146,3 +146,8 @@ The system SHALL use the save-the-date pages only for presentation and contact d
 #### Scenario: Save-the-date pages omit RSVP controls
 - **WHEN** a recognized household views the save-the-date page or update form
 - **THEN** those pages do not present RSVP accept or decline controls
+
+#### Scenario: Save-the-date page links to the RSVP page
+- **WHEN** a recognized household views the save-the-date page and the website accepts RSVPs
+- **THEN** the page links to the separate RSVP page
+- **AND** shows no RSVP link when the website does not accept RSVPs
