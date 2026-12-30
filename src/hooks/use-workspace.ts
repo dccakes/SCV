@@ -15,6 +15,7 @@ const fallbackWorkspace = {
     canSendInvites: false,
     canViewPlanning: false,
   },
+  enabledAddOns: [] as string[],
 }
 
 const scopeQueryOptions = {
