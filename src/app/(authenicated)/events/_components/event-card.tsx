@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 import Link from 'next/link'
-import { memo } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { formatWeddingTime, type WeddingTimeFormat } from '~/app/utils/helpers'
 
 import { Badge, badgeVariants } from '~/components/ui/badge'
@@ -49,6 +49,15 @@ function EventCardBase({
   onToggleCollectRsvp,
   isTogglingCollectRsvp = false,
 }: EventCardProps) {
+  const cardRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // The router can try to follow the fragment while only the loading screen is mounted.
+    const card = cardRef.current
+    if (card && window.location.hash === `#${card.id}`) {
+      card.scrollIntoView({ block: 'nearest' })
+    }
+  }, [])
+
   const { guestResponses } = event
   const totalGuests =
     guestResponses.attending +
@@ -61,6 +70,7 @@ function EventCardBase({
 
   return (
     <Card
+      ref={cardRef}
       id={`event-${event.id}`}
       className='min-w-0 scroll-mt-6 transition-shadow [overflow-wrap:anywhere] hover:shadow-md'
     >

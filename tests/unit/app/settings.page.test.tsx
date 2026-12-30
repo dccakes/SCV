@@ -209,6 +209,32 @@ describe('SettingsPage', () => {
     expect(mockChooseWeddingEvent).toHaveBeenCalledWith({ eventId: null })
   })
 
+  it('should keep the last wedding event and show a warning when a refresh fails', async () => {
+    mockGetDetails.mockResolvedValue({})
+    mockEvents.mockReturnValue({
+      data: [{ id: 'day', name: 'Wedding Day', venue: 'Rose Garden', date: null }],
+      isError: true,
+      isRefetchError: true,
+    })
+    render(await SettingsPage())
+    expect(screen.getByRole('combobox', { name: 'Wedding event' })).toBeEnabled()
+    expect(screen.getByText('Rose Garden')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'View in Events' })).toHaveAttribute(
+      'href',
+      '/events#event-day'
+    )
+    expect(screen.getByRole('status')).toHaveTextContent(/could not refresh/i)
+  })
+
+  it('should show the load error without an empty picker when no events were fetched', async () => {
+    mockGetDetails.mockResolvedValue({})
+    mockEvents.mockReturnValue({ isError: true, isLoadingError: true })
+    render(await SettingsPage())
+    expect(screen.getByText(/unable to load your events/i)).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'Wedding event' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Create an event' })).not.toBeInTheDocument()
+  })
+
   it('should point to Events when there is no event to choose', async () => {
     mockGetDetails.mockResolvedValue({})
     render(await SettingsPage())

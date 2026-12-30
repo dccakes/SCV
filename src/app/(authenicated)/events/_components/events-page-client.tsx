@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { EventCard } from '~/app/(authenicated)/events/_components/event-card'
+import { eventGridClassName } from '~/app/(authenicated)/events/_components/events-layout'
 import { ManageEventGuestsDialog } from '~/app/(authenicated)/events/_components/manage-event-guests-dialog'
 import { ManageEventQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-event-questions-dialog'
 import { ManageGeneralQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-general-questions-dialog'
@@ -341,8 +342,7 @@ export function EventsPageClient({
         </p>
       )}
 
-      {/* Leave at least 20rem per column after the navigation and Etta panels take their space. */}
-      <div className='grid grid-cols-1 gap-4 md:gap-6 [@container(min-width:42rem)]:grid-cols-2 [@container(min-width:63rem)]:grid-cols-3'>
+      <div className={eventGridClassName}>
         {sortedEvents.map((event) => (
           <EventCard
             key={event.id}

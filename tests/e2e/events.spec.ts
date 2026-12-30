@@ -1,6 +1,29 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('Events', () => {
+  test('should scroll to the selected event when following View in Events on mobile', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 760 })
+    // Pick the last card for this browser without changing the shared wedding for other tests.
+    const breakfast = { id: 'event-seed-breakfast', name: 'Morning-After Breakfast', date: null }
+    await page.route('**/api/trpc/*event.getAllByUserId*', async (route) => {
+      const procedures = new URL(route.request().url()).pathname.split('/').pop()?.split(',')
+      const response = await route.fetch()
+      const batch: unknown[] = await response.json()
+      const json = batch.map((result, index) =>
+        procedures?.[index] === 'event.getAllByUserId'
+          ? { result: { data: { json: [breakfast] } } }
+          : result
+      )
+      await route.fulfill({ response, json })
+    })
+    await page.goto('/settings')
+    await page.getByRole('link', { name: 'View in Events' }).click()
+    await expect(page).toHaveURL(/\/events#event-event-seed-breakfast$/)
+    await expect(page.getByText(breakfast.name, { exact: true })).toBeInViewport()
+  })
+
   test('should fit the Events toolbar and cards on narrow phones without horizontal scrolling', async ({
     page,
   }) => {

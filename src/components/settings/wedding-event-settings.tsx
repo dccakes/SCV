@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarIcon, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { WeddingEventSkeleton } from '~/components/settings/wedding-event-skeleton'
 import {
   selectAutomaticWeddingEvent,
   selectWeddingEvent,
@@ -24,10 +25,17 @@ export function WeddingEventSettings() {
   const {
     data: events = [],
     isLoading,
-    isError,
+    isLoadingError,
+    isRefetchError,
+    isFetching,
+    refetch,
   } = api.event.getAllByUserId.useQuery(undefined, { staleTime: 0 })
   const chooseWeddingEvent = api.event.chooseWeddingEvent.useMutation({
-    onSuccess: async () => {
+    onSuccess: async (_, { eventId }) => {
+      // Keep the confirmed choice visible even if the subsequent refresh fails.
+      utils.event.getAllByUserId.setData(undefined, (current) =>
+        current?.map((event) => ({ ...event, isWeddingEvent: event.id === eventId }))
+      )
       await Promise.all([
         utils.event.invalidate(),
         utils.wedding.getDetails.invalidate(),
@@ -40,6 +48,8 @@ export function WeddingEventSettings() {
     onError: (error) =>
       toast.error('Could not update the wedding event', { description: error.message }),
   })
+
+  if (isLoading) return <WeddingEventSkeleton />
 
   const selected = selectWeddingEvent(events)
   const automatic = selectAutomaticWeddingEvent(events)
@@ -58,7 +68,7 @@ export function WeddingEventSettings() {
         >
           Wedding event
         </h3>
-        {!isLoading && !isError && (
+        {!isLoadingError && (
           <Link
             href={selected ? `/events#event-${selected.id}` : '/events'}
             className='inline-flex items-center gap-1 font-medium text-primary text-sm hover:underline'
@@ -68,9 +78,20 @@ export function WeddingEventSettings() {
           </Link>
         )}
       </div>
-      {isLoading ? (
-        <p className='text-muted-foreground text-sm'>Loading events…</p>
-      ) : isError ? (
+      {isRefetchError && (
+        <p role='status' className='text-muted-foreground text-sm'>
+          Could not refresh your events. Showing the last known details.{' '}
+          <button
+            type='button'
+            disabled={isFetching}
+            onClick={() => void refetch()}
+            className='font-medium text-primary underline underline-offset-2'
+          >
+            Try again
+          </button>
+        </p>
+      )}
+      {isLoadingError ? (
         <p className='text-destructive text-sm'>
           Unable to load your events. Refresh to try again.
         </p>

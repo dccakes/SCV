@@ -7,6 +7,7 @@
 
 import type { Metadata } from 'next'
 
+import { eventsMainClassName } from '~/app/(authenicated)/events/_components/events-layout'
 import { EventsPageClient } from '~/app/(authenicated)/events/_components/events-page-client'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
 import { WorkspacePage } from '~/components/layout/workspace-boundary'
@@ -33,7 +34,7 @@ export default async function EventsPage(props: {
   return (
     <WorkspacePage weddingId={wedding.id}>
       <DashboardTopbar title='Events' showManagementActions={false} />
-      <main className='min-h-0 flex-1 overflow-y-auto px-4 py-5 [container-type:inline-size] lg:px-6 lg:py-6'>
+      <main className={eventsMainClassName}>
         <EventsPageClient
           initialEvents={initialEvents ?? []}
           timeFormat={wedding.timeFormat}
