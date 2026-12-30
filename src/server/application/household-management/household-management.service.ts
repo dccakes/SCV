@@ -99,7 +99,7 @@ export class HouseholdManagementService {
           const createdGuest = await txGuestRepo.create({
             firstName: guest.firstName,
             lastName: guest.lastName,
-            email: guest.email ?? null,
+            email: guest.email || null,
             phone: guest.phone ?? null,
             weddingId,
             householdId: household.id,
@@ -205,7 +205,7 @@ export class HouseholdManagementService {
             {
               firstName: guest.firstName,
               lastName: guest.lastName,
-              email: guest.email ?? null,
+              email: guest.email || null,
               phone: guest.phone ?? null,
               householdId: data.householdId,
               weddingId,

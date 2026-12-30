@@ -11,9 +11,9 @@ import type { Guest, GuestWithInvitations } from '~/server/domains/guest/guest.t
 import { isUniqueConstraintError } from '~/server/infrastructure/prisma-errors'
 import { ConflictError } from '~/server/shared/domain-error'
 
-const toDuplicateGuestError = (error: unknown): unknown =>
-  isUniqueConstraintError(error)
-    ? new ConflictError('A guest with these details already exists for this wedding', {
+const toEmailTakenError = (error: unknown): unknown =>
+  isUniqueConstraintError(error, 'email')
+    ? new ConflictError('Another guest in this wedding already uses this email address', {
         cause: error,
       })
     : error
@@ -153,12 +153,14 @@ export class GuestRepository {
         },
       })
     } catch (error) {
-      throw toDuplicateGuestError(error)
+      throw toEmailTakenError(error)
     }
   }
 
   /**
    * Update an existing guest
+   *
+   * @throws ConflictError when another guest in the wedding already uses the email
    */
   async update(
     id: number,
@@ -172,18 +174,22 @@ export class GuestRepository {
       isTagAlong?: boolean
     }
   ): Promise<Guest> {
-    return this.db.guest.update({
-      where: { id },
-      data: {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        phone: data.phone,
-        ageGroup: data.ageGroup,
-        isPrimaryContact: data.isPrimaryContact,
-        isTagAlong: data.isTagAlong,
-      },
-    })
+    try {
+      return await this.db.guest.update({
+        where: { id },
+        data: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          phone: data.phone,
+          ageGroup: data.ageGroup,
+          isPrimaryContact: data.isPrimaryContact,
+          isTagAlong: data.isTagAlong,
+        },
+      })
+    } catch (error) {
+      throw toEmailTakenError(error)
+    }
   }
 
   /**
@@ -209,13 +215,15 @@ export class GuestRepository {
       })
       return count === 1
     } catch (error) {
-      throw toDuplicateGuestError(error)
+      throw toEmailTakenError(error)
     }
   }
 
   /**
    * Upsert a guest with optional invitations and tags
    * Note: Tags are only created in the CREATE branch. For updates, use updateTags() separately.
+   *
+   * @throws ConflictError when another guest in the wedding already uses the email
    */
   async upsert(
     id: number | undefined,
@@ -237,43 +245,47 @@ export class GuestRepository {
     }>,
     tagIds?: string[]
   ): Promise<Guest> {
-    return this.db.guest.upsert({
-      where: { id: id ?? -1 },
-      update: {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email ?? null,
-        phone: data.phone ?? null,
-        isPrimaryContact: data.isPrimaryContact,
-        ageGroup: data.ageGroup,
-        isTagAlong: data.isTagAlong,
-      },
-      create: {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email ?? null,
-        phone: data.phone ?? null,
-        householdId: data.householdId,
-        weddingId: data.weddingId,
-        isPrimaryContact: data.isPrimaryContact ?? false,
-        ageGroup: data.ageGroup ?? null,
-        isTagAlong: data.isTagAlong ?? false,
-        invitations: invitations
-          ? {
-              createMany: {
-                data: invitations,
-              },
-            }
-          : undefined,
-        guestTagAssignments: tagIds
-          ? {
-              createMany: {
-                data: tagIds.map((tagId) => ({ guestTagId: tagId })),
-              },
-            }
-          : undefined,
-      },
-    })
+    try {
+      return await this.db.guest.upsert({
+        where: { id: id ?? -1 },
+        update: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email ?? null,
+          phone: data.phone ?? null,
+          isPrimaryContact: data.isPrimaryContact,
+          ageGroup: data.ageGroup,
+          isTagAlong: data.isTagAlong,
+        },
+        create: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email ?? null,
+          phone: data.phone ?? null,
+          householdId: data.householdId,
+          weddingId: data.weddingId,
+          isPrimaryContact: data.isPrimaryContact ?? false,
+          ageGroup: data.ageGroup ?? null,
+          isTagAlong: data.isTagAlong ?? false,
+          invitations: invitations
+            ? {
+                createMany: {
+                  data: invitations,
+                },
+              }
+            : undefined,
+          guestTagAssignments: tagIds
+            ? {
+                createMany: {
+                  data: tagIds.map((tagId) => ({ guestTagId: tagId })),
+                },
+              }
+            : undefined,
+        },
+      })
+    } catch (error) {
+      throw toEmailTakenError(error)
+    }
   }
 
   /**

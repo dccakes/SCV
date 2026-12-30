@@ -3,42 +3,56 @@ import { Prisma } from '@prisma/client'
 import { GuestRepository } from '~/server/domains/guest/guest.repository'
 import { ConflictError } from '~/server/shared/domain-error'
 
-const uniqueViolation = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
-  code: 'P2002',
-  clientVersion: 'test',
-})
+const uniqueViolation = (...fields: string[]) =>
+  new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+    code: 'P2002',
+    clientVersion: 'test',
+    // Shape produced by @prisma/adapter-pg, which quotes mixed-case column names
+    meta: { driverAdapterError: { cause: { constraint: { fields } } } },
+  })
+const emailTaken = uniqueViolation('"weddingId"', 'email')
+const EMAIL_TAKEN_MESSAGE = 'Another guest in this wedding already uses this email address'
 
 describe('GuestRepository', () => {
   const guest = {
     create: jest.fn(),
     findFirst: jest.fn(),
     findMany: jest.fn(),
+    update: jest.fn(),
     updateMany: jest.fn(),
+    upsert: jest.fn(),
   }
   const repository = new GuestRepository({ guest } as never)
 
-  describe('create', () => {
-    const newGuest = {
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      householdId: 'household-1',
-      weddingId: 'wedding-1',
-    }
+  const contact = { firstName: 'Ada', lastName: 'Lovelace', email: 'a@b.co', phone: null }
+  const scope = { householdId: 'household-1', weddingId: 'wedding-1' }
 
-    it('reports a duplicate guest as a conflict and keeps the cause', async () => {
-      guest.create.mockRejectedValue(uniqueViolation)
+  describe.each([
+    ['create', guest.create, () => repository.create({ ...contact, ...scope })],
+    ['update', guest.update, () => repository.update(1, contact)],
+    ['upsert', guest.upsert, () => repository.upsert(1, { ...contact, ...scope })],
+    [
+      'updateContactInHousehold',
+      guest.updateMany,
+      () => repository.updateContactInHousehold(1, scope, contact),
+    ],
+  ])('%s', (_name, write, save) => {
+    it('tells the user the email is taken, keeping the cause', async () => {
+      write.mockRejectedValue(emailTaken)
 
-      const error = await repository.create(newGuest).catch((e: unknown) => e)
+      const error = await save().catch((e: unknown) => e)
 
       expect(error).toBeInstanceOf(ConflictError)
-      expect(error).toHaveProperty('cause', uniqueViolation)
+      expect(error).toMatchObject({ message: EMAIL_TAKEN_MESSAGE, cause: emailTaken })
     })
 
-    it('passes other failures through unchanged', async () => {
-      const failure = new Error('connection lost')
-      guest.create.mockRejectedValue(failure)
+    it.each([
+      ['a duplicate tag', uniqueViolation('"guestId"', '"guestTagId"')],
+      ['a lost connection', new Error('connection lost')],
+    ])('does not blame the email for %s', async (_reason, failure) => {
+      write.mockRejectedValue(failure)
 
-      await expect(repository.create(newGuest)).rejects.toBe(failure)
+      await expect(save()).rejects.toBe(failure)
     })
   })
 
@@ -93,9 +107,6 @@ describe('GuestRepository', () => {
   })
 
   describe('updateContactInHousehold', () => {
-    const scope = { householdId: 'household-1', weddingId: 'wedding-1' }
-    const contact = { firstName: 'Ada', lastName: 'Lovelace', email: 'a@b.co', phone: null }
-
     it.each([
       [1, true],
       [0, false],
@@ -104,14 +115,6 @@ describe('GuestRepository', () => {
 
       await expect(repository.updateContactInHousehold(1, scope, contact)).resolves.toBe(expected)
       expect(guest.updateMany).toHaveBeenCalledWith({ where: { id: 1, ...scope }, data: contact })
-    })
-
-    it('reports a duplicate email as a conflict', async () => {
-      guest.updateMany.mockRejectedValue(uniqueViolation)
-
-      await expect(repository.updateContactInHousehold(1, scope, contact)).rejects.toBeInstanceOf(
-        ConflictError
-      )
     })
   })
 })

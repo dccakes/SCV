@@ -130,13 +130,14 @@ src/server/application/
 
 ### Application Services Can:
 - Call multiple domain services
-- Coordinate transactions
+- Coordinate transactions with `runInTransaction` (see `docs/api/architecture-boundaries.md`)
+- Load and save through repositories directly
 - Aggregate data from multiple domains
 - Handle cross-domain business workflows
 
 ### Application Services Cannot:
 - Contain domain business logic
-- Access repositories directly
+- Import Prisma or `db`, or query through a transaction handle
 - Bypass domain service validation
 - Call other application services
 

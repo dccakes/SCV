@@ -162,7 +162,7 @@ export class GuestService {
   ): Promise<Guest> {
     this.requireGuestPermission(ctx, 'update')
     await this.assertGuestInWedding(guestId, weddingId)
-    return this.guestRepository.update(guestId, data)
+    return this.guestRepository.update(guestId, data.email === '' ? { ...data, email: null } : data)
   }
 
   /**

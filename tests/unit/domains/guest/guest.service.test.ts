@@ -241,6 +241,15 @@ describe('GuestService', () => {
       expect(mockUpdateFn).toHaveBeenCalledWith(1, { firstName: 'Jane' })
     })
 
+    it('should save a blank email as no email', async () => {
+      mockFindByIdFn.mockResolvedValue(mockGuest)
+      mockUpdateFn.mockResolvedValue(mockGuest)
+
+      await guestService.updateGuest(actorContext, 'wedding-123', 1, { email: '' })
+
+      expect(mockUpdateFn).toHaveBeenCalledWith(1, { email: null })
+    })
+
     it('should reject updates for guests outside the wedding scope', async () => {
       mockFindByIdFn.mockResolvedValue({ ...mockGuest, weddingId: 'wedding-999' })
 

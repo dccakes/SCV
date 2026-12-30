@@ -207,6 +207,9 @@ describe('EventManagementService', () => {
         allowTagAlongs: true,
       })
 
+      for (const repository of [EventRepository, GuestRepository, InvitationRepository]) {
+        expect(repository).toHaveBeenLastCalledWith(tx)
+      }
       expect(mockFindUninvitedTagAlongIds).toHaveBeenCalledWith('wedding-123', 'event-123')
       expect(mockCreateMany).toHaveBeenCalledWith([notInvited(3)])
       expect(mockUpdateFn).toHaveBeenCalledWith(

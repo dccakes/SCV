@@ -135,8 +135,9 @@ export class SelfFillRegistrationService {
 - **Isolation level and timeouts** go in the second argument:
   `runInTransaction(work, { isolationLevel: 'RepeatableRead' })`.
 - **Unique constraints:** the repository checks `isUniqueConstraintError` from
-  `~/server/infrastructure/prisma-errors` and throws a `ConflictError`. Services never look at
-  Prisma error codes.
+  `~/server/infrastructure/prisma-errors` and throws a `ConflictError`. If the write can break
+  several constraints, name the column (`isUniqueConstraintError(error, 'email')`) so the message is
+  right. Services should not look at Prisma error codes; `website-management` still does.
 
 Three domain services still suppress the Prisma rule (`checklist-seeding`, `communication-log`,
 `event`). They do cross-domain work and belong in the application layer; this helper is not the fix.

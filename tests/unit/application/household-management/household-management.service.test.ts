@@ -180,6 +180,9 @@ describe('HouseholdManagementService', () => {
     })
 
     expect(mockRunInTransaction).toHaveBeenCalledTimes(1)
+    for (const repository of [HouseholdRepository, GuestRepository]) {
+      expect(repository).toHaveBeenLastCalledWith(tx)
+    }
     expect(mockCreateWithGifts).toHaveBeenCalledWith(
       expect.objectContaining({ weddingId: 'wedding-123' }),
       ['event-123']
@@ -232,6 +235,14 @@ describe('HouseholdManagementService', () => {
     })
 
     expect(mockRunInTransaction).toHaveBeenCalledTimes(1)
+    for (const repository of [
+      HouseholdRepository,
+      GuestRepository,
+      InvitationRepository,
+      GiftRepository,
+    ]) {
+      expect(repository).toHaveBeenLastCalledWith(tx)
+    }
     expect(mockUpdate).toHaveBeenCalledWith('household-123', expect.any(Object))
     expect(mockGuestDeleteMany).toHaveBeenCalledWith([9, 10])
     expect(mockClearPrimaryContactsByHousehold).toHaveBeenCalledWith('household-123')
@@ -274,6 +285,24 @@ describe('HouseholdManagementService', () => {
         { eventId: 'event-123', rsvp: 'Not Invited', weddingId: 'wedding-123' },
         { eventId: 'event-456', rsvp: 'Not Invited', weddingId: 'wedding-123' },
       ]
+    )
+  })
+
+  it('saves a blank email as no email, so two guests without one do not clash', async () => {
+    const guest = { firstName: 'Taylor', lastName: 'Doe', email: '', invites: {} }
+
+    await service.createHouseholdWithGuests(actorContext, 'wedding-123', { guestParty: [guest] })
+    await service.updateHouseholdWithGuests(actorContext, 'wedding-123', {
+      householdId: 'household-123',
+      guestParty: [guest],
+      gifts: [],
+    })
+
+    expect(mockGuestCreate).toHaveBeenCalledWith(expect.objectContaining({ email: null }))
+    expect(mockGuestUpsert).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ email: null }),
+      expect.any(Array)
     )
   })
 

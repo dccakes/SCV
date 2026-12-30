@@ -57,6 +57,7 @@ const createService = (db: ReturnType<typeof createDb>) =>
 const uniqueViolation = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
   code: 'P2002',
   clientVersion: 'test',
+  meta: { driverAdapterError: { cause: { constraint: { fields: ['"weddingId"', 'email'] } } } },
 })
 
 const INVITE_CODE = 'al-4f9k2c'
