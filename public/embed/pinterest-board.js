@@ -1,10 +1,11 @@
 // Turns ?board=/person/board/ into the link Pinterest's widget script replaces with the board.
 ;(() => {
   const board = new URLSearchParams(window.location.search).get('board') ?? ''
-  if (!/^\/[^/?#\\]+\/[^/?#\\]+\/$/.test(board)) return
+  const path = /^\/([^/?#\\]+\/[^/?#\\]+\/)$/.exec(board)?.[1]
+  if (!path) return
 
   const link = document.createElement('a')
-  link.href = `https://www.pinterest.com${board}`
+  link.href = `https://www.pinterest.com/${path}`
   link.textContent = 'Open this board on Pinterest'
   link.dataset.pinDo = 'embedBoard'
   // The widget draws its own margin outside the width it is given.
