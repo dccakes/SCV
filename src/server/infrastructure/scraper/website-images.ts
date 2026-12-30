@@ -28,6 +28,8 @@ const MAX_RESULTS = 20
 const MAX_SECONDARY_PAGES = 3
 const MAX_SITEMAP_BYTES = 500_000
 const MAX_SITEMAP_URLS = 200
+// One page the user asked for, so worth reading further than the pages we crawl
+const MAX_SINGLE_PAGE_BYTES = 3_000_000
 
 const MEDIA_TERMS = [
   'gallery',
@@ -108,15 +110,49 @@ export async function fetchWebsiteImages(url: string): Promise<string[]> {
   )
 }
 
-async function fetchText(url: string): Promise<{ finalUrl: string; text: string } | null> {
+/**
+ * Images on one page, without visiting any other page. The share image comes first because on an
+ * article or product page it is usually the picture the link was shared for.
+ */
+export async function fetchPageImages(url: string): Promise<string[]> {
+  const pageUrl = toUrl(url)
+  if (!pageUrl || !isSafeFetchUrl(pageUrl)) return []
+  if (isImageUrl(pageUrl)) return [pageUrl.href]
+
+  const response = await fetchText(pageUrl.href, MAX_SINGLE_PAGE_BYTES)
+  if (!response) return []
+
+  const page = { url: response.finalUrl, html: response.text, score: 0, isHomepage: false }
+  const images = [
+    ...extractShareImages(page),
+    ...rankCandidateImages(extractCandidateImages(page, 0)),
+  ]
+  return [...new Set(images)].slice(0, MAX_RESULTS)
+}
+
+/** Share images often come from a CDN without a file extension, so any web address counts. */
+function extractShareImages(page: FetchedPage): string[] {
+  return (page.html.match(/<meta\b[^>]*>/gi) ?? []).flatMap((tag) => {
+    const attrs = parseAttributes(tag)
+    if ((attrs.get('property') ?? attrs.get('name')) !== 'og:image') return []
+
+    const imageUrl = resolveUrl(attrs.get('content'), page.url)
+    return imageUrl && isSafeFetchUrl(imageUrl) ? [imageUrl.href] : []
+  })
+}
+
+async function fetchText(
+  url: string,
+  maxBytes = MAX_SITEMAP_BYTES
+): Promise<{ finalUrl: string; text: string } | null> {
   try {
     const result = await withSafeResponse(url, async (response, finalUrl) => {
       if (!response.ok) return null
 
       const contentLength = response.headers?.get('content-length')
-      if (contentLength && parseInt(contentLength, 10) > MAX_SITEMAP_BYTES) return null
+      if (contentLength && parseInt(contentLength, 10) > maxBytes) return null
 
-      const text = await readBoundedResponseText(response)
+      const text = await readBoundedResponseText(response, maxBytes)
       return text === null ? null : { finalUrl, text }
     })
     return result
@@ -125,10 +161,13 @@ async function fetchText(url: string): Promise<{ finalUrl: string; text: string 
   }
 }
 
-async function readBoundedResponseText(response: Response): Promise<string | null> {
+async function readBoundedResponseText(
+  response: Response,
+  maxBytes: number
+): Promise<string | null> {
   if (!response.body) {
     const text = await response.text()
-    return text.length > MAX_SITEMAP_BYTES ? null : text
+    return text.length > maxBytes ? null : text
   }
 
   const reader = response.body.getReader()
@@ -143,7 +182,7 @@ async function readBoundedResponseText(response: Response): Promise<string | nul
 
       const chunkBytes = typeof value === 'string' ? new TextEncoder().encode(value) : value
       bytesRead += chunkBytes.byteLength
-      if (bytesRead > MAX_SITEMAP_BYTES) {
+      if (bytesRead > maxBytes) {
         await reader.cancel()
         return null
       }

@@ -14,6 +14,12 @@ export const MAX_FILES_PER_QUOTE = 10
 /** Maximum number of images per vendor */
 export const MAX_IMAGES_PER_VENDOR = 5
 
+/** Maximum number of items on a mood board */
+export const MAX_MOOD_BOARD_ITEMS = 300
+
+/** Maximum number of images added to a mood board in one go */
+export const MAX_MOOD_BOARD_BATCH = 20
+
 /** MIME types allowed for upload */
 export const ALLOWED_CONTENT_TYPES = [
   'application/pdf',
@@ -59,3 +65,6 @@ export function sanitizeFilename(name: string): string {
     .replace(/\p{Cc}/gu, '') // strip control characters
     .trim()
 }
+
+/** Storage folder for a wedding's mood board. Ownership of an uploaded file is checked against it. */
+export const moodBoardFolder = (weddingId: string): string => `mood-boards/${weddingId}/`
