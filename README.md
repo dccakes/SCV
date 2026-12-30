@@ -195,6 +195,8 @@ app/                  # Next.js App Router pages
 components/           # React components
 tests/
 └── unit/             # Jest unit tests
+
+apps/mobile/          # Android app (Expo), see apps/mobile/README.md
 ```
 
 See `AGENTS.md` for architecture guidelines and development rules.

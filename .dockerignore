@@ -3,6 +3,9 @@ node_modules
 .pnp
 .pnp.js
 
+# The mobile app is built separately
+apps
+
 # Build outputs
 .next
 out
