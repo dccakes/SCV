@@ -8,7 +8,7 @@
  */
 
 import { Loader2, Plus } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { EventCard } from '~/app/(authenicated)/events/_components/event-card'
@@ -33,7 +33,7 @@ import {
 } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
 import type { Event, EventWithStats } from '~/server/domains/event/event.types'
-import { selectAutomaticWeddingEvent } from '~/server/shared/wedding-event.rules'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 import { api } from '~/trpc/react'
 
 type EventsPageClientProps = Readonly<{
@@ -57,7 +57,6 @@ export function EventsPageClient({
   const [managingGeneralQuestions, setManagingGeneralQuestions] = useState(false)
   const [togglingRsvpEventId, setTogglingRsvpEventId] = useState<string | null>(null)
   const utils = api.useUtils()
-  const router = useRouter()
 
   // Fetch events with RSVP statistics
   const { data: events = initialEvents, isLoading } = api.event.getAllByUserIdWithStats.useQuery(
@@ -71,21 +70,6 @@ export function EventsPageClient({
   // Website-level general questions (note to couple, children, etc.)
   const { data: websiteQuestions = null } = api.question.getWebsiteQuestions.useQuery(undefined, {
     staleTime: 30_000,
-  })
-
-  const chooseWeddingEvent = api.event.chooseWeddingEvent.useMutation({
-    onSuccess: async () => {
-      await Promise.all([
-        utils.event.invalidate(),
-        utils.wedding.getDetails.invalidate(),
-        utils.dashboard.getForActiveWorkspace.invalidate(),
-        utils.milestone.getAll.invalidate(),
-      ])
-      router.refresh()
-      toast.success('Wedding event updated')
-    },
-    onError: (error) =>
-      toast.error('Could not update the wedding event', { description: error.message }),
   })
 
   const createEvent = api.event.create.useMutation({
@@ -315,8 +299,7 @@ export function EventsPageClient({
       ? undefined
       : events.find((event) => event.id === initialRsvpEventId)
 
-  const chosen = events.find((event) => event.isWeddingEvent)
-  const automatic = selectAutomaticWeddingEvent(events)
+  const weddingEvent = selectWeddingEvent(events)
   const sortedEvents = [...events].sort((a, b) => {
     if (a.date === null && b.date === null) return 0
     if (a.date === null) return 1
@@ -346,40 +329,17 @@ export function EventsPageClient({
         </div>
       </div>
 
-      <div className='mb-4 grid grid-cols-1 items-center gap-x-6 gap-y-2 rounded-lg border bg-card p-4 md:mb-6 [@container(min-width:40rem)]:grid-cols-[1fr_18rem]'>
-        <div>
-          <label htmlFor='wedding-event' className='font-medium text-sm'>
-            Wedding event
-          </label>
-          <p id='wedding-event-help' className='text-muted-foreground text-sm'>
-            {chosen || automatic
-              ? 'This event sets the date and venue on your dashboard and invitations.'
-              : 'Choose the event that sets the date and venue on your dashboard and invitations.'}
-          </p>
-        </div>
-        <select
-          id='wedding-event'
-          aria-describedby='wedding-event-help'
-          className='ui-field h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm'
-          value={chosen?.id ?? ''}
-          disabled={chooseWeddingEvent.isPending}
-          onChange={(event) => chooseWeddingEvent.mutate({ eventId: event.target.value || null })}
-        >
-          <option value=''>
-            {automatic
-              ? `Automatic · ${automatic.name}`
-              : chosen
-                ? 'Automatic · No match'
-                : 'Choose a wedding event'}
-          </option>
-          {sortedEvents.map((event) => (
-            <option key={event.id} value={event.id}>
-              {event.name}
-              {event.date && ` · ${event.date.toISOString().slice(0, 10)}`}
-            </option>
-          ))}
-        </select>
-      </div>
+      {!weddingEvent && (
+        <p className='mb-4 rounded-lg border bg-card p-4 text-muted-foreground text-sm md:mb-6'>
+          <Link
+            href='/settings#wedding-event'
+            className='font-medium text-primary underline underline-offset-2'
+          >
+            Choose a wedding event in Settings
+          </Link>{' '}
+          to set the date and venue on your dashboard and invitations.
+        </p>
+      )}
 
       {/* Leave at least 20rem per column after the navigation and Etta panels take their space. */}
       <div className='grid grid-cols-1 gap-4 md:gap-6 [@container(min-width:42rem)]:grid-cols-2 [@container(min-width:63rem)]:grid-cols-3'>
@@ -387,6 +347,7 @@ export function EventsPageClient({
           <EventCard
             key={event.id}
             event={event}
+            isWeddingEvent={weddingEvent?.id === event.id}
             timeFormat={timeFormat}
             onEdit={handleEditEvent}
             onDelete={handleDeleteEvent}

@@ -10,10 +10,11 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
+import Link from 'next/link'
 import { memo } from 'react'
 import { formatWeddingTime, type WeddingTimeFormat } from '~/app/utils/helpers'
 
-import { Badge } from '~/components/ui/badge'
+import { Badge, badgeVariants } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import {
@@ -27,6 +28,7 @@ import type { EventWithStats } from '~/server/domains/event/event.types'
 
 type EventCardProps = Readonly<{
   event: EventWithStats
+  isWeddingEvent?: boolean
   timeFormat?: WeddingTimeFormat
   onEdit: (eventId: string) => void
   onDelete: (eventId: string) => void
@@ -38,6 +40,7 @@ type EventCardProps = Readonly<{
 
 function EventCardBase({
   event,
+  isWeddingEvent,
   timeFormat = 'TWENTY_FOUR_HOUR',
   onEdit,
   onDelete,
@@ -57,11 +60,27 @@ function EventCardBase({
   const end = event.endTime && formatWeddingTime(event.endTime, timeFormat)
 
   return (
-    <Card className='min-w-0 transition-shadow [overflow-wrap:anywhere] hover:shadow-md'>
+    <Card
+      id={`event-${event.id}`}
+      className='min-w-0 scroll-mt-6 transition-shadow [overflow-wrap:anywhere] hover:shadow-md'
+    >
       <CardHeader className='pb-3'>
         <div className='flex flex-wrap items-start justify-between gap-x-2 gap-y-2'>
           <div className='min-w-0 flex-auto'>
-            <CardTitle className='text-lg md:text-xl'>{event.name}</CardTitle>
+            <div className='flex flex-wrap items-center gap-2'>
+              <CardTitle className='text-lg md:text-xl'>{event.name}</CardTitle>
+              {isWeddingEvent && (
+                <Link
+                  href='/settings#wedding-event'
+                  className={badgeVariants({
+                    variant: 'outline',
+                    className: 'border-primary/20 bg-primary/5 text-primary hover:bg-primary/10',
+                  })}
+                >
+                  Wedding event
+                </Link>
+              )}
+            </div>
             {event.date && (
               <CardDescription className='mt-1.5 flex items-center gap-1.5'>
                 <Calendar className='h-3.5 w-3.5 shrink-0' />
