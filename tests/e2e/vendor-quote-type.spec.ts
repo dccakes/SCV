@@ -30,6 +30,8 @@ test.describe
 
     test('should allow selecting "Per Guest" quote type', async ({ page }) => {
       await page.getByRole('button', { name: /view dragonfire catering details/i }).click()
+      // The catering fields load above Quotes and can move an open dropdown off screen.
+      await expect(page.getByText('Service Style', { exact: true })).toBeVisible()
       await page.getByText('+ Add Quote').click()
 
       // Open the quote type dropdown and select "Per Guest"
