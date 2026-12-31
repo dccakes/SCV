@@ -157,7 +157,7 @@ export function VendorImageGallery({ images, vendorId, hasWebsite }: VendorImage
 
   return (
     <div {...getRootProps()} className='outline-none'>
-      <input {...getInputProps()} />
+      {canEdit && <input {...getInputProps()} />}
 
       {images.length === 0 ? (
         <div className='flex flex-col items-center gap-3 rounded-lg border-2 border-border border-dashed p-6 text-center'>

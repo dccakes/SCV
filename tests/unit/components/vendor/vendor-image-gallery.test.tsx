@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
+import { WorkspaceCapabilitiesProvider } from '~/components/contexts/workspace-capabilities-context'
 import { VendorImageGallery } from '~/components/vendor/vendor-image-gallery'
 import type { VendorImage } from '~/server/domains/vendor/vendor.types'
 
@@ -10,7 +11,7 @@ const mockInvalidate = jest.fn()
 jest.mock('react-dropzone', () => ({
   useDropzone: () => ({
     getRootProps: () => ({}),
-    getInputProps: () => ({}),
+    getInputProps: () => ({ 'data-testid': 'photo-upload' }),
     open: jest.fn(),
   }),
 }))
@@ -101,5 +102,15 @@ describe('VendorImageGallery', () => {
       vendorId: 'vendor-42',
       imageId: 'image-detail',
     })
+  })
+
+  it('should not give viewers a file input', () => {
+    render(
+      <WorkspaceCapabilitiesProvider canEditPlanning={false}>
+        <VendorImageGallery vendorId='vendor-42' images={images} />
+      </WorkspaceCapabilitiesProvider>
+    )
+
+    expect(screen.queryByTestId('photo-upload')).not.toBeInTheDocument()
   })
 })

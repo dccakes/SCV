@@ -89,11 +89,29 @@ test.describe('Permissions Matrix Smoke', () => {
     await page.waitForURL('/dashboard', { timeout: 15_000 })
     await expect(page.getByRole('status')).toContainText('View-only access')
 
-    for (const path of ['/events', '/guest-list', '/vendors', '/budget', '/checklist']) {
+    const pages = [
+      '/events',
+      '/guest-list',
+      '/vendors',
+      '/budget',
+      '/checklist',
+      '/seating',
+      '/mood-board',
+    ]
+    for (const path of pages) {
       await page.goto(path)
       await expect(page).toHaveURL(path)
-      await expect(page.getByRole('status')).toContainText('View-only access')
+      await expect(page.getByText('View-only access.')).toBeVisible()
     }
+
+    // The mood board opens without the bar for adding links and images.
+    await expect(page.getByRole('heading', { name: 'Mood Board' })).toBeVisible()
+    await expect(page.getByLabel(/Paste a link/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Upload images' })).toHaveCount(0)
+
+    await page.goto('/seating')
+    await expect(page.getByRole('combobox', { name: 'Event' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toHaveCount(0)
 
     // Write controls are hidden, and disabled where the value is still worth showing.
     await page.goto('/guest-list')
@@ -118,6 +136,9 @@ test.describe('Permissions Matrix Smoke', () => {
     const writes = [
       { path: 'vendor.setRating', input: { vendorId: 'vendor-seed-venue', stars: 1 } },
       { path: 'wedding.updateDetails', input: { nameOrder: 'GROOM_FIRST' } },
+      { path: 'moodBoard.addLink', input: { url: 'https://www.pinterest.com/pin/42/' } },
+      { path: 'moodBoard.setFeedback', input: { itemId: 'any', reaction: 'LOVE', note: '' } },
+      { path: 'moodBoard.deleteItem', input: { itemId: 'any' } },
       { path: 'messaging.createPairingToken', input: { channel: 'telegram' } },
     ]
     for (const { path, input } of writes) {

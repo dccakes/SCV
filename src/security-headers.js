@@ -34,8 +34,12 @@ export function buildContentSecurityPolicy({ isDev = false } = {}) {
     'font-src': ["'self'", 'data:'],
     // vercel.com: Vercel Blob client uploads. amazonaws.com: legacy S3 cover photo uploads.
     'connect-src': ["'self'", 'https://vercel.com', 'https://*.amazonaws.com'],
-    // Vendor quote PDFs render in an iframe from Vercel Blob.
-    'frame-src': ["'self'", 'https://*.public.blob.vercel-storage.com'],
+    // Vendor quote PDFs render in an iframe from Vercel Blob, mood board pins in one from Pinterest.
+    'frame-src': [
+      "'self'",
+      'https://*.public.blob.vercel-storage.com',
+      'https://assets.pinterest.com',
+    ],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
@@ -72,5 +76,30 @@ export function buildSecurityHeaders({ isDev = false } = {}) {
       key: 'Permissions-Policy',
       value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
     },
+  ]
+}
+
+/**
+ * Headers for /embed/pinterest-board.html, the only page that runs Pinterest's widget script.
+ * The mood board loads it in a sandboxed iframe with no access to the app's origin, so the script
+ * never has to be allowed on app pages.
+ *
+ * @returns {{ key: string, value: string }[]}
+ */
+export function buildPinterestEmbedHeaders() {
+  const policy = [
+    "default-src 'none'",
+    "script-src 'self' https://assets.pinterest.com https://widgets.pinterest.com",
+    "style-src 'unsafe-inline'",
+    'img-src https: data:',
+    'connect-src https://*.pinterest.com',
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'self'",
+  ].join('; ')
+
+  return [
+    { key: 'Content-Security-Policy', value: policy },
+    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   ]
 }

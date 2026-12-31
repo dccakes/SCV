@@ -147,6 +147,7 @@ describe('auth permission matrix', () => {
     expect(can('viewer', { rsvp: ['read_responses'] })).toBe(true)
     expect(can('viewer', { vendor: ['read'] })).toBe(true)
     expect(can('viewer', { vendor_quote: ['read'] })).toBe(true)
+    expect(can('viewer', { mood_board: ['read'] })).toBe(true)
     expect(can('viewer', { budget: ['read'] })).toBe(true)
     expect(can('viewer', { website: ['read'] })).toBe(true)
   })
@@ -166,6 +167,14 @@ describe('auth permission matrix', () => {
     }
 
     expect(unexpectedlyAllowed).toEqual([])
+  })
+
+  it('keeps mood board viewing and editing separate', () => {
+    expect(authzStatement.mood_board).toEqual(['read', 'update'])
+    for (const role of ['owner', 'admin', 'member'] as const) {
+      expect(can(role, { mood_board: ['read', 'update'] })).toBe(true)
+    }
+    expect(can('viewer', { mood_board: ['update'] })).toBe(false)
   })
 
   it('keeps viewer out of workspace management and outbound communication', () => {
