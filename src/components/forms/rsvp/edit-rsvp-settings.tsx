@@ -13,7 +13,7 @@ import { Switch } from '~/components/ui/switch'
 import { api } from '~/trpc/react'
 
 type EditRsvpSettingsFormProps = {
-  website: Website | undefined | null
+  website: Omit<Website, 'password'> | undefined | null
 }
 
 export default function EditRsvpSettingsForm({ website }: EditRsvpSettingsFormProps) {

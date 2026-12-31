@@ -34,12 +34,14 @@ import {
   mockFindIdentitiesForWedding,
   mockFindIdentityByChat,
   mockFindIdentityById,
+  mockFindPairingToken,
   mockFindRecentMessages,
   mockFindUnsummarizedMessages,
   mockGetPendingInvokeSeq,
   mockIdentity,
   mockMarkSummarized,
   mockPairingToken,
+  mockResolveOrgMembership,
   mockRevokeIdentity,
   resetMocks,
 } from '~/server/domains/messaging/messaging.repository'
@@ -153,6 +155,30 @@ describe('MessagingService', () => {
         externalUserId: 'tg-user-1',
         displayName: 'Alice',
       })
+    })
+
+    it.each([
+      ['became a viewer', { organizationId: 'org-1', role: 'viewer' }],
+      ['left the wedding', null],
+    ])('refuses to link when the person who created the token %s', async (_why, membership) => {
+      ;(mockFindPairingToken as jest.Mock).mockResolvedValue(mockPairingToken)
+      ;(mockResolveOrgMembership as jest.Mock).mockResolvedValue(membership)
+      mockRequirePermission.mockImplementation(() => {
+        throw new TRPCError({ code: 'FORBIDDEN' })
+      })
+
+      await expect(
+        service.consumePairingToken({
+          token: 'token-abc',
+          channel: 'telegram',
+          externalChatId: 'chat-99',
+        })
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockRequirePermission).toHaveBeenCalledWith(
+        { userId: 'user-1', activeOrganization: membership },
+        { wedding: ['update'] }
+      )
+      expect(mockConsumeAndUpsertFn).not.toHaveBeenCalled()
     })
 
     it('rejects expired token', async () => {
@@ -416,7 +442,7 @@ describe('MessagingService', () => {
       mockFindIdentitiesForWeddingFn.mockResolvedValue([mockIdentity])
       const result = await service.listLinkedChats(ctx, 'wedding-123')
       expect(result).toHaveLength(1)
-      expect(mockRequirePermission).toHaveBeenCalledWith(ctx, { wedding: ['read'] })
+      expect(mockRequirePermission).toHaveBeenCalledWith(ctx, { wedding: ['update'] })
       expect(mockFindIdentitiesForWeddingFn).toHaveBeenCalledWith('wedding-123')
     })
   })

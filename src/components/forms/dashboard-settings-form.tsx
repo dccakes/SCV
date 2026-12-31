@@ -19,7 +19,7 @@ import { api } from '~/trpc/react'
 
 type DashboardSettingsFormProps = {
   setShowWebsiteSettings: Dispatch<SetStateAction<boolean>>
-  website: Website | null | undefined
+  website: Omit<Website, 'password'> | null | undefined
 }
 
 export default function DashboardSettingsForm({
@@ -32,10 +32,7 @@ export default function DashboardSettingsForm({
   return (
     <SidePaneWrapper>
       {showPasswordView ? (
-        <SetPasswordView
-          setShowPasswordView={setShowPasswordView}
-          password={website?.password ?? ''}
-        />
+        <SetPasswordView setShowPasswordView={setShowPasswordView} password='' />
       ) : showEditUrlView ? (
         <EditUrlView setShowEditUrlView={setShowEditUrlView} websiteUrl={website?.subUrl ?? ''} />
       ) : (
@@ -51,7 +48,7 @@ export default function DashboardSettingsForm({
 }
 
 type MainProps = {
-  website: Website | null | undefined
+  website: Omit<Website, 'password'> | null | undefined
   setShowWebsiteSettings: Dispatch<SetStateAction<boolean>>
   setShowPasswordView: Dispatch<SetStateAction<boolean>>
   setShowEditUrlView: Dispatch<SetStateAction<boolean>>
@@ -156,7 +153,7 @@ const Main = ({
                 </button>
               ) : null}
             </div>
-            <span className='font-thin'>{website?.password}</span>
+            <span className='font-thin'>Set</span>
           </div>
         )}
       </div>

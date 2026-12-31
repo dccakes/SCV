@@ -66,6 +66,13 @@ export class MessagingService {
     externalUserId?: string
     displayName?: string
   }): Promise<MessagingIdentity> {
+    // The person's role may have changed since they created the token.
+    const pairingToken = await this.repo.findPairingToken(input.token)
+    if (pairingToken) {
+      const authz = await this.resolveAuthz(pairingToken.createdByUserId, pairingToken.weddingId)
+      requirePermission(authz, { wedding: ['update'] })
+    }
+
     const result = await this.repo.consumeAndUpsert(input)
     if (!result.ok) {
       if (result.code === 'NOT_FOUND') {
@@ -195,12 +202,13 @@ export class MessagingService {
   }
 
   async resolveAuthzForIdentity(identity: MessagingIdentity): Promise<AuthzContext> {
-    const membership = await this.repo.resolveOrgMembership(
-      identity.linkedByUserId,
-      identity.weddingId
-    )
+    return this.resolveAuthz(identity.linkedByUserId, identity.weddingId)
+  }
+
+  private async resolveAuthz(userId: string, weddingId: string): Promise<AuthzContext> {
+    const membership = await this.repo.resolveOrgMembership(userId, weddingId)
     return {
-      userId: identity.linkedByUserId,
+      userId,
       activeOrganization: membership
         ? { organizationId: membership.organizationId, role: membership.role }
         : null,
@@ -220,7 +228,8 @@ export class MessagingService {
     ctx: AuthzContext,
     weddingId: string
   ): Promise<Omit<MessagingIdentity, 'pendingInvokeSeq'>[]> {
-    requirePermission(ctx, { wedding: ['read'] })
+    // Chat ids and names belong to the people who linked them; only the editors' card shows them.
+    requirePermission(ctx, { wedding: ['update'] })
     const rows = await this.repo.findIdentitiesForWedding(weddingId)
     return rows.map(({ pendingInvokeSeq: _pending, ...rest }) => rest)
   }

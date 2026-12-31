@@ -255,12 +255,15 @@ describe('WorkspaceScopeService', () => {
     }
     const editableScope = { ...ownerScope, isPrimaryWedding: false }
 
-    const setup = (lastActiveOrganizationId: string | null) => {
+    const setup = (
+      lastActiveOrganizationId: string | null,
+      candidates: WorkspaceScopeRow[] = [viewerScope, editableScope]
+    ) => {
       const repository = makeRepository()
       repository.findScopeForOrganization.mockResolvedValue(viewerScope)
       repository.getLastActiveOrganizationId.mockResolvedValue(lastActiveOrganizationId)
       // Oldest membership first, as the repository returns them.
-      repository.findCandidateScopes.mockResolvedValue([viewerScope, editableScope])
+      repository.findCandidateScopes.mockResolvedValue(candidates)
       repository.findWorkspaceChoices.mockResolvedValue([viewerScope, editableScope])
       return new WorkspaceScopeService(repository)
     }
@@ -274,6 +277,17 @@ describe('WorkspaceScopeService', () => {
     it('keeps the view-only wedding when the user chose it', async () => {
       expect((await resolve(setup(null), 'org-view')).activeWeddingId).toBe('wedding-view')
       expect((await resolve(setup('org-view'), null)).activeWeddingId).toBe('wedding-view')
+    })
+
+    it('defaults to the editable wedding even when the view-only one is marked primary', async () => {
+      const candidates = [{ ...viewerScope, isPrimaryWedding: true }, editableScope]
+
+      expect((await resolve(setup(null, candidates), null)).activeWeddingId).toBe(
+        editableScope.weddingId
+      )
+      expect((await resolve(setup('org-view', candidates), null)).activeWeddingId).toBe(
+        'wedding-view'
+      )
     })
 
     it('defaults to the editable wedding when the user has made no choice', async () => {

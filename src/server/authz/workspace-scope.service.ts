@@ -48,10 +48,17 @@ function canPlan(scope: { weddingId: string | null; role: string | null }) {
   return Boolean(scope.weddingId) && readWorkspaceCapabilities(scope.role).canViewPlanning
 }
 
-/** Without an explicit choice, default to a wedding the user can work on over a view-only one. */
-function editableFirst<T extends { role: string | null }>(scopes: T[]): T[] {
-  const canEdit = (scope: T) => readWorkspaceCapabilities(scope.role).canEditPlanning
-  return [...scopes.filter(canEdit), ...scopes.filter((scope) => !canEdit(scope))]
+/**
+ * Honor the wedding the user last chose. Without a choice, only consider view-only weddings when
+ * there is none they can edit.
+ */
+function defaultCandidates<T extends { organizationId: string; role: string | null }>(
+  scopes: T[],
+  lastActiveOrganizationId: string | null
+): T[] {
+  if (scopes.some((scope) => scope.organizationId === lastActiveOrganizationId)) return scopes
+  const editable = scopes.filter((scope) => readWorkspaceCapabilities(scope.role).canEditPlanning)
+  return editable.length > 0 ? editable : scopes
 }
 
 export class WorkspaceScopeService {
@@ -121,7 +128,9 @@ export class WorkspaceScopeService {
       sessionActiveOrganizationId,
       lastActiveOrganizationId: accessible.length ? lastActiveOrganizationId : null,
       scopedSessionRow: accessible.length ? undefined : scopedSessionRow,
-      candidateScopes: accessible.length ? editableFirst(accessible) : candidates,
+      candidateScopes: accessible.length
+        ? defaultCandidates(accessible, lastActiveOrganizationId)
+        : candidates,
     })
     if (decision.clearSessionActiveOrganizationId || decision.persistActiveOrganizationId) {
       // Only repair the session we read. A concurrent explicit switch takes precedence.

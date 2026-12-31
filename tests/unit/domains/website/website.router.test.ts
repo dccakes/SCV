@@ -102,28 +102,23 @@ describe('websiteRouter', () => {
   })
 
   describe('getByUserId', () => {
-    it('allows viewer role to read the website without the plaintext password', async () => {
+    it.each([
+      'viewer',
+      'member',
+      'owner',
+    ])('returns the website to a %s without the password hash', async (role) => {
       mockGetByWeddingId.mockResolvedValue({
         id: 'website-123',
-        weddingId: 'wedding-123',
         isPasswordEnabled: true,
-        password: 'secret',
+        password: 'scrypt-hash',
       })
 
-      const caller = makeAuthCaller('user-123', 'wedding-123', 'viewer')
+      const caller = makeAuthCaller('user-123', 'wedding-123', role)
       await expect(caller.getByUserId()).resolves.toEqual({
         id: 'website-123',
-        weddingId: 'wedding-123',
         isPasswordEnabled: true,
         password: null,
       })
-    })
-
-    it('still returns the password to roles that can change it', async () => {
-      mockGetByWeddingId.mockResolvedValue({ id: 'website-123', password: 'secret' })
-
-      const caller = makeAuthCaller('user-123', 'wedding-123', 'member')
-      await expect(caller.getByUserId()).resolves.toMatchObject({ password: 'secret' })
     })
 
     it('returns the active wedding website for owner role', async () => {
@@ -134,6 +129,7 @@ describe('websiteRouter', () => {
       await expect(caller.getByUserId()).resolves.toEqual({
         id: 'website-123',
         weddingId: 'wedding-123',
+        password: null,
       })
       expect(mockGetByWeddingId).toHaveBeenCalledWith('wedding-123')
     })

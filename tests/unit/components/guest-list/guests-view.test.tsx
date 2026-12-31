@@ -1483,6 +1483,26 @@ describe('GuestsView', () => {
     expect(screen.getByText('Drag slider to set likelihood')).toBeInTheDocument()
   })
 
+  it('should tell viewers when attendance likelihood was never set', () => {
+    render(
+      <WorkspaceCapabilitiesProvider canEditPlanning={false}>
+        <GuestsView
+          events={events}
+          households={households}
+          selectedEventId='all'
+          setPrefillHousehold={jest.fn()}
+          setPrefillEvent={jest.fn()}
+          onImportClick={jest.fn()}
+        />
+      </WorkspaceCapabilitiesProvider>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /select alex rivera household/i }))
+
+    expect(screen.getByText('Not set')).toBeInTheDocument()
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  })
+
   it('should include likelihoodOfAttending in save payload when slider is changed', async () => {
     render(
       <GuestsView

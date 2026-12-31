@@ -169,3 +169,26 @@ describe('HouseholdRepository.searchPublicByName', () => {
     expect(await idsFor('Sarah Nonexistent')).toEqual([])
   })
 })
+
+describe('HouseholdRepository reads', () => {
+  it('leaves invite codes out of the households it returns', async () => {
+    // Whoever holds the code can edit the household from the public save-the-date page.
+    const omit = { inviteCode: true, inviteCodeExpiresAt: true }
+    const findUnique = jest.fn()
+    const findFirst = jest.fn()
+    const findMany = jest.fn()
+    const repository = new HouseholdRepository({
+      household: { findUnique, findFirst, findMany },
+    } as never)
+
+    await repository.findById('household-1')
+    await repository.findByIdWithGuestsAndGifts('household-1')
+    await repository.findByWeddingId('wedding-1')
+    await repository.findByWeddingIdWithGuestsAndGifts('wedding-1')
+
+    for (const query of [findUnique, findFirst, findMany]) {
+      expect(query).toHaveBeenCalled()
+      for (const [args] of query.mock.calls) expect(args).toMatchObject({ omit })
+    }
+  })
+})

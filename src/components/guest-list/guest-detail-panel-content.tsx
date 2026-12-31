@@ -811,6 +811,15 @@ function AttendanceLikelihoodSection(props: Readonly<AttendanceLikelihoodSection
   const isUnset = value == null
   const currentValue = value ?? 3
 
+  // A slider parked in the middle would read as "maybe" to someone who can't move it.
+  if (isUnset && !canEdit) {
+    return (
+      <GuestDetailSection title='Attendance Likelihood'>
+        <p className='text-muted-foreground text-sm'>Not set</p>
+      </GuestDetailSection>
+    )
+  }
+
   return (
     <GuestDetailSection title='Attendance Likelihood'>
       <div className='space-y-3'>
@@ -836,7 +845,7 @@ function AttendanceLikelihoodSection(props: Readonly<AttendanceLikelihoodSection
             </span>
           ))}
         </div>
-        {isUnset && canEdit && (
+        {isUnset && (
           <p className='font-mono text-[0.55rem] text-foreground/45 uppercase tracking-wider'>
             Drag slider to set likelihood
           </p>

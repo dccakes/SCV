@@ -9,8 +9,9 @@ import { createTRPCRouter, protectedProcedure, publicProcedure } from '~/server/
 import { rsvpSubmissionService, submitPublicRsvpSchema } from '~/server/application/rsvp-submission'
 import { websiteManagementService } from '~/server/application/website-management'
 import { requireActiveWeddingId } from '~/server/authz/active-wedding'
-import { hasPermission, requirePermission } from '~/server/authz/permission-checker'
+import { requirePermission } from '~/server/authz/permission-checker'
 import { websiteService } from '~/server/domains/website'
+import type { WebsiteWithComputedUrl } from '~/server/domains/website/website.types'
 import {
   createWebsiteSchema,
   fetchWeddingDataSchema,
@@ -107,17 +108,13 @@ export const websiteRouter = createTRPCRouter({
   /**
    * Get website for current user's wedding
    */
-  getByUserId: protectedProcedure.query(async ({ ctx }) => {
+  getByUserId: protectedProcedure.query(async ({ ctx }): Promise<WebsiteWithComputedUrl | null> => {
     requirePermission(ctx.authz, { website: ['read'] })
     const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
     const website = await websiteService.getByWeddingId(weddingId)
 
-    // The plaintext site password is a secret: only roles that may change it (not viewers)
-    // receive it. The password-enabled flag is still returned so the UI can show the state.
-    if (website && !hasPermission(ctx.authz, { website: ['password_update'] })) {
-      return { ...website, password: null }
-    }
-    return website
+    // Nobody needs the password hash in the browser: isPasswordEnabled is enough to show the state.
+    return website && { ...website, password: null }
   }),
 
   /**

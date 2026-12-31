@@ -39,10 +39,11 @@ Role intent:
     events, guests, guest events, invitation status, RSVP responses, vendors, vendor quotes,
     budget, website). Cannot write, send invitations, or manage members or the organization.
   - Enforced in `src/lib/auth-permissions.ts`; `canEditPlanning` (`wedding:update`) drives the UI
-    via `useCanEdit()`. Etta is hidden for viewers. The website password is not returned to
-    viewers. Upload routes require edit access. Pending invitations (invitee emails) are only
-    returned to roles that can invite (owner, admin): Better Auth's list endpoints only check
-    membership, so `src/lib/auth-invitation-privacy.ts` enforces it server-side.
+    via `useCanEdit()`. Etta is hidden for viewers. The website password hash, the
+    self-registration token and household invite codes are not part of any planning payload, for
+    any role. Upload routes require edit access. Pending invitations (invitee emails) are only
+    returned to roles that can invite (owner, admin): Better Auth enforces
+    this, and `tests/e2e/permissions-matrix.spec.ts` checks it.
   - Supersedes the earlier "no planning read permissions" option below.
 
 ## Permission Model Rules

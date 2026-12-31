@@ -149,6 +149,30 @@ test.describe('Permissions Matrix Smoke', () => {
       expect(response.status(), path).toBe(403)
     }
 
+    // Reading everything must not include credentials: these open public routes that can write.
+    const secrets = /selfFillToken|inviteCode|"password\\?":\\?"/
+    const payloads = [
+      '/api/trpc/wedding.getActive',
+      '/api/trpc/wedding.getByUserId',
+      '/api/trpc/website.getByUserId',
+      '/api/trpc/dashboard.getForActiveWorkspace',
+      '/dashboard',
+      '/guest-list',
+      '/website',
+      '/settings',
+    ]
+    for (const path of payloads) {
+      const response = await page.request.get(path)
+      expect(response.status(), path).toBe(200)
+      expect(await response.text(), path).not.toMatch(secrets)
+    }
+
+    // Only roles that can invite may see who has been invited.
+    const invitations = await page.request.get('/api/auth/organization/list-invitations')
+    expect(invitations.status()).toBe(403)
+    const organization = await page.request.get('/api/auth/organization/get-full-organization')
+    expect((await organization.json()).invitations).toEqual([])
+
     await context.close()
   })
 

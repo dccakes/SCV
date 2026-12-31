@@ -50,6 +50,15 @@ export function tokenizeNameForSearch(value: string): string[] {
   return normalizeNameForSearch(value).split(' ').filter(Boolean)
 }
 
+/**
+ * Whoever holds a household's invite code can edit it from the public save-the-date page, so codes
+ * never travel with the household. The household-invite service reads them itself.
+ */
+const WITHOUT_INVITE_CODE = {
+  inviteCode: true,
+  inviteCodeExpiresAt: true,
+} as const satisfies Prisma.HouseholdOmit
+
 export class HouseholdRepository {
   constructor(private db: PrismaClient | Prisma.TransactionClient) {}
 
@@ -58,6 +67,7 @@ export class HouseholdRepository {
    */
   async findById(id: string): Promise<Household | null> {
     return this.db.household.findUnique({
+      omit: WITHOUT_INVITE_CODE,
       where: { id },
     })
   }
@@ -67,6 +77,7 @@ export class HouseholdRepository {
    */
   async findByIdWithGuestsAndGifts(id: string): Promise<HouseholdWithGuestsAndGifts | null> {
     return this.db.household.findFirst({
+      omit: WITHOUT_INVITE_CODE,
       where: { id },
       include: {
         guests: {
@@ -95,6 +106,7 @@ export class HouseholdRepository {
    */
   async findByWeddingId(weddingId: string): Promise<Household[]> {
     return this.db.household.findMany({
+      omit: WITHOUT_INVITE_CODE,
       where: { weddingId },
     })
   }
@@ -106,6 +118,7 @@ export class HouseholdRepository {
     weddingId: string
   ): Promise<HouseholdWithGuestsAndGifts[]> {
     return this.db.household.findMany({
+      omit: WITHOUT_INVITE_CODE,
       where: { weddingId },
       include: {
         guests: {
@@ -145,6 +158,7 @@ export class HouseholdRepository {
     notes?: string | null
   }): Promise<Household> {
     return this.db.household.create({
+      omit: WITHOUT_INVITE_CODE,
       data: {
         weddingId: data.weddingId,
         address1: data.address1,
@@ -177,6 +191,7 @@ export class HouseholdRepository {
     eventIds: string[]
   ): Promise<HouseholdWithGuestsAndGifts> {
     return this.db.household.create({
+      omit: WITHOUT_INVITE_CODE,
       data: {
         weddingId: data.weddingId,
         address1: data.address1,
@@ -235,6 +250,7 @@ export class HouseholdRepository {
     }
   ): Promise<Household> {
     return this.db.household.update({
+      omit: WITHOUT_INVITE_CODE,
       where: { id },
       data: {
         address1: data.address1 ?? undefined,
@@ -254,6 +270,7 @@ export class HouseholdRepository {
    */
   async delete(id: string): Promise<Household> {
     return this.db.household.delete({
+      omit: WITHOUT_INVITE_CODE,
       where: { id },
     })
   }

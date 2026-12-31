@@ -26,7 +26,7 @@ export type WeddingDate = {
 export type WeddingData = {
   nameOrder?: WeddingNameOrder
   timeFormat?: WeddingTimeFormat
-  website?: WebsiteWithQuestions
+  website?: Omit<WebsiteWithQuestions, 'password'>
   groomFirstName: string | null
   groomLastName: string | null
   brideFirstName: string | null

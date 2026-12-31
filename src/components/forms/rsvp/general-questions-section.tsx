@@ -6,7 +6,7 @@ import type { Question, Website } from '~/app/utils/shared-types'
 import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
 
 type GeneralQuestionsSectionProps = {
-  website: Website | undefined | null
+  website: Omit<Website, 'password'> | undefined | null
   setUseEditMode: Dispatch<SetStateAction<boolean>>
   setPrefillQuestion: Dispatch<SetStateAction<Question | undefined>>
   setShowQuestionForm: Dispatch<SetStateAction<boolean>>

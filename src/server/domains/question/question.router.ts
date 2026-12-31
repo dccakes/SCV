@@ -9,6 +9,7 @@ import { z } from 'zod'
 
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc'
 import { requireActiveWeddingId } from '~/server/authz/active-wedding'
+import { requirePermission } from '~/server/authz/permission-checker'
 
 import { questionService } from '~/server/domains/question'
 import {
@@ -50,6 +51,7 @@ export const questionRouter = createTRPCRouter({
    * plus the website id and RSVP-enabled gate, for the authoring UI.
    */
   getWebsiteQuestions: protectedProcedure.query(async ({ ctx }) => {
+    requirePermission(ctx.authz, { website: ['read'] })
     const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
 
     return questionService.getWebsiteQuestions(weddingId)
@@ -61,6 +63,7 @@ export const questionRouter = createTRPCRouter({
   getAnswersByHousehold: protectedProcedure
     .input(z.object({ householdId: z.string().min(1) }))
     .query(async ({ ctx, input }) => {
+      requirePermission(ctx.authz, { rsvp: ['read_responses'] })
       const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
 
       return questionService.getAnswersByHousehold({
