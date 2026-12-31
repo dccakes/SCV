@@ -5,7 +5,9 @@
  */
 
 export const fetchWebsiteImages = jest.fn()
+export const fetchPageImages = jest.fn()
 
 export const resetMocks = (): void => {
   fetchWebsiteImages.mockReset()
+  fetchPageImages.mockReset()
 }
