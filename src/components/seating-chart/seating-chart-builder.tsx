@@ -449,7 +449,7 @@ export function SeatingChartBuilder(props: Readonly<SeatingChartBuilderProps>) {
   )
 
   const handleExport = () => {
-    if (!chart) return
+    if (!canEdit || !chart) return
     const eventName = events.find((event) => event.id === eventId)?.name ?? 'event'
     downloadCsv(
       `seating-${slugify(eventName, 'event')}.csv`,
@@ -476,12 +476,13 @@ export function SeatingChartBuilder(props: Readonly<SeatingChartBuilderProps>) {
             ))}
           </SelectContent>
         </Select>
-        <div className='flex gap-2'>
-          <Button variant='outline' onClick={handleExport} disabled={!chart}>
-            <Download className='mr-2 h-4 w-4' aria-hidden='true' />
-            Export CSV
-          </Button>
-          {canEdit && (
+        {/* Viewers can look at the chart, but exporting guest data needs edit access. */}
+        {canEdit && (
+          <div className='flex gap-2'>
+            <Button variant='outline' onClick={handleExport} disabled={!chart}>
+              <Download className='mr-2 h-4 w-4' aria-hidden='true' />
+              Export CSV
+            </Button>
             <Button
               data-seating-focus-key={ADD_TABLE_FOCUS_KEY}
               onClick={() => openTableDialog({ mode: 'create' })}
@@ -490,8 +491,8 @@ export function SeatingChartBuilder(props: Readonly<SeatingChartBuilderProps>) {
               <Plus className='mr-2 h-4 w-4' aria-hidden='true' />
               Add table
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {chartQuery.isLoading || !chart ? (
