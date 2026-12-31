@@ -2,6 +2,10 @@ name: "🧹 Neon Preview Cleanup"
 
 # Vercel creates a Neon branch named preview/<git-branch> for each preview but does not delete it on merge.
 #
+# NEON_API_KEY can reach the production database, so store it only in the neon-cleanup environment and
+# restrict that environment to the main branch. As a plain repository secret, any workflow pushed
+# to any branch could read it. A PR merged into main runs with GITHUB_REF set to main, so it is allowed.
+#
 # Fork PRs are skipped: they get no secrets, and their branch name could match an unrelated branch here.
 on:
   pull_request:
@@ -17,8 +21,10 @@ jobs:
     if: >-
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == github.event.repository.default_branch &&
       vars.NEON_PROJECT_ID != ''
     runs-on: ubuntu-latest
+    environment: neon-cleanup
     timeout-minutes: 5
     steps:
       - name: Check out the default branch
