@@ -118,4 +118,37 @@ describe('isSafeFetchUrl', () => {
   ])('should allow the public hostname %s', (url) => {
     expect(isSafeFetchUrl(new URL(url))).toBe(true)
   })
+
+  it.each([
+    '8.8.8.8',
+    '[2606:4700:4700::1111]',
+    '[2a00:1450:4009:81f::200e]',
+  ])('should allow the public address %s', (host) => {
+    expect(isSafeFetchUrl(new URL(`https://${host}/`))).toBe(true)
+  })
+
+  it.each([
+    ['decimal loopback', '2130706433'],
+    ['hex metadata address', '0xA9FEA9FE'],
+    ['octal loopback', '0177.0.0.1'],
+    ['documentation range', '192.0.2.1'],
+    ['documentation range', '198.51.100.1'],
+    ['documentation range', '203.0.113.1'],
+    ['retired 6to4 relay', '192.88.99.1'],
+    ['IPv4-mapped', '[::ffff:127.0.0.1]'],
+    ['IPv4-translated', '[::ffff:0:127.0.0.1]'],
+    ['IPv4-compatible', '[::127.0.0.1]'],
+    ['NAT64', '[64:ff9b::a9fe:a9fe]'],
+    ['6to4', '[2002:7f00:1::]'],
+    ['Teredo', '[2001:0:7f00:1::]'],
+    ['IPv6 metadata address', '[fd00:ec2::254]'],
+    ['link-local', '[fe80::1]'],
+    ['site-local', '[fec0::1]'],
+    ['discard-only', '[100::1]'],
+    ['IPv6 documentation range', '[2001:db8::1]'],
+    ['IPv6 documentation range', '[3fff::1]'],
+    ['unassigned', '[4000::1]'],
+  ])('should refuse a %s address (%s)', (_kind, host) => {
+    expect(isSafeFetchUrl(new URL(`http://${host}/`))).toBe(false)
+  })
 })

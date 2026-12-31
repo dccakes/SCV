@@ -29,27 +29,35 @@ const NON_PUBLIC_IPV4: ReadonlyArray<readonly [string, number]> = [
   ['169.254.0.0', 16],
   ['172.16.0.0', 12],
   ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.88.99.0', 24],
   ['192.168.0.0', 16],
   ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
   ['224.0.0.0', 3],
 ]
 
-const NON_PUBLIC_IPV6: ReadonlyArray<readonly [string, number]> = [
-  ['::', 96],
-  ['64:ff9b::', 96],
-  ['64:ff9b:1::', 48],
+/**
+ * Every public IPv6 address is inside this block. Starting from it, instead of listing what to
+ * refuse, also covers the ranges that carry an IPv4 address inside an IPv6 one.
+ */
+const globalUnicastIpv6 = new BlockList()
+globalUnicastIpv6.addSubnet('2000::', 3, 'ipv6')
+
+/** The parts of 2000::/3 that are not ordinary public hosts, such as Teredo and 6to4. */
+const NON_PUBLIC_GLOBAL_IPV6: ReadonlyArray<readonly [string, number]> = [
+  ['2001::', 23],
+  ['2001:db8::', 32],
   ['2002::', 16],
-  ['fc00::', 7],
-  ['fe80::', 10],
-  ['ff00::', 8],
+  ['3fff::', 20],
 ]
 
-// BlockList also matches IPv4-mapped IPv6 addresses against the IPv4 rules.
 const nonPublicAddresses = new BlockList()
 for (const [network, prefix] of NON_PUBLIC_IPV4) {
   nonPublicAddresses.addSubnet(network, prefix, 'ipv4')
 }
-for (const [network, prefix] of NON_PUBLIC_IPV6) {
+for (const [network, prefix] of NON_PUBLIC_GLOBAL_IPV6) {
   nonPublicAddresses.addSubnet(network, prefix, 'ipv6')
 }
 
@@ -177,8 +185,9 @@ async function resolvePublicAddresses(url: URL): Promise<ResolvedAddress[]> {
 
 function isPublicAddress(address: string): boolean {
   const family = isIP(address)
-  if (family === 0) return false
-  return !nonPublicAddresses.check(address, family === 6 ? 'ipv6' : 'ipv4')
+  if (family === 4) return !nonPublicAddresses.check(address, 'ipv4')
+  if (family !== 6) return false
+  return globalUnicastIpv6.check(address, 'ipv6') && !nonPublicAddresses.check(address, 'ipv6')
 }
 
 function createPinnedDispatcher(addresses: ResolvedAddress[]): Agent {
