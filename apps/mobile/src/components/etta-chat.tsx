@@ -56,6 +56,9 @@ export function EttaChat({ dashboard }: Readonly<{ dashboard: Dashboard }>) {
 
   const busy = status === 'submitted' || status === 'streaming'
   const list = useRef<FlatList>(null)
+  const showNewest = () => {
+    if (messages.length > 0) list.current?.scrollToEnd({ animated: true })
+  }
   const send = ({ text, photos }: EttaDraft) => {
     sendMessage({ text, files: photos })
   }
@@ -68,15 +71,16 @@ export function EttaChat({ dashboard }: Readonly<{ dashboard: Dashboard }>) {
       <Glance dashboard={dashboard} />
       <FlatList
         ref={list}
+        testID='conversation'
         data={messages}
         keyExtractor={({ id }) => id}
         renderItem={({ item }) => <ChatMessage message={item} />}
         contentContainerStyle={styles.messages}
         keyboardDismissMode='on-drag'
         keyboardShouldPersistTaps='handled'
-        onContentSizeChange={() => {
-          if (messages.length > 0) list.current?.scrollToEnd({ animated: true })
-        }}
+        onContentSizeChange={showNewest}
+        // The keyboard and attached photos shrink the list without changing its content.
+        onLayout={showNewest}
         ListEmptyComponent={<Welcome onPick={(text) => send({ text, photos: [] })} />}
         ListFooterComponent={
           <>

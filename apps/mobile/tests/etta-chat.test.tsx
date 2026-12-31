@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { FlatList } from 'react-native'
 
 import { EttaChat } from '@/components/etta-chat'
 import { ShareReceiver } from '@/components/share-receiver'
@@ -95,6 +96,22 @@ describe('talking to Etta', () => {
       messages: [{ role: 'user', parts: [{ type: 'text', text: 'We want peonies' }] }],
     })
     expect(new Headers(request.headers).get('cookie')).toBe('better-auth.session_token=abc')
+  })
+
+  it('should keep the newest message in view when the keyboard opens', async () => {
+    mockFetch.mockResolvedValue(reply([{ type: 'start' }, { type: 'finish' }]))
+    await renderApp(<EttaChat dashboard={dashboard} />)
+    await fireEvent.press(screen.getByText("Who hasn't replied yet?"))
+    await waitFor(() => expect(mockFetch).toHaveBeenCalled())
+    const scrollToEnd = jest.spyOn(FlatList.prototype, 'scrollToEnd').mockImplementation()
+
+    // The keyboard and attached photos both shrink the conversation without changing its content.
+    await fireEvent(screen.getByTestId('conversation'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 350 } },
+    })
+
+    expect(scrollToEnd).toHaveBeenCalled()
+    scrollToEnd.mockRestore()
   })
 
   it('should offer a retry when Etta cannot answer', async () => {
