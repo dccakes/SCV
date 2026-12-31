@@ -739,4 +739,21 @@ describe('fetchPageImages', () => {
     expect(await fetchPageImages('http://localhost/post')).toEqual([])
     expect(await fetchPageImages('https://example.com/post')).toEqual([])
   })
+
+  it('should return each photo once, in its largest size', async () => {
+    mockHtmlResponse(
+      `<meta property="og:image" content="https://cdn.example.com/arch.jpg?resize=600">
+       <img src="https://cdn.example.com/arch.jpg"
+            srcset="https://cdn.example.com/arch.jpg?resize=400 400w, https://cdn.example.com/arch.jpg?resize=800 800w">
+       <img srcset="/table-300x200.jpg 300w, /table-1024x683.jpg 1024w">
+       <img src="/photo.jpg?id=1"><img src="/photo.jpg?id=2">`
+    )
+
+    expect(await fetchPageImages('https://example.com/post')).toEqual([
+      'https://cdn.example.com/arch.jpg',
+      'https://example.com/table-1024x683.jpg',
+      'https://example.com/photo.jpg?id=1',
+      'https://example.com/photo.jpg?id=2',
+    ])
+  })
 })

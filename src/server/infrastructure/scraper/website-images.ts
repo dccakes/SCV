@@ -69,6 +69,7 @@ const SOCIAL_HOSTS = [
 ]
 
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']
+const SIZE_PARAMS = ['resize', 'w', 'width', 'h', 'height']
 const BLOCKED_PAGE_EXTENSIONS = [
   '.jpg',
   '.jpeg',
@@ -127,7 +128,7 @@ export async function fetchPageImages(url: string): Promise<string[]> {
     ...extractShareImages(page),
     ...rankCandidateImages(extractCandidateImages(page, 0)),
   ]
-  return [...new Set(images)].slice(0, MAX_RESULTS)
+  return keepLargestSizes(images).slice(0, MAX_RESULTS)
 }
 
 /** Share images often come from a CDN without a file extension, so any web address counts. */
@@ -365,15 +366,46 @@ function rankCandidateImages(candidates: CandidateImage[]): string[] {
     }
   }
 
-  return [...bestByUrl.values()]
+  const rankedUrls = [...bestByUrl.values()]
     .sort(
       (a, b) =>
         scoreCandidateImage(b) - scoreCandidateImage(a) ||
         a.pageIndex - b.pageIndex ||
         a.url.localeCompare(b.url)
     )
-    .slice(0, MAX_RESULTS)
     .map((candidate) => candidate.url)
+  return keepLargestSizes(rankedUrls).slice(0, MAX_RESULTS)
+}
+
+/** Sites list one photo in several sizes. Keeps the largest, in the place of the first one. */
+function keepLargestSizes(urls: string[]): string[] {
+  const largest = new Map<string, { url: string; width: number }>()
+
+  for (const url of urls) {
+    const { photo, width } = parseSizedUrl(url)
+    const current = largest.get(photo)
+    if (!current || width > current.width) largest.set(photo, { url, width })
+  }
+
+  return [...largest.values()].map(({ url }) => url)
+}
+
+/** Reads sizes written as photo-300x200.jpg or photo.jpg?w=300. No size means the original. */
+function parseSizedUrl(rawUrl: string): { photo: string; width: number } {
+  const url = new URL(rawUrl)
+  const widths: number[] = []
+
+  url.pathname = url.pathname.replace(/-(\d{2,4})x\d{2,4}(?=\.\w+$)/, (_suffix, width: string) => {
+    widths.push(Number(width))
+    return ''
+  })
+  for (const name of SIZE_PARAMS) {
+    const width = Number.parseInt(url.searchParams.get(name) ?? '', 10)
+    if (Number.isFinite(width)) widths.push(width)
+    url.searchParams.delete(name)
+  }
+
+  return { photo: url.href, width: widths.length > 0 ? Math.min(...widths) : Infinity }
 }
 
 function scoreCandidateImage(candidate: CandidateImage): number {

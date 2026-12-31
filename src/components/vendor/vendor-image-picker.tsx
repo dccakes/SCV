@@ -28,6 +28,9 @@ export function VendorImagePicker({
   onClose,
 }: VendorImagePickerProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  // A page can link to addresses that end in .jpg but are not images, or refuse to show them here.
+  const [failed, setFailed] = useState<Set<string>>(new Set())
+  const images = candidates.filter((url) => !failed.has(url))
 
   const toggle = (url: string) => {
     setSelected((prev) => {
@@ -39,6 +42,11 @@ export function VendorImagePicker({
       }
       return next
     })
+  }
+
+  const handleImageError = (url: string) => {
+    setFailed((prev) => new Set(prev).add(url))
+    setSelected((prev) => new Set([...prev].filter((selectedUrl) => selectedUrl !== url)))
   }
 
   const handleConfirm = () => {
@@ -56,13 +64,13 @@ export function VendorImagePicker({
           </DialogDescription>
         </DialogHeader>
 
-        {candidates.length === 0 ? (
+        {images.length === 0 ? (
           <p className='py-8 text-center font-mono text-[10px] text-muted-foreground uppercase tracking-widest'>
             No images found
           </p>
         ) : (
           <div className='grid grid-cols-3 gap-2 py-2'>
-            {candidates.map((url) => {
+            {images.map((url) => {
               const isSelected = selected.has(url)
               const isDisabled = !isSelected && selected.size >= maxSelect
               return (
@@ -83,9 +91,7 @@ export function VendorImagePicker({
                     src={url}
                     alt=''
                     className='h-full w-full object-cover'
-                    onError={(e) => {
-                      ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-                    }}
+                    onError={() => handleImageError(url)}
                   />
                   {isSelected && (
                     <div className='absolute inset-0 flex items-center justify-center bg-primary/20'>
