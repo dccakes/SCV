@@ -124,17 +124,25 @@ describe('forms with invalid input', () => {
     await waitFor(() => expect(mockCreateHousehold).toHaveBeenCalledTimes(1))
   })
 
-  it('guest form asks for a primary contact when the party has none', async () => {
+  it.each([
+    ['primary contact', /primary contact/i],
+    ['tag-along', /tag-along/i],
+  ])('guest form asks for a primary contact when %s leaves the party without one', async (_, name) => {
     const events = [{ id: 'event-1', name: 'Ceremony' }] as unknown as Event[]
     render(<GuestForm events={events} prefillFormData={undefined} />)
     type('[name="guestParty.0.firstName"]', 'Ana')
-    fireEvent.click(screen.getByRole('switch', { name: /primary contact/i }))
+    fireEvent.click(screen.getByRole('switch', { name }))
     click('Save & Close')
 
-    expect(await screen.findByText(/exactly one guest must be marked/i)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/exactly one guest must be marked/i)
     expect(mockCreateHousehold).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('switch', { name: /primary contact/i }))
+    const tagAlong = screen.getByRole('switch', { name: /tag-along/i })
+    if (tagAlong.getAttribute('aria-checked') === 'true') fireEvent.click(tagAlong)
+    const primary = screen.getByRole('switch', { name: /primary contact/i })
+    if (primary.getAttribute('aria-checked') === 'false') fireEvent.click(primary)
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
     click('Save & Close')
     await waitFor(() => expect(mockCreateHousehold).toHaveBeenCalledTimes(1))
   })

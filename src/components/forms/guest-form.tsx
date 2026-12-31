@@ -74,6 +74,7 @@ export default function GuestForm({ events, prefillFormData }: GuestFormProps) {
     getValues,
     setValue,
     setError,
+    trigger,
   } = form
 
   // Use field array for managing guest party
@@ -84,6 +85,10 @@ export default function GuestForm({ events, prefillFormData }: GuestFormProps) {
 
   // Field arrays keep their own errors under `root`; setError writes to the field itself.
   const guestPartyError = errors.guestParty?.root?.message ?? errors.guestParty?.message
+  // Changing one switch only revalidates that switch, so clear a corrected party-wide error here.
+  const revalidatePartyError = () => {
+    if (guestPartyError) void trigger('guestParty')
+  }
 
   // Fetch tags for the current wedding
   const { data: tags = [] } = api.guestTag.getAll.useQuery()
@@ -303,6 +308,7 @@ export default function GuestForm({ events, prefillFormData }: GuestFormProps) {
                     handleRemoveGuest={handleRemoveGuest}
                     setValue={setValue}
                     getValues={getValues}
+                    onContactRoleChange={revalidatePartyError}
                   />
                 ))}
 
