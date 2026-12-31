@@ -2,11 +2,9 @@ name: "🧹 Neon Preview Cleanup"
 
 # Vercel creates a Neon branch named preview/<git-branch> for each preview but does not delete it on merge.
 #
-# pull_request_target gives merged fork PRs access to the Neon key. That is safe only because this
-# job checks out the base repository's own code. Never check out the PR head here, and only
-# pass the branch name through env.
+# Fork PRs are skipped: they get no secrets, and their branch name could match an unrelated branch here.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
@@ -16,7 +14,10 @@ jobs:
   delete-branch:
     name: Delete Neon preview branch
     # Repositories that do not use Neon have no NEON_PROJECT_ID and skip this job.
-    if: github.event.pull_request.merged == true && vars.NEON_PROJECT_ID != ''
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.NEON_PROJECT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

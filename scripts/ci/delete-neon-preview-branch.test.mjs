@@ -20,7 +20,7 @@ const fakeNeon = (initial, { deleteStatuses = [] } = {}) => {
     }
     const status = statuses.shift() ?? 200
     if (status === 200) branches = branches.filter((b) => !pathname.endsWith(`/${b.id}`))
-    return new Response('{}', { status })
+    return Response.json(status === 200 ? {} : { message: 'neon says why' }, { status })
   }
   return { request, names: () => branches.map((b) => b.name) }
 }
@@ -71,9 +71,9 @@ test('treats a branch that disappears mid-run as already deleted', async () => {
   assert.equal(await run(neon, 'feat/x'), 'not-found')
 })
 
-test('fails when Neon rejects the request', async () => {
+test('fails with the reason when Neon rejects the request', async () => {
   const neon = fakeNeon([preview], { deleteStatuses: [403] })
-  await assert.rejects(run(neon, 'feat/x'), /403/)
+  await assert.rejects(run(neon, 'feat/x'), /HTTP 403.*neon says why/)
 })
 
 test('fails when a setting is missing', async () => {

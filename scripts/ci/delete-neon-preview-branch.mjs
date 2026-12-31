@@ -4,8 +4,8 @@
  * The Neon integration names these `preview/<git-branch>` and only removes them when Vercel deletes
  * the deployment, which can take months. Only an exact name match is deleted.
  *
- * This replaces neondatabase/delete-branch-action, which pastes the branch name into a shell
- * command (git branch names may contain `$(...)`) and fails when the branch does not exist.
+ * Used instead of neondatabase/delete-branch-action, whose v3 release pastes the branch name into a
+ * shell command (git branch names may contain `$(...)`) and has no "nothing to delete" outcome.
  *
  * Usage: NEON_API_KEY=... NEON_PROJECT_ID=... GIT_BRANCH=... node scripts/ci/delete-neon-preview-branch.mjs
  */
@@ -16,6 +16,11 @@ import { fileURLToPath } from 'node:url'
 const API = 'https://console.neon.tech/api/v2'
 const LOCKED = 423
 const MAX_ATTEMPTS = 6
+
+const failure = async (action, response) => {
+  const { message = 'no reason given' } = await response.json().catch(() => ({}))
+  return new Error(`Neon could not ${action} (HTTP ${response.status}): ${message}`)
+}
 
 export const previewBranchName = (gitBranch) => `preview/${gitBranch}`
 
@@ -36,7 +41,7 @@ export const deletePreviewBranch = async ({
 
   const query = new URLSearchParams({ search: name, limit: '1000' })
   const listed = await request(`${branchesUrl}?${query}`, { headers })
-  if (!listed.ok) throw new Error(`Neon could not list branches (HTTP ${listed.status}).`)
+  if (!listed.ok) throw await failure('list branches', listed)
 
   // Neon's search also returns partial matches.
   const { branches } = await listed.json()
@@ -52,7 +57,7 @@ export const deletePreviewBranch = async ({
     if (deleted.status === 404) return 'not-found'
     // Neon locks the project while another operation, such as a preview deploy, is running.
     if (deleted.status !== LOCKED || attempt === MAX_ATTEMPTS) {
-      throw new Error(`Neon could not delete ${name} (HTTP ${deleted.status}).`)
+      throw await failure(`delete ${name}`, deleted)
     }
     await sleep(retryDelayMs)
   }
