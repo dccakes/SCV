@@ -1,5 +1,4 @@
-import * as dns from 'node:dns/promises'
-import { Agent } from 'undici'
+import { isSafeFetchUrl, withSafeResponse } from '~/server/infrastructure/http/safe-fetch'
 
 type CandidatePage = {
   url: string
@@ -24,16 +23,13 @@ type CandidateImage = {
 }
 
 type ImageSource = 'direct-link' | 'img' | 'srcset' | 'lazy' | 'background' | 'social'
-type ResolvedAddress = { address: string; family: number }
-type FetchOptions = RequestInit & { dispatcher?: Agent }
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; OSWP/1.0)'
-const FETCH_TIMEOUT_MS = 10_000
-const MAX_REDIRECTS = 5
 const MAX_RESULTS = 20
 const MAX_SECONDARY_PAGES = 3
 const MAX_SITEMAP_BYTES = 500_000
 const MAX_SITEMAP_URLS = 200
+// One page the user asked for, so worth reading further than the pages we crawl
+const MAX_SINGLE_PAGE_BYTES = 3_000_000
 
 const MEDIA_TERMS = [
   'gallery',
@@ -73,6 +69,7 @@ const SOCIAL_HOSTS = [
 ]
 
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']
+const SIZE_PARAMS = ['resize', 'w', 'width', 'h', 'height']
 const BLOCKED_PAGE_EXTENSIONS = [
   '.jpg',
   '.jpeg',
@@ -114,98 +111,64 @@ export async function fetchWebsiteImages(url: string): Promise<string[]> {
   )
 }
 
-async function fetchText(url: string): Promise<{ finalUrl: string; text: string } | null> {
-  try {
-    let currentUrl = toUrl(url)
-    if (!currentUrl || !isSafeFetchUrl(currentUrl)) return null
+/**
+ * Images on one page, without visiting any other page. The share image comes first because on an
+ * article or product page it is usually the picture the link was shared for.
+ */
+export async function fetchPageImages(url: string): Promise<string[]> {
+  const pageUrl = toUrl(url)
+  if (!pageUrl || !isSafeFetchUrl(pageUrl)) return []
+  if (isImageUrl(pageUrl)) return [pageUrl.href]
 
-    for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount++) {
-      const resolvedAddresses = await resolveSafeAddresses(currentUrl)
-      if (!resolvedAddresses) return null
+  const response = await fetchText(pageUrl.href, MAX_SINGLE_PAGE_BYTES)
+  if (!response) return []
 
-      const dispatcher = createSafeDispatcher(resolvedAddresses)
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-
-      try {
-        const fetchOptions: FetchOptions = {
-          headers: { 'User-Agent': USER_AGENT },
-          redirect: 'manual',
-          signal: controller.signal,
-          dispatcher,
-        }
-        const response = await fetch(currentUrl.href, fetchOptions)
-
-        if (isRedirectResponse(response)) {
-          const location = response.headers?.get('location')
-          const redirectUrl = resolveUrl(location ?? undefined, currentUrl.href)
-          if (!redirectUrl || !isSafeFetchUrl(redirectUrl) || redirectCount === MAX_REDIRECTS) {
-            return null
-          }
-          currentUrl = redirectUrl
-          continue
-        }
-
-        if (!response.ok) {
-          return null
-        }
-
-        const contentLength = response.headers?.get('content-length')
-        if (contentLength && parseInt(contentLength, 10) > MAX_SITEMAP_BYTES) {
-          return null
-        }
-
-        const text = await readBoundedResponseText(response)
-        return text === null ? null : { finalUrl: currentUrl.href, text }
-      } finally {
-        clearTimeout(timeoutId)
-        await closeDispatcher(dispatcher)
-      }
-    }
-
-    return null
-  } catch {
-    return null
-  }
+  const page = { url: response.finalUrl, html: response.text, score: 0, isHomepage: false }
+  const images = [
+    ...extractShareImages(page),
+    ...rankCandidateImages(extractCandidateImages(page, 0)),
+  ]
+  return keepLargestSizes(images).slice(0, MAX_RESULTS)
 }
 
-async function resolveSafeAddresses(url: URL): Promise<ResolvedAddress[] | null> {
-  try {
-    const results = await dns.lookup(url.hostname, { all: true, verbatim: true })
-    const addresses = Array.isArray(results) ? results : [results]
-    if (addresses.length === 0) return null
-    if (addresses.some((result) => isLocalOrPrivateHostname(result.address))) return null
-    return addresses
-  } catch {
-    return null
-  }
-}
+/** Share images often come from a CDN without a file extension, so any web address counts. */
+function extractShareImages(page: FetchedPage): string[] {
+  return (page.html.match(/<meta\b[^>]*>/gi) ?? []).flatMap((tag) => {
+    const attrs = parseAttributes(tag)
+    if ((attrs.get('property') ?? attrs.get('name')) !== 'og:image') return []
 
-function createSafeDispatcher(addresses: ResolvedAddress[]): Agent {
-  const [firstAddress] = addresses
-  if (!firstAddress) throw new Error('No resolved address available')
-
-  return new Agent({
-    connect: {
-      lookup(_hostname, options, callback) {
-        if (options.all) {
-          callback(null, addresses)
-          return
-        }
-        callback(null, firstAddress.address, firstAddress.family)
-      },
-    },
+    const imageUrl = resolveUrl(attrs.get('content'), page.url)
+    return imageUrl && isSafeFetchUrl(imageUrl) ? [imageUrl.href] : []
   })
 }
 
-async function closeDispatcher(dispatcher: Agent) {
-  await dispatcher.close().catch(() => undefined)
+async function fetchText(
+  url: string,
+  maxBytes = MAX_SITEMAP_BYTES
+): Promise<{ finalUrl: string; text: string } | null> {
+  try {
+    const result = await withSafeResponse(url, async (response, finalUrl) => {
+      if (!response.ok) return null
+
+      const contentLength = response.headers?.get('content-length')
+      if (contentLength && parseInt(contentLength, 10) > maxBytes) return null
+
+      const text = await readBoundedResponseText(response, maxBytes)
+      return text === null ? null : { finalUrl, text }
+    })
+    return result
+  } catch {
+    return null
+  }
 }
 
-async function readBoundedResponseText(response: Response): Promise<string | null> {
+async function readBoundedResponseText(
+  response: Response,
+  maxBytes: number
+): Promise<string | null> {
   if (!response.body) {
     const text = await response.text()
-    return text.length > MAX_SITEMAP_BYTES ? null : text
+    return text.length > maxBytes ? null : text
   }
 
   const reader = response.body.getReader()
@@ -220,7 +183,7 @@ async function readBoundedResponseText(response: Response): Promise<string | nul
 
       const chunkBytes = typeof value === 'string' ? new TextEncoder().encode(value) : value
       bytesRead += chunkBytes.byteLength
-      if (bytesRead > MAX_SITEMAP_BYTES) {
+      if (bytesRead > maxBytes) {
         await reader.cancel()
         return null
       }
@@ -403,15 +366,46 @@ function rankCandidateImages(candidates: CandidateImage[]): string[] {
     }
   }
 
-  return [...bestByUrl.values()]
+  const rankedUrls = [...bestByUrl.values()]
     .sort(
       (a, b) =>
         scoreCandidateImage(b) - scoreCandidateImage(a) ||
         a.pageIndex - b.pageIndex ||
         a.url.localeCompare(b.url)
     )
-    .slice(0, MAX_RESULTS)
     .map((candidate) => candidate.url)
+  return keepLargestSizes(rankedUrls).slice(0, MAX_RESULTS)
+}
+
+/** Sites list one photo in several sizes. Keeps the largest, in the place of the first one. */
+function keepLargestSizes(urls: string[]): string[] {
+  const largest = new Map<string, { url: string; width: number }>()
+
+  for (const url of urls) {
+    const { photo, width } = parseSizedUrl(url)
+    const current = largest.get(photo)
+    if (!current || width > current.width) largest.set(photo, { url, width })
+  }
+
+  return [...largest.values()].map(({ url }) => url)
+}
+
+/** Reads sizes written as photo-300x200.jpg or photo.jpg?w=300. No size means the original. */
+function parseSizedUrl(rawUrl: string): { photo: string; width: number } {
+  const url = new URL(rawUrl)
+  const widths: number[] = []
+
+  url.pathname = url.pathname.replace(/-(\d{2,4})x\d{2,4}(?=\.\w+$)/, (_suffix, width: string) => {
+    widths.push(Number(width))
+    return ''
+  })
+  for (const name of SIZE_PARAMS) {
+    const width = Number.parseInt(url.searchParams.get(name) ?? '', 10)
+    if (Number.isFinite(width)) widths.push(width)
+    url.searchParams.delete(name)
+  }
+
+  return { photo: url.href, width: widths.length > 0 ? Math.min(...widths) : Infinity }
 }
 
 function scoreCandidateImage(candidate: CandidateImage): number {
@@ -475,84 +469,6 @@ function toUrl(rawUrl: string): URL | null {
   } catch {
     return null
   }
-}
-
-function isRedirectResponse(response: Response): boolean {
-  return [301, 302, 303, 307, 308].includes(response.status)
-}
-
-function isSafeFetchUrl(url: URL): boolean {
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
-  return !isLocalOrPrivateHostname(url.hostname)
-}
-
-function isLocalOrPrivateHostname(hostname: string): boolean {
-  const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (
-    normalized === 'localhost' ||
-    normalized.endsWith('.localhost') ||
-    normalized === '0.0.0.0' ||
-    normalized === '::'
-  ) {
-    return true
-  }
-
-  return isPrivateIpv4(normalized) || isPrivateIpv6(normalized)
-}
-
-function isPrivateIpv4(hostname: string): boolean {
-  const parts = hostname.split('.')
-  if (parts.length !== 4) return false
-
-  const octets = parts.map((part) => {
-    if (!/^\d+$/.test(part)) return Number.NaN
-    const octet = Number(part)
-    return octet >= 0 && octet <= 255 ? octet : Number.NaN
-  })
-  if (octets.some((octet) => Number.isNaN(octet))) return false
-
-  const [first, second] = octets
-  if (first === undefined || second === undefined) return false
-
-  if (first === 10 || first === 127 || first === 0) return true
-  if (first === 172 && second >= 16 && second <= 31) return true
-  if (first === 192 && second === 168) return true
-  if (first === 169 && second === 254) return true
-
-  return false
-}
-
-function isPrivateIpv6(hostname: string): boolean {
-  const normalized = hostname.toLowerCase()
-  const mappedIpv4 = getIpv4MappedAddress(normalized)
-  if (mappedIpv4) return isPrivateIpv4(mappedIpv4)
-
-  return (
-    normalized === '::1' ||
-    normalized === '::' ||
-    normalized.startsWith('fc') ||
-    normalized.startsWith('fd') ||
-    normalized.startsWith('fe8') ||
-    normalized.startsWith('fe9') ||
-    normalized.startsWith('fea') ||
-    normalized.startsWith('feb')
-  )
-}
-
-function getIpv4MappedAddress(hostname: string): string | null {
-  const dottedMatch = hostname.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
-  if (dottedMatch?.[1]) return dottedMatch[1]
-
-  const hexMatch = hostname.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
-  const highHex = hexMatch?.[1]
-  const lowHex = hexMatch?.[2]
-  if (!highHex || !lowHex) return null
-
-  const high = parseInt(highHex, 16)
-  const low = parseInt(lowHex, 16)
-  if (!Number.isFinite(high) || !Number.isFinite(low)) return null
-
-  return [high >> 8, high & 255, low >> 8, low & 255].join('.')
 }
 
 function isSocialUrl(url: URL): boolean {

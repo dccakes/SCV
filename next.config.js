@@ -11,7 +11,7 @@ await import('./src/env.js')
 // biome-ignore lint/style/noRestrictedImports: Next.js config requires relative import
 import { buildPostHogSourcemapConfig } from './src/posthog-sourcemaps.js'
 // biome-ignore lint/style/noRestrictedImports: Next.js config requires relative import
-import { buildSecurityHeaders } from './src/security-headers.js'
+import { buildPinterestEmbedHeaders, buildSecurityHeaders } from './src/security-headers.js'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
@@ -56,6 +56,11 @@ const config = {
       {
         source: '/:path*',
         headers: buildSecurityHeaders({ isDev: process.env.NODE_ENV !== 'production' }),
+      },
+      // Must come last: a later match replaces the same header from an earlier one.
+      {
+        source: '/embed/pinterest-board.html',
+        headers: buildPinterestEmbedHeaders(),
       },
     ]
   },

@@ -141,6 +141,14 @@ describe('auth permission matrix', () => {
     expect(can('member', { member: ['update'] })).toBe(false)
   })
 
+  it('keeps mood board viewing and editing separate, and closed to viewers for now', () => {
+    expect(authzStatement.mood_board).toEqual(['read', 'update'])
+    for (const role of ['owner', 'admin', 'member'] as const) {
+      expect(can(role, { mood_board: ['read', 'update'] })).toBe(true)
+    }
+    expect(can('viewer', { mood_board: ['read'] })).toBe(false)
+  })
+
   it('keeps viewer fully restricted and admin/owner invitation delivery-capable', () => {
     expect(can('viewer', { guest: ['create'] })).toBe(false)
     expect(can('viewer', { event: ['read'] })).toBe(false)

@@ -69,13 +69,17 @@ export function describeUploadFailures(duplicates: string[], failed: string[]): 
  *
  * Uploads run concurrently (Promise.allSettled) for better performance.
  * If any uploads fail, already-uploaded blobs are cleaned up to avoid orphans.
+ * Files are stored under their own name unless `toPathname` gives another path.
  */
-export async function uploadFiles(files: File[]): Promise<BlobUploadResult[]> {
+export async function uploadFiles(
+  files: File[],
+  options: { toPathname?: (file: File) => string } = {}
+): Promise<BlobUploadResult[]> {
   if (files.length === 0) return []
 
   const results = await Promise.allSettled(
     files.map(async (file) => {
-      const blob = await upload(file.name, file, {
+      const blob = await upload(options.toPathname?.(file) ?? file.name, file, {
         access: 'public',
         handleUploadUrl: '/api/blob/upload',
       })

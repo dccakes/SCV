@@ -71,6 +71,7 @@ model Wedding {
   householdNotes  HouseholdNote[]
   vendorNotes     VendorNote[]
   vendorCategoryConfigs VendorCategoryConfig[]
+  moodBoards      MoodBoard[]
 
   // Messaging (Telegram bot, future: WhatsApp)
   messagingIdentities    MessagingIdentity[]
@@ -202,6 +203,7 @@ model User {
   oauthRefreshTokens OauthRefreshToken[]
   oauthAccessTokens  OauthAccessToken[]
   oauthConsents      OauthConsent[]
+  moodBoardFeedback MoodBoardFeedback[]
 }
 
 model Session {
@@ -1101,6 +1103,75 @@ model VendorImage {
 
   @@index([vendorId])
   @@index([vendorId, isPrimary])
+}
+
+// ─── Mood boards ─────────────────────────────────────────────────────────────
+
+enum MoodBoardItemType {
+  IMAGE
+  PINTEREST_PIN
+  PINTEREST_BOARD
+}
+
+enum MoodBoardReaction {
+  LOVE
+  UNSURE
+  DISLIKE
+}
+
+// A wedding has one board today, with slug "default". The slug leaves room for
+// more boards (per partner or per event) without moving items.
+model MoodBoard {
+  id        String  @id @default(uuid())
+  weddingId String  @map("wedding_id")
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  slug      String  @default("default")
+
+  items MoodBoardItem[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([weddingId, slug])
+  @@map("mood_boards")
+}
+
+model MoodBoardItem {
+  id      String            @id @default(uuid())
+  boardId String            @map("board_id")
+  board   MoodBoard         @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  type    MoodBoardItemType
+
+  // IMAGE: our stored copy. Pinterest types: the pin or board address only, because
+  // Pinterest does not allow storing its content.
+  url       String
+  name      String?
+  sourceUrl String? @map("source_url") // Page a web image came from
+
+  feedback MoodBoardFeedback[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([boardId, createdAt])
+  @@map("mood_board_items")
+}
+
+// One reaction and note per person per item, so partners can disagree.
+model MoodBoardFeedback {
+  id       String             @id @default(uuid())
+  itemId   String             @map("item_id")
+  item     MoodBoardItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId   String             @map("user_id")
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reaction MoodBoardReaction?
+  note     String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([itemId, userId])
+  @@index([userId])
+  @@map("mood_board_feedback")
 }
 
 // ─── Budgeting ───────────────────────────────────────────────────────────────

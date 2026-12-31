@@ -36,6 +36,7 @@ const ownerGrants: PermissionMap = {
   guest: ['read', 'create', 'update', 'delete', 'import'],
   vendor: ['read', 'create', 'update', 'delete'],
   vendor_quote: ['read', 'create', 'update', 'delete'],
+  mood_board: ['read', 'update'],
   website: ['read', 'update', 'publish', 'password_update'],
   wedding: ['read', 'update'],
 }
@@ -53,6 +54,7 @@ const memberGrants: PermissionMap = {
   guest: ['read', 'create', 'update', 'delete', 'import'],
   vendor: ['read', 'create', 'update', 'delete'],
   vendor_quote: ['read', 'create', 'update', 'delete'],
+  mood_board: ['read', 'update'],
   website: ['read', 'update', 'publish', 'password_update'],
   wedding: ['read', 'update'],
 }
@@ -68,6 +70,7 @@ const viewerGrants: PermissionMap = {
   guest: [],
   vendor: [],
   vendor_quote: [],
+  mood_board: [],
   website: [],
   wedding: [],
 }

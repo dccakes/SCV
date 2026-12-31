@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { buildContentSecurityPolicy, buildSecurityHeaders } from '~/security-headers'
+import {
+  buildContentSecurityPolicy,
+  buildPinterestEmbedHeaders,
+  buildSecurityHeaders,
+} from '~/security-headers'
 
 const headerMap = (isDev = false) =>
   Object.fromEntries(buildSecurityHeaders({ isDev }).map((h) => [h.key, h.value]))
@@ -54,6 +58,20 @@ describe('buildContentSecurityPolicy', () => {
     expect(csp).toContain('https://*.public.blob.vercel-storage.com')
     expect(csp).toContain("worker-src 'self' blob:")
     expect(csp).toContain("img-src 'self' data: blob: https:")
+  })
+})
+
+describe('buildPinterestEmbedHeaders', () => {
+  const headers = Object.fromEntries(buildPinterestEmbedHeaders().map((h) => [h.key, h.value]))
+
+  it('lets only our own pages frame the embed', () => {
+    expect(headers['X-Frame-Options']).toBe('SAMEORIGIN')
+    expect(headers['Content-Security-Policy']).toContain("frame-ancestors 'self'")
+  })
+
+  it('allows Pinterest scripts without inline or eval', () => {
+    const scripts = headers['Content-Security-Policy']?.match(/script-src ([^;]+)/)?.[1]
+    expect(scripts).toBe("'self' https://assets.pinterest.com https://widgets.pinterest.com")
   })
 })
 
