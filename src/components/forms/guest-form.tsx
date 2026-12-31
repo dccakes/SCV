@@ -82,6 +82,7 @@ function EditableGuestForm({ events, prefillFormData }: GuestFormProps) {
     getValues,
     setValue,
     setError,
+    trigger,
   } = form
 
   // Use field array for managing guest party
@@ -89,6 +90,13 @@ function EditableGuestForm({ events, prefillFormData }: GuestFormProps) {
     control,
     name: 'guestParty',
   })
+
+  // Field arrays keep their own errors under `root`; setError writes to the field itself.
+  const guestPartyError = errors.guestParty?.root?.message ?? errors.guestParty?.message
+  // Changing one switch only revalidates that switch, so clear a corrected party-wide error here.
+  const revalidatePartyError = () => {
+    if (guestPartyError) void trigger('guestParty')
+  }
 
   // Fetch tags for the current wedding
   const { data: tags = [] } = api.guestTag.getAll.useQuery()
@@ -274,15 +282,18 @@ function EditableGuestForm({ events, prefillFormData }: GuestFormProps) {
           </div>
         )}
 
+        {/* Party-wide error, kept outside the scroll area so it is visible wherever the user is */}
+        {guestPartyError && (
+          <div
+            role='alert'
+            className='mx-6 my-4 rounded-lg border border-destructive bg-destructive/10 p-4'
+          >
+            <p className='font-medium text-destructive text-sm'>{guestPartyError}</p>
+          </div>
+        )}
+
         {/* Scrollable Content */}
         <div className='flex-1 overflow-y-auto pb-32'>
-          {/* Display validation error for guestParty array */}
-          {errors.guestParty && typeof errors.guestParty.message === 'string' && (
-            <div className='mx-6 mt-4 rounded-lg border border-destructive bg-destructive/10 p-4'>
-              <p className='font-medium text-destructive text-sm'>{errors.guestParty.message}</p>
-            </div>
-          )}
-
           <Accordion
             type='multiple'
             defaultValue={['guests', 'contact', 'notes']}
@@ -305,6 +316,7 @@ function EditableGuestForm({ events, prefillFormData }: GuestFormProps) {
                     handleRemoveGuest={handleRemoveGuest}
                     setValue={setValue}
                     getValues={getValues}
+                    onContactRoleChange={revalidatePartyError}
                   />
                 ))}
 
