@@ -1,7 +1,5 @@
 'use client'
 
-import { CalendarIcon, MapPin } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -19,14 +17,10 @@ import {
 import { api } from '~/trpc/react'
 
 type WeddingSettingsFormProps = {
-  initialData: UpdateWeddingDetailsInput & {
-    weddingDate?: string
-    weddingLocation?: string
-    primaryEventId?: string
-  }
+  initialData: UpdateWeddingDetailsInput
 }
 
-export default function WeddingSettingsForm({ initialData }: WeddingSettingsFormProps) {
+export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSettingsFormProps>) {
   const router = useRouter()
   const utils = api.useUtils()
 
@@ -59,20 +53,6 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
       toast.error('Failed to update wedding settings. Please try again.')
     },
   })
-
-  const parsedCeremonyDate = initialData.weddingDate ? new Date(initialData.weddingDate) : null
-  const ceremonyDateLabel =
-    parsedCeremonyDate && !Number.isNaN(parsedCeremonyDate.valueOf())
-      ? parsedCeremonyDate.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        })
-      : 'No date set'
-
-  const ceremonyHref = initialData.primaryEventId
-    ? `/events?eventId=${initialData.primaryEventId}`
-    : '/events'
 
   return (
     <form
@@ -181,41 +161,6 @@ export default function WeddingSettingsForm({ initialData }: WeddingSettingsForm
               <option value='TWELVE_HOUR'>12-hour (2:30 PM)</option>
             </select>
           </div>
-        </div>
-      </div>
-
-      {/* Ceremony Event Summary */}
-      <div className='rounded-lg border border-border/90 bg-card/85 p-5'>
-        <h3 className='mb-4 font-mono text-[0.62rem] text-foreground/55 uppercase tracking-widest'>
-          Ceremony Event
-        </h3>
-        <div className='space-y-4'>
-          <div className='grid gap-3 sm:grid-cols-2'>
-            <div className='rounded-md border border-border/70 bg-muted/20 p-3'>
-              <p className='mb-1 font-mono text-[0.62rem] text-foreground/55 uppercase tracking-widest'>
-                Date
-              </p>
-              <p className='flex items-center gap-2 text-sm'>
-                <CalendarIcon className='h-4 w-4 text-foreground/60' />
-                {ceremonyDateLabel}
-              </p>
-            </div>
-            <div className='rounded-md border border-border/70 bg-muted/20 p-3'>
-              <p className='mb-1 font-mono text-[0.62rem] text-foreground/55 uppercase tracking-widest'>
-                Location
-              </p>
-              <p className='flex items-center gap-2 text-sm'>
-                <MapPin className='h-4 w-4 text-foreground/60' />
-                {initialData.weddingLocation || 'No location set'}
-              </p>
-            </div>
-          </div>
-          <p className='text-foreground/65 text-sm'>
-            Ceremony details are managed from the Events page.
-          </p>
-          <Button asChild variant='outline' className='w-full sm:w-auto'>
-            <Link href={ceremonyHref}>Edit Ceremony in Events</Link>
-          </Button>
         </div>
       </div>
 

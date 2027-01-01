@@ -117,8 +117,8 @@ function TodayHero({ dashboardData }: { dashboardData: DashboardData | null }) {
         <p className='text-muted-foreground text-sm'>
           <span>{isPastDate ? 'This date has passed' : 'No date set'}</span>
           {' · '}
-          <Link href='/settings' className='text-primary underline underline-offset-2'>
-            {isPastDate ? 'Update it in Settings' : 'Add it in Settings'}
+          <Link href='/events' className='text-primary underline underline-offset-2'>
+            {isPastDate ? 'Update it in Events' : 'Set your date in Events'}
           </Link>
         </p>
       )}

@@ -15,10 +15,10 @@ import {
 } from '~/templates/voyage/components/primitives'
 
 export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
+  const { t, weddingEvent, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const { website } = weddingData
   const heroUrl = website.headerImageUrl ?? website.coverPhotoUrl ?? null
-  const venue = weddingData.events[0]?.venue ?? null
+  const venue = weddingEvent?.venue ?? null
   const copy = weddingData.saveTheDate
   const coupleNames = formatCoupleNames(weddingData)
 
@@ -62,6 +62,7 @@ export function VoyageSaveTheDate({ weddingData, path }: Readonly<TemplateSurfac
           <SaveTheDateCalendar
             coupleNames={coupleNames}
             events={weddingData.events}
+            venue={venue}
             websiteUrl={weddingData.website.url}
           />
           <div className='pt-2'>

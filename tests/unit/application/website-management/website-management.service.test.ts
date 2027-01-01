@@ -245,6 +245,39 @@ describe('WebsiteManagementService', () => {
   })
 
   describe('fetchWeddingData', () => {
+    it.each([
+      'Wedding Day',
+      'Ceremony',
+    ])('keeps the %s header and footer on the same calendar date', async (name) => {
+      mockFindBySubUrlWithQuestionsFn.mockResolvedValue(mockWebsiteWithQuestions)
+      mockFindWeddingByIdFn.mockResolvedValue(mockWedding)
+      mockFindByWeddingIdWithQuestionsFn.mockResolvedValue([
+        { ...mockEvent, name: 'Welcome Dinner', date: new Date('2027-06-11') },
+        { ...mockEvent, name, date: new Date('2027-06-12') },
+      ])
+      mockFindWebsiteSectionsFn.mockResolvedValue([])
+
+      const result = await service.fetchWeddingData('johndoeandjanesmith', undefined)
+
+      expect(result.date).toEqual({
+        standardFormat: 'Saturday, Jun 12, 2027',
+        numberFormat: '06.12.2027',
+      })
+    })
+
+    it('should keep the chosen wedding event on the public page and invitation', async () => {
+      mockFindBySubUrlWithQuestionsFn.mockResolvedValue(mockWebsiteWithQuestions)
+      mockFindWeddingByIdFn.mockResolvedValue(mockWedding)
+      mockFindByWeddingIdWithQuestionsFn.mockResolvedValue([
+        { ...mockEvent, name: 'Ceremony', date: new Date('2027-06-11') },
+        { ...mockEvent, name: 'Our vows', isWeddingEvent: true, date: new Date('2027-06-12') },
+      ])
+      mockFindWebsiteSectionsFn.mockResolvedValue([])
+      const result = await service.fetchWeddingData('johndoeandjanesmith', undefined)
+      expect(result.date?.numberFormat).toBe('06.12.2027')
+      expect(result.events[1]?.isWeddingEvent).toBe(true)
+    })
+
     it('returns public page data with events', async () => {
       mockFindBySubUrlWithQuestionsFn.mockResolvedValue(mockWebsiteWithQuestions)
       mockFindWeddingByIdFn.mockResolvedValue(mockWedding)
@@ -293,29 +326,6 @@ describe('WebsiteManagementService', () => {
       // Only enabled, non-HOME sections are surfaced, in position order.
       expect(result.sections).toHaveLength(1)
       expect(result.sections[0]).toMatchObject({ type: 'OUR_STORY' })
-    })
-
-    it('uses the first-created event as the wedding date even when a later event is named Wedding Day', async () => {
-      const firstEventDate = new Date('2024-06-14T12:00:00.000Z')
-      const weddingDayDate = new Date('2024-06-15T12:00:00.000Z')
-      mockFindBySubUrlWithQuestionsFn.mockResolvedValue(mockWebsiteWithQuestions)
-      mockFindWeddingByIdFn.mockResolvedValue(mockWedding)
-      mockFindByWeddingIdWithQuestionsFn.mockResolvedValue([
-        { ...mockEvent, name: 'Welcome Dinner', date: firstEventDate },
-        { ...mockEvent, id: 'event-wedding-day', name: 'Wedding Day', date: weddingDayDate },
-      ])
-      mockFindWebsiteSectionsFn.mockResolvedValue([])
-
-      const result = await service.fetchWeddingData('johndoeandjanesmith', undefined)
-
-      expect(result.date.standardFormat).toBe(
-        firstEventDate.toLocaleDateString('en-us', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        })
-      )
     })
 
     it('throws when website does not exist', async () => {

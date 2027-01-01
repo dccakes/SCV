@@ -8,6 +8,7 @@ import {
   guestPartyInputSchema,
   householdIdSchema,
   searchHouseholdSchema,
+  updateHouseholdDetailsSchema,
   updateHouseholdSchema,
 } from '~/server/domains/household/household.validator'
 
@@ -192,6 +193,22 @@ describe('createHouseholdSchema', () => {
     const result = createHouseholdSchema.safeParse(validInput)
     expect(result.success).toBe(true)
   })
+})
+
+it('should allow notes-only edits but reject membership changes through drawer updates', () => {
+  const input = { householdId: 'household-1', notes: null }
+  expect(updateHouseholdDetailsSchema.parse(input)).toEqual(input)
+  expect(updateHouseholdDetailsSchema.safeParse({ ...input, guestParty: [] }).success).toBe(false)
+})
+
+it('should require the intended primary guest when changing or clearing contact details', () => {
+  for (const change of [{ email: 'alex@example.com' }, { phone: null }]) {
+    const input = { householdId: 'hh', ...change }
+    expect(updateHouseholdDetailsSchema.safeParse(input).success).toBe(false)
+    expect(updateHouseholdDetailsSchema.safeParse({ ...input, primaryContactId: 3 }).success).toBe(
+      true
+    )
+  }
 })
 
 describe('updateHouseholdSchema', () => {

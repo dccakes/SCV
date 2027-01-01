@@ -15,6 +15,7 @@ import {
 import { eventInsightsService } from '~/server/application/event-insights'
 import { type Task, taskService } from '~/server/domains/task'
 import { vendorService } from '~/server/domains/vendor'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 const LIST_LIMIT = 100
 const MS_PER_MONTH = 30.44 * 24 * 60 * 60 * 1000
@@ -126,7 +127,7 @@ export const taskTools = [
       const task = await taskService.createTask(authz, weddingId, {
         ...input,
         monthsBeforeWedding:
-          input.monthsBeforeWedding ?? monthsUntil(events[0]?.date, input.dueDate),
+          input.monthsBeforeWedding ?? monthsUntil(selectWeddingEvent(events)?.date, input.dueDate),
       })
       return {
         ...toTaskSummary(task),

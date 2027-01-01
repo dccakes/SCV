@@ -14,14 +14,23 @@ jest.mock('~/trpc/server', () => ({
   api: {
     wedding: {
       getWorkspace: jest.fn(),
-      getDetails: async () => ({ brideFirstName: 'A', groomFirstName: 'B' }),
+      getDetails: async () => ({
+        brideFirstName: 'A',
+        groomFirstName: 'B',
+        weddingDate: new Date('2027-06-12'),
+      }),
     },
   },
 }))
 jest.mock(
   '~/components/layout/authenticated-app-shell',
   () =>
-    ({ children }: { children: React.ReactNode }) => <div>{children}</div>
+    ({ children, weddingDate }: { children: React.ReactNode; weddingDate?: string }) => (
+      <div>
+        <span>{weddingDate}</span>
+        {children}
+      </div>
+    )
 )
 
 const { api } = jest.requireMock('~/trpc/server')
@@ -40,5 +49,6 @@ it('mounts a scoped client for the same wedding as the server content', async ()
   const frame = await AuthenticatedLayoutFrame({ children: 'Wedding A' })
   expect(frame.props.weddingId).toBe('a')
   render(frame)
+  expect(screen.getByText('Saturday, Jun 12, 2027')).toBeVisible()
   expect(screen.getByText('Wedding A')).toBeVisible()
 })

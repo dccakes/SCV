@@ -5,9 +5,8 @@ import type { TemplateSurfaceProps } from '~/templates/types'
 import { useInvitationLabels } from '~/templates/use-invitation-labels'
 
 export function ClassicInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
+  const { t, weddingEvent, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const { website } = weddingData
-  const weddingEvent = weddingData.events[0]
   const copy = weddingData.invitation
   const [firstName, secondName] = formatCoupleFullNames(weddingData)
 

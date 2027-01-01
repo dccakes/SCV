@@ -10,6 +10,7 @@ import { type MilestoneWithEffectiveStatus, milestoneService } from '~/server/do
 import { taskService } from '~/server/domains/task'
 import { weddingService } from '~/server/domains/wedding'
 import { ConflictError, NotFoundError } from '~/server/shared/domain-error'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 const toMilestoneSummary = (milestone: MilestoneWithEffectiveStatus) => ({
   milestoneId: milestone.id,
@@ -45,14 +46,15 @@ export const planningTools = [
         budgetService.getOverview(authz, weddingId),
       ])
       if (!wedding) throw new NotFoundError('Wedding not found')
+      const mainEvent = selectWeddingEvent(events)
 
       return {
         today: today(),
         couple: formatCoupleFullNames(wedding),
-        events: events.map((event, index) => ({
+        events: events.map((event) => ({
           eventId: event.id,
           name: event.name,
-          isMainEvent: index === 0,
+          isMainEvent: event.id === mainEvent?.id,
           date: toDateString(event.date),
           rsvpCounts: event.guestResponses,
         })),

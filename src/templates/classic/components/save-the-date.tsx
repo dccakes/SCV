@@ -6,8 +6,8 @@ import type { TemplateSurfaceProps } from '~/templates/types'
 import { useInvitationLabels } from '~/templates/use-invitation-labels'
 
 export function ClassicSaveTheDate({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
-  const venue = weddingData.events[0]?.venue
+  const { t, weddingEvent, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
+  const venue = weddingEvent?.venue
   const copy = weddingData.saveTheDate
   const coupleNames = formatCoupleNames(weddingData)
 
@@ -38,6 +38,7 @@ export function ClassicSaveTheDate({ weddingData, path }: Readonly<TemplateSurfa
             <SaveTheDateCalendar
               coupleNames={coupleNames}
               events={weddingData.events}
+              venue={venue}
               websiteUrl={weddingData.website.url}
             />
             <Link

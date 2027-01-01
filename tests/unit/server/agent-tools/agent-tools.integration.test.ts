@@ -584,6 +584,24 @@ describeDb('shared agent tools against Postgres', () => {
     expect(await call('get_budget')).toMatchObject({ categories: [] })
   })
 
+  it('uses the event the couple chose for the wedding date', async () => {
+    await db.event.update({
+      where: { id: ours.reception },
+      data: { isWeddingEvent: true, date: new Date('2099-12-12') },
+    })
+    const chosen = {
+      events: [
+        { name: 'Ceremony', isMainEvent: false },
+        { name: 'Reception', isMainEvent: true },
+      ],
+    }
+    expect(await call('list_events')).toMatchObject(chosen)
+    expect(await call('get_wedding_overview')).toMatchObject(chosen)
+    expect(
+      await call('create_task', { title: 'Cake', category: 'OTHER', dueDate: '2099-06-12' })
+    ).toMatchObject({ monthsBeforeWedding: 6 })
+  })
+
   it('filters guests by missing details and by RSVP', async () => {
     expect(await call('find_guests', { missing: 'email' })).toMatchObject({ total: 1 })
     expect(await call('find_guests', { missing: 'address' })).toMatchObject({ total: 0 })

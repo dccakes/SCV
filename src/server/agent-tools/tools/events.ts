@@ -15,6 +15,7 @@ import {
 import { eventInsightsService } from '~/server/application/event-insights'
 import { eventManagementService } from '~/server/application/event-management'
 import type { Event } from '~/server/domains/event'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 const name = z.string().trim().min(1).max(50)
 const text = (max: number) => z.string().trim().max(max)
@@ -37,16 +38,17 @@ export const eventTools = [
     name: 'list_events',
     title: 'List events',
     description:
-      'List every wedding event (ceremony, reception, rehearsal and so on) with its details, ID and RSVP counts. The website, save the date and invitations take the wedding date and place from the one marked isMainEvent. "invited" counts people still to reply.',
+      'List every wedding event (ceremony, reception, rehearsal and so on) with its details, ID and RSVP counts. The website, save the date and invitations take the wedding date and place from the one marked isMainEvent. If none is marked, the couple can choose one in Settings. "invited" counts people still to reply.',
     access: 'read',
     permissions: { event: ['read'], rsvp: ['read_responses'] },
     input: z.strictObject({}),
     run: async ({ authz, weddingId }) => {
       const events = await eventInsightsService.listEventsWithStats(authz, weddingId)
+      const mainEvent = selectWeddingEvent(events)
       return {
-        events: events.map((event, index) => ({
+        events: events.map((event) => ({
           ...toEventDetails(event),
-          isMainEvent: index === 0,
+          isMainEvent: event.id === mainEvent?.id,
           rsvpCounts: event.guestResponses,
           estimatedAttendance: event.estimatedAttendance,
         })),
@@ -96,7 +98,7 @@ export const eventTools = [
     name: 'update_event',
     title: 'Update event',
     description:
-      'Change details of an event. Only the fields given change, and null clears an optional field. Guests may see these details on the wedding website. Changing the date or venue of the main event (isMainEvent in list_events) changes the wedding date and place shown to guests. Guests are not notified.',
+      'Change details of an event. Only the fields given change, and null clears an optional field. Guests may see these details on the wedding website. Changing the date or venue of the main event (isMainEvent in list_events) changes the wedding date and place shown to guests. Renaming an event can change which one is the main event. Guests are not notified.',
     access: 'write',
     idempotent: true,
     permissions: { event: ['read', 'update'] },

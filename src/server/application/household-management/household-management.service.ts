@@ -23,6 +23,7 @@ import { GiftRepository } from '~/server/domains/gift/gift.repository'
 import { GuestRepository } from '~/server/domains/guest/guest.repository'
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import type { Household, HouseholdSearchResult } from '~/server/domains/household/household.types'
+import type { UpdateHouseholdDetailsInput } from '~/server/domains/household/household.validator'
 import { InvitationRepository } from '~/server/domains/invitation/invitation.repository'
 import type { WebsiteRepository } from '~/server/domains/website/website.repository'
 
@@ -141,6 +142,20 @@ export class HouseholdManagementService {
     })
   }
 
+  async updateHouseholdDetails({
+    ctx,
+    weddingId,
+    input,
+  }: {
+    ctx: AuthzContext
+    weddingId: string
+    input: UpdateHouseholdDetailsInput
+  }): Promise<Household> {
+    requirePermission(ctx, { guest: ['update'] })
+    await this.assertHouseholdInWeddingScope(input.householdId, weddingId)
+    return this.householdRepo.updateDetails(weddingId, input)
+  }
+
   async updateHouseholdWithGuests(
     ctx: AuthzContext,
     weddingId: string,
@@ -185,7 +200,7 @@ export class HouseholdManagementService {
         country: data.country ?? undefined,
         zipCode: data.zipCode ?? undefined,
         likelihoodOfAttending: data.likelihoodOfAttending ?? undefined,
-        notes: data.notes ?? undefined,
+        notes: data.notes,
       })
 
       if (data.deletedGuests && data.deletedGuests.length > 0) {

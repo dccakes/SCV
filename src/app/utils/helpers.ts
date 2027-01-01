@@ -1,7 +1,8 @@
 // format: January 1, 2024
 function formatDateStandard(date: Date | null | undefined) {
   if (!date) return
-  return date.toLocaleDateString('en-us', {
+  return date.toLocaleDateString('en-US', {
+    timeZone: 'UTC',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -45,15 +46,23 @@ function formatTime12Hour(time: string): string {
 // format: 01.24.2024
 function formatDateNumber(date: Date | null | undefined) {
   if (!date) return
-  const d = new Date(date)
-  let month = `${d.getMonth() + 1}`
-  let day = `${d.getDate()}`
-  const year = d.getFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return [month, day, date.getUTCFullYear()].join('.')
+}
 
-  if (month.length < 2) month = `0${month}`
-  if (day.length < 2) day = `0${day}`
-
-  return [month, day, year].join('.')
+// Prisma returns calendar dates at midnight UTC. Keep both labels on that day.
+export function formatWeddingDate(date: Date | null | undefined) {
+  return {
+    standardFormat: date?.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }),
+    numberFormat: formatDateNumber(date),
+  }
 }
 
 // format: 2024-01-24 - this is the accepted format for HTML5 input pattern
