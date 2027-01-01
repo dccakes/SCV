@@ -15,7 +15,7 @@ no-op, so the app runs identically with or without it.
 | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | client | Public project token (`phc_…`). Enables the browser SDK. |
 | `NEXT_PUBLIC_POSTHOG_HOST` | client | PostHog app/UI host (e.g. `https://us.posthog.com`). |
 | `POSTHOG_KEY` | server | Optional dedicated server key. Falls back to the public project token (same project). |
-| `POSTHOG_HOST` | server | Optional server API host. |
+| `POSTHOG_HOST` | server | Optional server ingestion host (default `https://us.i.posthog.com`), shared by events, exceptions, traces, and logs. |
 
 See `.env.example` for the full block.
 
@@ -74,8 +74,13 @@ successful mutation across every router** emits an event automatically:
   size is capped. (This can be removed later once testing is complete.)
 - Anonymous guests do **not** create person profiles
   (`$process_person_profile: false`).
+- `$session_id` from the posthog-js `X-POSTHOG-SESSION-ID` header, when the
+  browser sent one, so backend events appear in that session's replay. It is
+  client-sent, so it only links a session; it never picks the person.
 
 Capture is best-effort and never throws — analytics can never break a request.
+posthog-node is created with `waitUntil`, so on Vercel the invocation stays
+alive until queued events are sent instead of freezing mid-upload.
 
 The one guest-facing flow that does not go through tRPC (the household invite
 "update your details" **server action**) is instrumented directly in
@@ -87,6 +92,10 @@ The one guest-facing flow that does not go through tRPC (the household invite
 the app hydrates (the Next.js App Router client-instrumentation convention).
 It captures pageviews/pageleaves and exceptions via PostHog's bundled
 `defaults`, so no manual pageview wiring is needed.
+
+Every browser event also carries `environment` and `app_version` (registered
+as super properties at init) so preview traffic can be filtered from
+production; server events set the same two keys.
 
 `src/lib/analytics/posthog-client.tsx` (`PostHogProvider`, mounted once in the
 root layout, covering both the authenticated product and the public wedding
@@ -100,4 +109,5 @@ PostHog is disabled. Public templates already emit `rsvp.public_submission.start
 on RSVP submission (with wedding id, token, household, and the response payload).
 
 Unhandled exceptions are captured via `posthog.captureException` in
-`src/app/error.tsx` and `src/app/global-error.tsx`.
+`src/app/error.tsx` and `src/app/global-error.tsx`. Traces, logs, and the rest
+of error reporting are covered in [observability.md](./observability.md).

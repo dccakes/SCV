@@ -94,7 +94,10 @@ export default function NamesForm() {
               onSubmit={handleSubmit((data) => {
                 createWedding.mutate({
                   ...data,
-                  weddingDate: weddingDate?.toISOString(), // Convert Date to string
+
+                  weddingDate: weddingDate
+                    ? `${weddingDate.getFullYear()}-${String(weddingDate.getMonth() + 1).padStart(2, '0')}-${String(weddingDate.getDate()).padStart(2, '0')}`
+                    : undefined,
                 })
               })}
               className='space-y-8'

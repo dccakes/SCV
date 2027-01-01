@@ -1,21 +1,15 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import type { Dispatch, SetStateAction } from 'react'
+import { act, fireEvent, screen } from '@testing-library/react'
+import { type Dispatch, Profiler, type SetStateAction } from 'react'
+import { renderLocalized as render } from 'tests/unit/i18n/render-localized'
 import { sharedStyles } from '~/app/utils/shared-styles'
+import RsvpPageSkeleton from '~/app/w/[websiteSubUrl]/rsvp/loading'
+import { RsvpFormProvider } from '~/components/contexts/rsvp-form-context'
 import MainRsvpForm from '~/components/website/forms/main'
 
 const mockMutate = jest.fn()
 let capturedOnError: ((error: unknown) => void) | undefined
 let capturedOnSuccess: (() => void) | undefined
 let capturedSetCurrentStep: Dispatch<SetStateAction<number>> | undefined
-
-jest.mock('~/components/contexts/rsvp-form-context', () => ({
-  useRsvpForm: () => ({
-    selectedHousehold: undefined,
-    rsvpResponses: [],
-    answersToQuestions: [],
-  }),
-  useUpdateRsvpForm: () => jest.fn(),
-}))
 
 jest.mock('~/components/hooks', () => ({
   useConfirmReloadPage: jest.fn(),
@@ -76,6 +70,10 @@ jest.mock('~/components/website/rsvp-confirmation', () => {
   }
 })
 
+jest.mock('~/components/website/forms/submit-busy-message', () => ({
+  SubmitBusyMessage: () => <div data-testid='submit-busy-message'>busy</div>,
+}))
+
 jest.mock('~/trpc/react', () => ({
   api: {
     website: {
@@ -100,6 +98,39 @@ describe('Main RSVP layout', () => {
     capturedOnError = undefined
     capturedOnSuccess = undefined
     capturedSetCurrentStep = undefined
+  })
+
+  it('should label the RSVP form and close control in Spanish', () => {
+    render(
+      <MainRsvpForm
+        weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+        basePath='/wedding'
+      />,
+      'es'
+    )
+    expect(screen.getByRole('heading', { name: 'Confirmar asistencia' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar formulario' })).toBeInTheDocument()
+  })
+
+  it('should open the RSVP form without an infinite update loop', () => {
+    // Stop a runaway effect before it can hang the test runner.
+    let renders = 0
+    const guard = () => {
+      renders += 1
+      if (renders > 20) throw new Error('RSVP form did not settle')
+    }
+    render(
+      <Profiler id='rsvp' onRender={guard}>
+        <RsvpFormProvider>
+          <MainRsvpForm
+            weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+            basePath='/wedding'
+          />
+        </RsvpFormProvider>
+      </Profiler>
+    )
+
+    expect(screen.getByRole('heading', { name: 'RSVP' })).toBeInTheDocument()
   })
 
   it('uses a mobile-first responsive width contract for the main form', () => {
@@ -132,10 +163,38 @@ describe('Main RSVP layout', () => {
     expect(wrapper?.className.split(' ')).toContain('pt-24')
   })
 
+  it('keeps loaded and loading close controls clear of the language toggle', () => {
+    const renderedForm = render(
+      <MainRsvpForm
+        weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+        basePath='/wedding'
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Close RSVP form' })).toHaveClass('right-20')
+    renderedForm.unmount()
+
+    const { container } = render(<RsvpPageSkeleton />)
+    expect(container.querySelector('svg')).toHaveClass('right-20')
+  })
+
   it('uses responsive side pane footer widths for mobile screens', () => {
     expect(sharedStyles.sidebarFormWidth).toContain('w-full')
     expect(sharedStyles.sidebarFormWidth).toContain('max-w-')
     expect(sharedStyles.sidebarFormWidth).not.toContain('w-[525px]')
+  })
+
+  it('keeps progress in normal flow when embedded below wedding navigation', () => {
+    render(
+      <MainRsvpForm
+        weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+        basePath='/wedding'
+        embedded
+      />
+    )
+    const progress = screen.getByRole('heading', { name: 'RSVP' }).parentElement
+    expect(progress).not.toHaveClass('fixed')
+    expect(progress).toHaveClass('relative')
   })
 
   it('renders inline submit errors without using window alert', () => {
@@ -219,5 +278,58 @@ describe('Main RSVP layout', () => {
     expect(confirmSpy).toHaveBeenCalledWith('Are you sure? Your RSVP has not been sent.')
 
     confirmSpy.mockRestore()
+  })
+
+  describe('when the RSVP submit fails', () => {
+    const renderForm = () =>
+      render(
+        <MainRsvpForm
+          weddingData={{ events: [], website: { generalQuestions: [] } } as never}
+          basePath='/wedding'
+        />
+      )
+
+    it('shows the translated busy message, not the server English text, when rate limited', () => {
+      renderForm()
+
+      act(() => {
+        capturedOnError?.({
+          message: 'Too many requests. Please try again later.',
+          data: { code: 'TOO_MANY_REQUESTS' },
+        })
+      })
+
+      expect(screen.getByTestId('submit-busy-message')).toBeInTheDocument()
+      expect(screen.queryByText(/too many requests/i)).not.toBeInTheDocument()
+    })
+
+    it('still shows the error text for any other failure', () => {
+      renderForm()
+
+      act(() => {
+        capturedOnError?.({
+          message: 'RSVP service unavailable',
+          data: { code: 'INTERNAL_SERVER_ERROR' },
+        })
+      })
+
+      expect(screen.getByRole('alert')).toHaveTextContent('RSVP service unavailable')
+      expect(screen.queryByTestId('submit-busy-message')).not.toBeInTheDocument()
+    })
+
+    it('clears the busy message once a later submit succeeds', () => {
+      renderForm()
+
+      act(() => {
+        capturedOnError?.({ message: 'x', data: { code: 'TOO_MANY_REQUESTS' } })
+      })
+      expect(screen.getByTestId('submit-busy-message')).toBeInTheDocument()
+
+      act(() => {
+        capturedOnSuccess?.()
+      })
+
+      expect(screen.queryByTestId('submit-busy-message')).not.toBeInTheDocument()
+    })
   })
 })

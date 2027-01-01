@@ -13,7 +13,7 @@ import { createCallerFactory, createTRPCContext } from '~/server/api/trpc'
 const createContext = cache(async () => {
   const heads = new Headers(await headers())
   heads.set('x-trpc-source', 'rsc')
-  return createTRPCContext({ headers: heads })
+  return createTRPCContext({ headers: heads, source: 'rsc' })
 })
 
 const createCaller = createCallerFactory(appRouter)
@@ -23,3 +23,13 @@ const createCaller = createCallerFactory(appRouter)
  * Calls procedures directly in-process — no HTTP round-trip.
  */
 export const api = createCaller(createContext)
+
+// Bind long-running server actions to one checked context, including any calls after external I/O.
+export async function createWorkspaceCaller(expectedWeddingId: string) {
+  const ctx = await createContext()
+  if (!ctx.auth.userId || !expectedWeddingId || ctx.auth.activeWeddingId !== expectedWeddingId)
+    return null
+  const caller = createCaller(ctx)
+  const workspace = await caller.wedding.getWorkspace()
+  return workspace.capabilities.canViewPlanning ? caller : null
+}

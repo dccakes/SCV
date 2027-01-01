@@ -99,9 +99,9 @@ test.describe('Vendor CRUD', () => {
   test('should create a new vendor', async ({ page }) => {
     await page.goto('/vendors')
 
-    // Click the top-level "+ Add Vendor" button (defaults to "Other" category)
+    // Click the top-level "Add vendor" button (defaults to "Other" category)
     await page
-      .getByRole('button', { name: /\+ add vendor/i })
+      .getByRole('button', { name: /^add vendor$/i })
       .first()
       .click()
 
@@ -119,9 +119,9 @@ test.describe('Vendor CRUD', () => {
   test('should delete a vendor', async ({ page }) => {
     await page.goto('/vendors')
 
-    // First create a vendor to delete via the top-level "+ Add Vendor" button
+    // First create a vendor to delete via the top-level "Add vendor" button
     await page
-      .getByRole('button', { name: /\+ add vendor/i })
+      .getByRole('button', { name: /^add vendor$/i })
       .first()
       .click()
 
@@ -143,7 +143,7 @@ test.describe('Vendor CRUD', () => {
 
     // Create a dedicated vendor so we don't permanently mutate seed data
     await page
-      .getByRole('button', { name: /\+ add vendor/i })
+      .getByRole('button', { name: /^add vendor$/i })
       .first()
       .click()
     const createDialog = page.getByRole('dialog')
@@ -397,9 +397,9 @@ test.describe('XSS Injection Prevention', () => {
       leftoverCount = await removeBtns.count()
     }
 
-    // Create a vendor with XSS in the name via the top-level "+ Add Vendor" button
+    // Create a vendor with XSS in the name via the top-level "Add vendor" button
     await page
-      .getByRole('button', { name: /\+ add vendor/i })
+      .getByRole('button', { name: /^add vendor$/i })
       .first()
       .click()
 
@@ -450,7 +450,7 @@ test.describe('XSS Injection Prevention', () => {
     }
 
     await page
-      .getByRole('button', { name: /\+ add vendor/i })
+      .getByRole('button', { name: /^add vendor$/i })
       .first()
       .click()
 
@@ -509,6 +509,8 @@ test.describe('XSS Injection Prevention', () => {
   })
 })
 
+// TODO(review-quality): this no longer exercises an authenticated brand-new user, because
+// e2e has no DB helper to create a verified user. Add one to restore that coverage.
 test.describe('Multi-User Data Isolation', () => {
   test("should not show other users' vendors after signing up as a new user", async ({
     browser,
@@ -529,13 +531,13 @@ test.describe('Multi-User Data Isolation', () => {
     await page.getByLabel('Password').fill('securePassword123!')
     await signUpBtn.click()
 
-    // Wait until redirected away from /auth/* (may land on /, /dashboard, /onboarding, etc.)
-    await page.waitForURL((url) => !url.pathname.startsWith('/auth/'), { timeout: 15_000 })
+    // Sign-up now requires email verification, so the new user has no session yet and is
+    // sent to the OTP step instead of the app.
+    await expect(page).toHaveURL(/\/auth\/email-verification\?email=/)
 
-    // Navigate to vendors page
+    // Without a session they cannot reach /vendors; they are sent to sign-in instead.
     await page.goto('/vendors')
-    // New users without an organization are redirected away from /vendors (to / or /onboarding)
-    // Either way they cannot see Shrek's seeded vendors
+    await expect(page).toHaveURL(/\/auth\/sign-in/)
     await page.waitForLoadState('networkidle')
 
     // This new user should NOT see Shrek's seeded vendors (regardless of where they land)
@@ -724,12 +726,12 @@ test.describe('Error Response Security', () => {
     await page.goto('/vendors')
 
     // Directly call a tRPC endpoint with an invalid vendor ID to trigger a NOT_FOUND error
-    const response = await page.request.post('/api/trpc/vendor.getById', {
-      data: JSON.stringify({ json: { vendorId: 'non-existent-id-12345' } }),
-      headers: { 'Content-Type': 'application/json' },
+    const response = await page.request.get('/api/trpc/vendor.getById', {
+      params: { input: JSON.stringify({ json: { vendorId: 'non-existent-id-12345' } }) },
     })
-
+    expect(response.status()).toBe(404)
     const body = await response.text()
+    expect(JSON.parse(body).error.json.data.code).toBe('NOT_FOUND')
 
     // The error response should NOT leak internal implementation details
     expect(body).not.toMatch(/prisma/i)

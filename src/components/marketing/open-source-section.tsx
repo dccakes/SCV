@@ -8,13 +8,13 @@ export default function OpenSourceSection({ includeLongForm = false }: OpenSourc
       <p className='mb-5 font-mono text-[0.63rem] text-white/55 uppercase tracking-[.2em]'>
         Free &amp; Open Source
       </p>
-      <h2 className='font-normal font-serif text-[clamp(2rem,4vw,3rem)] text-white'>
+      <h2 className='font-display font-normal text-[clamp(2rem,4vw,3rem)] text-white'>
         Built with love.
         <br />
         Shared with everyone.
       </h2>
       <p className='mx-auto mt-5 max-w-lg font-light font-serif text-[1rem] text-white/70 leading-[1.75]'>
-        OSWP is source-available under FSL-1.1 and built in the open. Star it, fork it, contribute,
+        OSWP is open source under the AGPL-3.0 and built in the open. Star it, fork it, contribute,
         or self-host for free. No guest limits. No data harvested. Etta included.
       </p>
 

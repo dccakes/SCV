@@ -42,6 +42,7 @@ export class SelfFillRepository {
         groomLastName: true,
         brideFirstName: true,
         brideLastName: true,
+        nameOrder: true,
         events: {
           select: {
             id: true,

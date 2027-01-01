@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation'
 import {
   type Dispatch,
   type SetStateAction,
@@ -18,6 +19,7 @@ import {
   type DrawerDraft,
   GuestDetailPanelContent,
 } from '~/components/guest-list/guest-detail-panel-content'
+import { GuestExportMenu } from '~/components/guest-list/guest-export-menu'
 import GuestSearchFilter from '~/components/guest-list/guest-search-filter'
 import type { HouseholdMemberDraft } from '~/components/guest-list/household-members-modal'
 import { GuestDetailDrawer } from '~/components/guest-list/v2/drawer/guest-detail-drawer'
@@ -43,6 +45,7 @@ import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { normalizePhoneToE164 } from '~/lib/phone/phone-validator'
 import type { HouseholdWithGuests } from '~/server/application/dashboard/dashboard.types'
+import type { UpdateHouseholdDetailsInput } from '~/server/domains/household/household.validator'
 import { api } from '~/trpc/react'
 
 type GuestsViewProps = {
@@ -65,6 +68,7 @@ export default function GuestsView({
   onImportClick,
 }: GuestsViewProps) {
   const utils = api.useUtils()
+  const router = useRouter()
   const { data: allTags = [] } = api.guestTag.getAll.useQuery()
   const toggleGuestForm = useToggleGuestForm()
   const [filteredHouseholds, setFilteredHouseholds] = useState(households)
@@ -101,7 +105,14 @@ export default function GuestsView({
     notes: '',
     likelihoodOfAttending: null,
   })
+  const [draftPrimaryId, setDraftPrimaryId] = useState<number>()
   const initializedDrawerHouseholdIdRef = useRef<string | undefined>(undefined)
+
+  // The export always covers every guest, so its count ignores list filters
+  const allGuestCount = useMemo(
+    () => allHouseholds.reduce((count, household) => count + household.guests.length, 0),
+    [allHouseholds]
+  )
 
   const { totalGuests, totalTagAlongs } = useMemo(() => {
     let guests = 0
@@ -117,10 +128,6 @@ export default function GuestsView({
     }
     return { totalGuests: guests, totalTagAlongs: tagAlongs }
   }, [filteredHouseholds])
-
-  useEffect(() => {
-    setFilteredHouseholds(households)
-  }, [households])
 
   const sortByName = useCallback(() => {
     setNameSort((previous) => {
@@ -144,8 +151,11 @@ export default function GuestsView({
     if (nameSort !== 'none') {
       const direction = nameSort === 'ascending' ? 1 : -1
       return [...filteredHouseholds].sort((a, b) => {
-        const first = (a.guests[0]?.firstName ?? '').localeCompare(b.guests[0]?.firstName ?? '')
-        return first * direction
+        const aFirst =
+          a.guests.find((g) => g.isPrimaryContact)?.firstName ?? a.guests[0]?.firstName ?? ''
+        const bFirst =
+          b.guests.find((g) => g.isPrimaryContact)?.firstName ?? b.guests[0]?.firstName ?? ''
+        return aFirst.localeCompare(bFirst) * direction
       })
     }
 
@@ -165,10 +175,14 @@ export default function GuestsView({
     return map
   }, [allHouseholds])
 
-  const selectedHousehold = useMemo(
-    () => filteredHouseholds.find((household) => household.id === selectedHouseholdId),
-    [filteredHouseholds, selectedHouseholdId]
-  )
+  const selectedHousehold = useMemo(() => {
+    if (!selectedHouseholdId) return undefined
+    // Prefer local edits, but keep the drawer open if a refresh filters its row out.
+    return (
+      filteredHouseholds.find((household) => household.id === selectedHouseholdId) ??
+      households.find((household) => household.id === selectedHouseholdId)
+    )
+  }, [filteredHouseholds, households, selectedHouseholdId])
 
   const selectedCanonicalHousehold = useMemo(
     () => allHouseholds.find((household) => household.id === selectedHouseholdId),
@@ -210,123 +224,90 @@ export default function GuestsView({
     [createDrawerDraft]
   )
 
-  const isDrawerDirty = useMemo(() => {
-    const keys: Array<keyof DrawerDraft> = [
-      'email',
-      'phone',
-      'address1',
-      'address2',
-      'city',
-      'state',
-      'zipCode',
-      'country',
-      'notes',
-      'likelihoodOfAttending',
-    ]
-    return keys.some((key) => drawerDraft[key] !== drawerBaseline[key])
+  const drawerChanges = useMemo(() => {
+    const keys = Object.keys(drawerDraft) as Array<keyof DrawerDraft>
+    return Object.fromEntries(
+      keys
+        .filter((key) => drawerDraft[key] !== drawerBaseline[key])
+        .map((key) => {
+          if (key === 'phone') return [key, normalizePhoneToE164(drawerDraft.phone) ?? null]
+          const value = drawerDraft[key]
+          return [key, value === '' ? null : value]
+        })
+    ) as Omit<UpdateHouseholdDetailsInput, 'householdId'>
   }, [drawerBaseline, drawerDraft])
+  const isDrawerDirty = Object.keys(drawerChanges).length > 0
 
+  const updateDetails = api.household.updateDetails.useMutation()
   const updateHouseholdMutation = api.household.update.useMutation()
   const deleteHouseholdMutation = api.household.delete.useMutation()
 
   const saveDrawerChanges = useCallback(() => {
-    if (!selectedCanonicalHousehold) return
+    if (!selectedHouseholdId || !isDrawerDirty) return
+    const activeHouseholdId = selectedHouseholdId
+    const draftSnapshot = drawerDraft
 
-    const activeHouseholdId = selectedCanonicalHousehold.id
-    const draftSnapshot: DrawerDraft = {
-      email: drawerDraft.email,
-      phone: drawerDraft.phone,
-      address1: drawerDraft.address1,
-      address2: drawerDraft.address2,
-      city: drawerDraft.city,
-      state: drawerDraft.state,
-      zipCode: drawerDraft.zipCode,
-      country: drawerDraft.country,
-      notes: drawerDraft.notes,
-      likelihoodOfAttending: drawerDraft.likelihoodOfAttending,
+    const editingContact = drawerChanges.email !== undefined || drawerChanges.phone !== undefined
+    if (editingContact && !draftPrimaryId) {
+      toast.error('Select a primary contact before editing contact details.')
+      return
     }
-
-    const guestParty = selectedCanonicalHousehold.guests.map((guest) => {
-      const invites: FormInvites = {}
-      guest.invitations.forEach((invitation) => {
-        invites[invitation.eventId] = invitation.rsvp ?? 'Not Invited'
-      })
-
-      return {
-        guestId: guest.id,
-        firstName: guest.firstName,
-        lastName: guest.lastName,
-        email: guest.isPrimaryContact ? draftSnapshot.email || null : guest.email,
-        phone: guest.isPrimaryContact
-          ? (normalizePhoneToE164(draftSnapshot.phone) ?? null)
-          : (normalizePhoneToE164(guest.phone) ?? null),
-        isPrimaryContact: guest.isPrimaryContact,
-        ageGroup: guest.ageGroup ?? 'ADULT',
-        isTagAlong: guest.isTagAlong ?? false,
-        tagIds: guest.guestTags?.map((guestTag) => guestTag.tagId) ?? [],
-        invites,
-      }
-    })
-
-    updateHouseholdMutation.mutate(
+    updateDetails.mutate(
       {
         householdId: activeHouseholdId,
-        address1: draftSnapshot.address1 || null,
-        address2: draftSnapshot.address2 || null,
-        city: draftSnapshot.city || null,
-        state: draftSnapshot.state || null,
-        zipCode: draftSnapshot.zipCode || null,
-        country: draftSnapshot.country || null,
-        notes: draftSnapshot.notes || null,
-        likelihoodOfAttending: draftSnapshot.likelihoodOfAttending,
-        guestParty,
-        gifts: selectedCanonicalHousehold.gifts.map((gift) => ({
-          eventId: gift.eventId,
-          thankyou: gift.thankyou,
-          description: gift.description ?? null,
-        })),
+        ...drawerChanges,
+        ...(editingContact ? { primaryContactId: draftPrimaryId } : {}),
       },
       {
         onSuccess: () => {
+          const { email, phone, ...fields } = drawerChanges
           setFilteredHouseholds((previous) =>
             previous.map((household) => {
               if (household.id !== activeHouseholdId) return household
 
               return {
                 ...household,
-                address1: draftSnapshot.address1 || null,
-                address2: draftSnapshot.address2 || null,
-                city: draftSnapshot.city || null,
-                state: draftSnapshot.state || null,
-                zipCode: draftSnapshot.zipCode || null,
-                country: draftSnapshot.country || null,
-                notes: draftSnapshot.notes || null,
-                likelihoodOfAttending: draftSnapshot.likelihoodOfAttending,
+                ...fields,
                 guests: household.guests.map((guest) => {
-                  if (!guest.isPrimaryContact) return guest
+                  if (guest.id !== draftPrimaryId) return guest
 
                   return {
                     ...guest,
-                    email: draftSnapshot.email || null,
-                    phone: normalizePhoneToE164(draftSnapshot.phone) ?? null,
+                    ...(email !== undefined ? { email } : {}),
+                    ...(phone !== undefined ? { phone } : {}),
                   }
                 }),
               }
             })
           )
-          if (selectedHouseholdId === activeHouseholdId) {
+          if (initializedDrawerHouseholdIdRef.current === activeHouseholdId) {
             setDrawerBaseline(draftSnapshot)
             setEditingSections(new Set())
           }
+          router.refresh()
           toast.success('Guest details saved')
           void utils.dashboard.getForActiveWorkspace.invalidate()
         },
-        onError: () => {
+        onError: (error) => {
+          if (error?.data?.code === 'CONFLICT') {
+            router.refresh()
+            toast.error(error.message)
+            return
+          }
           toast.error('Failed to save guest details')
         },
       }
     )
-  }, [drawerDraft, selectedCanonicalHousehold, selectedHouseholdId, updateHouseholdMutation, utils])
+  }, [
+    drawerDraft,
+    drawerChanges,
+    draftPrimaryId,
+    isDrawerDirty,
+    selectedHouseholdId,
+    updateDetails,
+    router,
+    utils,
+  ])
 
   const saveMembersChanges = useCallback(
     async (nextMembers: HouseholdMemberDraft[]) => {
@@ -342,9 +323,15 @@ export default function GuestsView({
         const canonicalGuest =
           member.id !== undefined ? canonicalGuestsById.get(member.id) : undefined
         const invites: FormInvites = {}
-        canonicalGuest?.invitations.forEach((invitation) => {
-          invites[invitation.eventId] = invitation.rsvp ?? 'Not Invited'
-        })
+        if (canonicalGuest) {
+          canonicalGuest.invitations.forEach((invitation) => {
+            invites[invitation.eventId] = invitation.rsvp ?? 'Not Invited'
+          })
+        } else {
+          events.forEach((event) => {
+            invites[event.id] = 'Not Invited'
+          })
+        }
 
         return {
           guestId: member.id,
@@ -395,13 +382,7 @@ export default function GuestsView({
         updateHouseholdMutation.mutate(
           {
             householdId: activeHouseholdId,
-            address1: selectedCanonicalHousehold.address1,
-            address2: selectedCanonicalHousehold.address2,
-            city: selectedCanonicalHousehold.city,
-            state: selectedCanonicalHousehold.state,
-            zipCode: selectedCanonicalHousehold.zipCode,
-            country: selectedCanonicalHousehold.country,
-            notes: selectedCanonicalHousehold.notes,
+            // The drawer saves notes and address separately. Its initial values may be stale.
             guestParty: [...guestParty, ...hiddenCanonicalGuestParty],
             deletedGuests: deletedGuests.length > 0 ? deletedGuests : undefined,
             gifts: selectedCanonicalHousehold.gifts.map((gift) => ({
@@ -411,7 +392,7 @@ export default function GuestsView({
             })),
           },
           {
-            onSuccess: () => {
+            onSuccess: (saved) => {
               setFilteredHouseholds((previous) =>
                 previous.map((household) => {
                   if (household.id !== activeHouseholdId) return household
@@ -423,7 +404,7 @@ export default function GuestsView({
                   return {
                     ...household,
                     guests: nextMembers.map((member, index) => {
-                      const guestId = member.id ?? -(index + 1)
+                      const guestId = member.id ?? saved?.guests[index]?.id ?? -(index + 1)
                       const sourceGuest =
                         (member.id !== undefined
                           ? canonicalGuestsById.get(member.id)
@@ -455,6 +436,7 @@ export default function GuestsView({
                   }
                 })
               )
+              router.refresh()
               toast.success('Household members saved')
               void utils.dashboard.getForActiveWorkspace.invalidate()
               resolve(true)
@@ -467,7 +449,7 @@ export default function GuestsView({
         )
       })
     },
-    [selectedCanonicalHousehold, selectedHousehold, updateHouseholdMutation, utils]
+    [events, selectedCanonicalHousehold, selectedHousehold, updateHouseholdMutation, router, utils]
   )
 
   const selectedEvent = useMemo(
@@ -504,10 +486,27 @@ export default function GuestsView({
 
   useEffect(() => {
     if (!isDrawerOpen || !selectedHousehold) return
-    if (initializedDrawerHouseholdIdRef.current === selectedHousehold.id) return
-    resetDrawerDraft(selectedHousehold)
-    initializedDrawerHouseholdIdRef.current = selectedHousehold.id
-  }, [isDrawerOpen, resetDrawerDraft, selectedHousehold])
+    const primary = selectedHousehold.guests.find((guest) => guest.isPrimaryContact)
+    if (initializedDrawerHouseholdIdRef.current !== selectedHousehold.id) {
+      resetDrawerDraft(selectedHousehold)
+      initializedDrawerHouseholdIdRef.current = selectedHousehold.id
+      setDraftPrimaryId(primary?.id)
+      return
+    }
+    if (draftPrimaryId === primary?.id) return
+
+    // Email and phone belong to one guest. Keep all household-level edits.
+    const contact = {
+      email: primary?.email ?? '',
+      phone: normalizePhoneToE164(primary?.phone) ?? '',
+    }
+    if (drawerChanges.email !== undefined || drawerChanges.phone !== undefined) {
+      toast.info('Primary contact changed. Unsaved email and phone edits were reset.')
+    }
+    setDrawerDraft((draft) => ({ ...draft, ...contact }))
+    setDrawerBaseline((baseline) => ({ ...baseline, ...contact }))
+    setDraftPrimaryId(primary?.id)
+  }, [isDrawerOpen, resetDrawerDraft, selectedHousehold, draftPrimaryId, drawerChanges])
 
   const handleDiscardChanges = useCallback(() => {
     setDrawerDraft(drawerBaseline)
@@ -645,12 +644,14 @@ export default function GuestsView({
       )}
       <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
         <GuestSearchFilter
+          key={selectedEventId}
           setFilteredHouseholds={setFilteredHouseholds}
           households={households}
           events={events}
           selectedEventId={selectedEventId}
         />
-        <div className='flex shrink-0 gap-3'>
+        <div className='flex shrink-0 flex-wrap gap-3'>
+          <GuestExportMenu events={events} guestCount={allGuestCount} />
           <Button type='button' variant='outline' onClick={onImportClick}>
             Import Guests
           </Button>
@@ -668,6 +669,7 @@ export default function GuestsView({
       <div className='space-y-4'>
         <ListToolbar
           totalHouseholds={sortedHouseholds.length}
+          totalUnfilteredHouseholds={households.length}
           onSortByName={sortByName}
           onSortByPartySize={sortByParty}
           viewMode={viewMode}
@@ -700,11 +702,12 @@ export default function GuestsView({
       <GuestDetailDrawer
         open={isDrawerOpen && selectedHousehold !== undefined}
         onOpenChange={handleDrawerOpenChange}
-        title={
-          selectedHousehold?.guests[0]
-            ? `${selectedHousehold.guests[0].firstName} ${selectedHousehold.guests[0].lastName}`
-            : 'Guest details'
-        }
+        title={(() => {
+          const primary =
+            selectedHousehold?.guests.find((g) => g.isPrimaryContact) ??
+            selectedHousehold?.guests[0]
+          return primary ? `${primary.firstName} ${primary.lastName}` : 'Guest details'
+        })()}
         subtitle={selectedEventId === 'all' ? 'Across all events' : selectedEvent?.name}
         headerMeta={
           <div className='flex flex-wrap gap-1.5'>
@@ -742,7 +745,7 @@ export default function GuestsView({
                 type='button'
                 className='flex-1'
                 onClick={saveDrawerChanges}
-                disabled={updateHouseholdMutation.isPending}
+                disabled={updateDetails.isPending || updateHouseholdMutation.isPending}
               >
                 Save changes
               </Button>

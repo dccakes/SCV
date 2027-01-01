@@ -7,7 +7,7 @@
 
 import { TRPCError } from '@trpc/server'
 import { del } from '@vercel/blob'
-
+import { logger } from '~/lib/observability/logger'
 import { MAX_FILES_PER_QUOTE, MAX_IMAGES_PER_VENDOR } from '~/lib/upload-config'
 
 import type { AuthzContext } from '~/server/authz/authorization.types'
@@ -437,6 +437,7 @@ export class VendorService {
   ): Promise<string> {
     this.requireVendorPermission(ctx, 'update')
     await this.assertVendorOwnership(vendorId, weddingId)
+    await this.assertImageOwnership(imageId, vendorId)
 
     const deleted = await this.vendorRepository.deleteImage(imageId)
     await this.deleteBlobsBestEffort([deleted.url])
@@ -454,6 +455,7 @@ export class VendorService {
   ): Promise<VendorImage> {
     this.requireVendorPermission(ctx, 'update')
     await this.assertVendorOwnership(vendorId, weddingId)
+    await this.assertImageOwnership(imageId, vendorId)
     return this.vendorRepository.setCoverImage(vendorId, imageId)
   }
 
@@ -489,9 +491,12 @@ export class VendorService {
     if (urls.length === 0) return
     try {
       await del(urls)
-    } catch {
-      // biome-ignore lint/suspicious/noConsole: best-effort error logging
-      console.error(`Failed to delete ${urls.length} blob file(s) during cleanup`)
+    } catch (error) {
+      logger.error(
+        'Failed to delete blob files during cleanup',
+        { 'blob.count': urls.length },
+        error
+      )
     }
   }
 
@@ -511,6 +516,16 @@ export class VendorService {
       throw new TRPCError({
         code: 'FORBIDDEN',
         message: 'You do not have permission to modify this quote',
+      })
+    }
+  }
+
+  private async assertImageOwnership(imageId: string, vendorId: string): Promise<void> {
+    const belongs = await this.vendorRepository.imageBelongsToVendor(imageId, vendorId)
+    if (!belongs) {
+      throw new TRPCError({
+        code: 'FORBIDDEN',
+        message: 'You do not have permission to modify this vendor image',
       })
     }
   }

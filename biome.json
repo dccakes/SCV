@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.10/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.5.2/schema.json",
   "files": {
     "includes": [
       "**",
@@ -12,10 +12,15 @@
       "!.claude",
       "!tests/resources",
       "!playwright-report",
+      "!test-results",
+      "!tests/e2e/.auth",
       "!tests/unit/coverage",
       "!next-env.d.ts",
+      "!apps/mobile/android",
+      "!apps/mobile/.expo",
       "!src/types.gen.ts",
-      "!src/lib/pickle-iq-sdk"
+      "!src/lib/pickle-iq-sdk",
+      "!.dependency-cruiser-known-violations.json"
     ]
   },
   "formatter": {
@@ -35,7 +40,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "correctness": {
         "noUnusedVariables": "warn",
         "noUnusedImports": "warn",

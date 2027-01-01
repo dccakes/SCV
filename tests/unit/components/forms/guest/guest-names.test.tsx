@@ -6,10 +6,42 @@
  * - Ensuring exactly one primary contact is maintained
  */
 
-import { act, renderHook } from '@testing-library/react'
+import { act, render, renderHook, screen } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
 
 import type { HouseholdFormData } from '~/components/forms/guest-form.schema'
+
+jest.mock('~/components/forms/guest/tags-modal')
+
+import { GuestNameForm } from '~/components/forms/guest/guest-names'
+
+it('should display the calendar day of an invited event in the guest form', () => {
+  const { result } = renderHook(() => useForm<HouseholdFormData>())
+  render(
+    <GuestNameForm
+      {...result.current}
+      guestIndex={0}
+      errors={{}}
+      tags={[]}
+      handleRemoveGuest={jest.fn()}
+      events={[
+        {
+          id: 'evt',
+          name: 'Ceremony',
+          weddingId: 'wed',
+          date: new Date('2027-06-12'),
+          startTime: null,
+          endTime: null,
+          venue: null,
+          attire: null,
+          description: null,
+          questions: [],
+        },
+      ]}
+    />
+  )
+  expect(screen.getByText(new Date(2027, 5, 12).toLocaleDateString())).toBeVisible()
+})
 
 describe('GuestNameForm - Tag-Along Event Visibility', () => {
   it('should show all events for non-tag-along guests in form data', () => {

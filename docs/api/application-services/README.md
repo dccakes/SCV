@@ -107,7 +107,7 @@ src/server/application/
 │   ├── dashboard.service.ts    # Orchestration logic
 │   ├── dashboard.router.ts     # tRPC procedures
 │   ├── dashboard.types.ts      # Composite types
-│   └── index.ts                # Barrel export
+│   └── index.ts                # Composition root: db → repositories → services (never routers)
 │
 ├── household-management/
 │   ├── household-management.service.ts
@@ -122,8 +122,6 @@ src/server/application/
 │   ├── rsvp-submission.types.ts
 │   ├── rsvp-submission.validator.ts
 │   └── index.ts
-│
-└── index.ts                    # Barrel export for all services
 ```
 
 ---

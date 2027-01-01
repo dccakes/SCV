@@ -1,9 +1,10 @@
 'use client'
 
+import { useFormatter, useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { AiOutlineCalendar } from 'react-icons/ai'
 import { IoIosCheckmarkCircleOutline } from 'react-icons/io'
-import { formatDateStandard } from '~/app/utils/helpers'
+import { formatWeddingTime } from '~/app/utils/helpers'
 import type { Event, Guest, RsvpFormResponse, StepFormProps } from '~/app/utils/shared-types'
 import { useRsvpForm, useUpdateRsvpForm } from '~/components/contexts/rsvp-form-context'
 import { upsertRsvpResponses } from '~/components/website/forms/rsvp-state'
@@ -18,7 +19,13 @@ export default function EventRsvpForm({
   goBack,
   event,
   invitedGuests,
-}: EventRsvpFormProps) {
+}: Readonly<EventRsvpFormProps>) {
+  const t = useTranslations('rsvp')
+  const format = useFormatter()
+  const date = event.date
+    ? format.dateTime(event.date, { dateStyle: 'long', timeZone: 'UTC' })
+    : null
+  const tCommon = useTranslations('common')
   const rsvpFormData = useRsvpForm()
   const updateRsvpForm = useUpdateRsvpForm()
   const existingResponsesForEvent = useMemo(() => {
@@ -40,12 +47,16 @@ export default function EventRsvpForm({
   return (
     <div className='flex flex-col gap-5'>
       <h2 className='text-2xl tracking-widest'>{event.name}</h2>
-      {!!event.date && (
+      {date && (
         <div className='flex gap-2'>
           <AiOutlineCalendar size={20} />
           <span>
-            {formatDateStandard(event.date)}
-            {event.startTime && ` at ${event.startTime}`}
+            {event.startTime
+              ? t('eventDateTime', {
+                  date,
+                  time: formatWeddingTime(event.startTime, rsvpFormData.weddingData.timeFormat),
+                })
+              : date}
           </span>
         </div>
       )}
@@ -85,14 +96,14 @@ export default function EventRsvpForm({
           goNext?.()
         }}
       >
-        CONTINUE
+        {tCommon('continue')}
       </button>
       <button
         className={`mt-3 bg-gray-700 py-3 text-white text-xl tracking-wide`}
         type='submit'
         onClick={() => goBack?.()}
       >
-        BACK
+        {tCommon('back')}
       </button>
     </div>
   )
@@ -107,6 +118,7 @@ type RsvpSelectionProps = {
 }
 
 function RsvpSelection({ eventId, guestId, guestName, response, onSelect }: RsvpSelectionProps) {
+  const t = useTranslations('rsvp')
   const selectedRsvp = response?.rsvp
 
   const handleOnSelect = (selection: 'Attending' | 'Declined') => {
@@ -126,7 +138,7 @@ function RsvpSelection({ eventId, guestId, guestName, response, onSelect }: Rsvp
         onClick={() => handleOnSelect('Attending')}
       >
         {selectedRsvp === 'Attending' && <IoIosCheckmarkCircleOutline size={20} />}
-        Accept{selectedRsvp === 'Attending' && 'ed'}
+        {selectedRsvp === 'Attending' ? t('accepted') : t('accept')}
       </button>
       <button
         type='button'
@@ -134,7 +146,7 @@ function RsvpSelection({ eventId, guestId, guestName, response, onSelect }: Rsvp
         onClick={() => handleOnSelect('Declined')}
       >
         {selectedRsvp === 'Declined' && <IoIosCheckmarkCircleOutline size={20} />}
-        Decline{selectedRsvp === 'Declined' && 'd'}
+        {selectedRsvp === 'Declined' ? t('declined') : t('decline')}
       </button>
     </div>
   )

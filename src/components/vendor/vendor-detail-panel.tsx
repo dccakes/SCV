@@ -5,13 +5,12 @@ import { Clock, Pencil, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { toast } from 'sonner'
-
+import { formatCurrency } from '~/components/budget/format'
 import {
   SIDE_PANE_DIALOG_WIDTH_CLASS,
   SIDE_PANE_OVERLAY_CLASS,
   SIDE_PANE_SURFACE_CLASS,
 } from '~/components/layout/side-pane-styles'
-import { formatCurrency } from '~/components/budget/format'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -620,7 +619,7 @@ export function VendorDetailPanel({ vendor, currency, onClose }: VendorDetailPan
 
                     <section>
                       <SectionLabel icon={<Pencil className='h-3 w-3' />}>Scratchpad</SectionLabel>
-                      <div className='rounded-md bg-amber-50/50 p-3 dark:bg-amber-950/10 space-y-3'>
+                      <div className='space-y-3 rounded-md bg-amber-50/50 p-3 dark:bg-amber-950/10'>
                         <Textarea
                           id='vendor-scratchpad'
                           aria-label='Scratchpad notes'
@@ -703,6 +702,7 @@ export function VendorDetailPanel({ vendor, currency, onClose }: VendorDetailPan
                         <div className='mb-3'>
                           <QuoteForm
                             vendorId={enrichedVendor.id}
+                            currency={currency}
                             onSuccess={async () => {
                               await refetch()
                               setShowQuoteForm(false)
@@ -728,6 +728,7 @@ export function VendorDetailPanel({ vendor, currency, onClose }: VendorDetailPan
                               {editingQuoteId === quote.id ? (
                                 <QuoteForm
                                   vendorId={enrichedVendor.id}
+                                  currency={currency}
                                   mode='edit'
                                   quote={quote}
                                   onSuccess={async () => {

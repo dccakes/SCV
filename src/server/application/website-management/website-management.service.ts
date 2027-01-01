@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server'
 
-import { calculateDaysRemaining, formatDateNumber } from '~/app/utils/helpers'
+import { calculateDaysRemaining, formatWeddingDate } from '~/app/utils/helpers'
 import { deriveWeddingSubUrl } from '~/lib/website-slug'
 import type { HouseholdInviteService } from '~/server/application/household-invite/household-invite.service'
 import type { AuthzContext } from '~/server/authz/authorization.types'
@@ -24,6 +24,7 @@ import {
 } from '~/server/domains/website-section/website-section.types'
 import { parseSectionContent } from '~/server/domains/website-section/website-section.validator'
 import type { WeddingRepository } from '~/server/domains/wedding/wedding.repository'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export class WebsiteManagementService {
   constructor(
@@ -215,7 +216,7 @@ export class WebsiteManagementService {
         message: 'Failed to fetch wedding data.',
       })
     }
-    const weddingDate = events.find((event) => event.name === 'Wedding Day')?.date
+    const weddingDate = selectWeddingEvent(events)?.date
     const homeSection = sections.find((section) => section.type === WebsiteSectionType.HOME)
     const homeContent =
       homeSection?.isEnabled && homeSection.type === WebsiteSectionType.HOME
@@ -254,19 +255,13 @@ export class WebsiteManagementService {
       .sort((a, b) => a.position - b.position)
 
     return {
+      nameOrder: wedding.nameOrder,
+      timeFormat: wedding.timeFormat,
       groomFirstName: wedding.groomFirstName,
       groomLastName: wedding.groomLastName,
       brideFirstName: wedding.brideFirstName,
       brideLastName: wedding.brideLastName,
-      date: {
-        standardFormat: weddingDate?.toLocaleDateString('en-us', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        }),
-        numberFormat: formatDateNumber(weddingDate),
-      },
+      date: formatWeddingDate(weddingDate),
       websiteBuilderEnabled: wedding.enabledAddOns.includes('website_builder'),
       website: this.toPublicWebsiteWithQuestions(website, {
         introText,
@@ -280,6 +275,7 @@ export class WebsiteManagementService {
       events: events.map((event) => ({
         id: event.id,
         name: event.name,
+        isWeddingEvent: event.isWeddingEvent,
         date: event.date,
         startTime: event.startTime,
         endTime: event.endTime,

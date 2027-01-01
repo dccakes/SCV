@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { IoMdClose } from 'react-icons/io'
 import type { Event, Question, RsvpPageData } from '~/app/utils/shared-types'
@@ -13,6 +14,7 @@ import FindYourInvitationForm from '~/components/website/forms/steps/find-your-i
 import QuestionMultipleChoice from '~/components/website/forms/steps/question-multiple-choice'
 import QuestionShortAnswer from '~/components/website/forms/steps/question-short-answer'
 import SendRsvp from '~/components/website/forms/steps/send-rsvp'
+import { SubmitBusyMessage } from '~/components/website/forms/submit-busy-message'
 import RsvpConfirmation from '~/components/website/rsvp-confirmation'
 import { ANALYTICS_ACTIONS, ANALYTICS_SCOPES, buildEventName } from '~/lib/analytics/events'
 import { track } from '~/lib/analytics/track'
@@ -27,6 +29,8 @@ const RSVP_SUBMISSION_EVENT = buildEventName({
 type MainRsvpFormProps = {
   weddingData: RsvpPageData
   basePath: string
+  /** Place progress below the surrounding site's persistent navigation. */
+  embedded?: boolean
 }
 
 const getMutationErrorMessage = (error: unknown, fallback: string): string => {
@@ -54,7 +58,12 @@ export const shouldConfirmRsvpClose = ({
   numSteps: number
 }) => currentStep > 1 && currentStep < numSteps
 
-export default function MainRsvpForm({ weddingData, basePath }: MainRsvpFormProps) {
+export default function MainRsvpForm({
+  weddingData,
+  basePath,
+  embedded = false,
+}: Readonly<MainRsvpFormProps>) {
+  const t = useTranslations('rsvp')
   const rsvpFormData = useRsvpForm()
   const numSteps = useRef(NUM_STATIC_STEPS)
   const updateRsvpForm = useUpdateRsvpForm()
@@ -62,19 +71,24 @@ export default function MainRsvpForm({ weddingData, basePath }: MainRsvpFormProp
   // search and lands on the confirm step (step 2).
   const [currentStep, setCurrentStep] = useState<number>(rsvpFormData.recognized ? 2 : 1)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isSubmitRateLimited, setIsSubmitRateLimited] = useState(false)
   useConfirmReloadPage(currentStep > 1 && currentStep < numSteps.current)
   useEffect(() => {
     updateRsvpForm({ weddingData })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updateRsvpForm, weddingData])
 
   const submitRsvpForm = api.website.submitPublicRsvpForm.useMutation({
     onSuccess: () => {
       setSubmitError(null)
+      setIsSubmitRateLimited(false)
       setCurrentStep((prev) => prev + 1)
     },
     onError: (err) => {
-      setSubmitError(getMutationErrorMessage(err, 'Failed to submit RSVP. Please try again.'))
+      // A blocked submit is not a failed one: the answers are still in the form, so say so
+      // (translated) instead of showing the server's English text.
+      const rateLimited = err.data?.code === 'TOO_MANY_REQUESTS'
+      setIsSubmitRateLimited(rateLimited)
+      setSubmitError(rateLimited ? null : getMutationErrorMessage(err, t('submitFailed')))
     },
   })
   const progress = (currentStep / numSteps.current) * 100
@@ -133,12 +147,13 @@ export default function MainRsvpForm({ weddingData, basePath }: MainRsvpFormProp
   return (
     // pt-24 reserves space for the fixed ProgressBar so the first step's copy
     // isn't hidden beneath it.
-    <div className='pt-24 pb-20 font-serif'>
+    <div className={`${embedded ? 'pt-6' : 'pt-24'} pb-20 font-serif`}>
       <ProgressBar
         currentStep={currentStep}
         progress={progress}
         numSteps={numSteps.current}
         basePath={basePath}
+        embedded={embedded}
       />
       <form
         className='m-auto w-full max-w-[450px] px-4 py-5 md:px-0'
@@ -149,7 +164,7 @@ export default function MainRsvpForm({ weddingData, basePath }: MainRsvpFormProp
           const subUrl = weddingData.website?.subUrl
 
           if (!subUrl) {
-            setSubmitError('Something went wrong. Please refresh the page and try again.')
+            setSubmitError(t('refresh'))
             return
           }
 
@@ -190,6 +205,7 @@ export default function MainRsvpForm({ weddingData, basePath }: MainRsvpFormProp
         }}
       >
         <AsyncState error={submitError} className='mb-4 text-center' />
+        {isSubmitRateLimited && <SubmitBusyMessage />}
         <MultistepRsvpForm currentStep={currentStep} setCurrentStep={setCurrentStep}>
           <FindYourInvitationForm />
           <ConfirmNameForm />
@@ -207,22 +223,27 @@ const ProgressBar = ({
   progress,
   numSteps,
   basePath,
+  embedded,
 }: {
   currentStep: number
   progress: number
   numSteps: number
   basePath: string
+  embedded: boolean
 }) => {
+  const t = useTranslations('rsvp')
   return (
-    <div className='fixed top-0 z-10 w-full bg-white px-10 py-1 text-center'>
+    <div
+      className={`${embedded ? 'relative mx-auto max-w-xl bg-background' : 'fixed top-0 z-10 bg-white'} w-full px-10 py-1 text-center`}
+    >
       <button
         type='button'
-        aria-label='Close RSVP form'
-        className='absolute top-2 right-3 z-20 rounded-md text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+        aria-label={t('close')}
+        className='absolute top-2 right-20 z-20 rounded-md text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
         onClick={() => {
           if (
             !shouldConfirmRsvpClose({ currentStep, numSteps }) ||
-            window.confirm('Are you sure? Your RSVP has not been sent.')
+            window.confirm(t('confirmClose'))
           ) {
             window.location.href = basePath
           }
@@ -230,7 +251,7 @@ const ProgressBar = ({
       >
         <IoMdClose size={25} />
       </button>
-      <h1 className='py-3 text-2xl'>RSVP</h1>
+      <h1 className='mr-20 py-3 text-base md:mr-0 md:text-2xl'>{t('title')}</h1>
       <div className='relative mb-2.5 h-3 w-full rounded-full bg-gray-200'>
         <div
           className='absolute top-0 left-0 mb-2.5 h-3 rounded-full bg-gray-700 transition-[width]'

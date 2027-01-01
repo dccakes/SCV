@@ -3,7 +3,7 @@
 // to avoid circular module dependencies that cause TDZ errors in the compiled bundle.
 import { createTRPCRouter } from '~/server/api/trpc'
 import { dashboardRouter } from '~/server/application/dashboard/dashboard.router'
-import { householdInviteRouter } from '~/server/application/household-invite'
+import { householdInviteRouter } from '~/server/application/household-invite/household-invite.router'
 import { rsvpSubmissionRouter } from '~/server/application/rsvp-submission/rsvp-submission.router'
 import { selfFillRegistrationService } from '~/server/application/self-fill-registration'
 import { budgetRouter } from '~/server/domains/budget/budget.router'
@@ -16,8 +16,10 @@ import { householdRouter } from '~/server/domains/household/household.router'
 import { invitationRouter } from '~/server/domains/invitation/invitation.router'
 import { messagingRouter } from '~/server/domains/messaging/messaging.router'
 import { milestoneRouter } from '~/server/domains/milestone/milestone.router'
+import { moodBoardRouter } from '~/server/domains/mood-board/mood-board.router'
 import { questionRouter } from '~/server/domains/question/question.router'
-import { createSelfFillRouter } from '~/server/domains/self-fill'
+import { seatingRouter } from '~/server/domains/seating/seating.router'
+import { createSelfFillRouter } from '~/server/domains/self-fill/self-fill.router'
 import { taskRouter } from '~/server/domains/task/task.router'
 import { userRouter } from '~/server/domains/user/user.router'
 import { vendorRouter } from '~/server/domains/vendor/vendor.router'
@@ -54,6 +56,9 @@ export const appRouter = createTRPCRouter({
   question: questionRouter,
   household: householdRouter,
 
+  // Seating chart builder
+  seating: seatingRouter,
+
   // Self-fill guest registration (router created with injected application service)
   selfFill: createSelfFillRouter(selfFillRegistrationService),
 
@@ -64,6 +69,7 @@ export const appRouter = createTRPCRouter({
 
   // Phase 5 add-on domains
   vendor: vendorRouter,
+  moodBoard: moodBoardRouter,
   milestone: milestoneRouter,
   task: taskRouter,
 

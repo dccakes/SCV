@@ -1,17 +1,39 @@
 import { getSessionCookie } from 'better-auth/cookies'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import { getLocaleFromCountry, type Locale } from '~/lib/locale/locale-detection'
+import { POSTHOG_PROXY_PATH } from '~/lib/observability/config'
+import { reservedWebsiteRootSegmentsSet } from '~/lib/website/reserved-root-segments'
+import { isVoyagePage } from '~/templates/voyage/site'
 
-const PUBLIC_PREFIXES = ['/auth', '/api/auth', '/join', '/blog', '/api/webhooks', '/api/cron']
+// PostHog reverse proxy (see rewrites in next.config.js). Middleware runs before
+// rewrites, so without this bypass anonymous guests on public wedding sites have
+// their analytics, exception, log, and trace uploads redirected to sign-in.
+const isPostHogProxyPath = (pathname: string): boolean =>
+  pathname === POSTHOG_PROXY_PATH || pathname.startsWith(`${POSTHOG_PROXY_PATH}/`)
+
+const PUBLIC_PREFIXES = [
+  '/auth',
+  '/api/auth',
+  '/join',
+  '/blog',
+  '/api/webhooks',
+  '/api/cron',
+  // Link previews, fetched by apps such as WhatsApp and iMessage.
+  '/api/og/wedding',
+]
 
 // Guest-facing tRPC procedures that must be reachable without a session. The
-// wedding-website RSVP flow calls these from the browser; gating them would
-// redirect the request to the sign-in HTML page, which the tRPC client can't
-// parse as JSON. Everything else under /api/trpc stays behind the session gate,
-// and each procedure still enforces its own authorization server-side.
+// wedding-website RSVP flow and the /join/[token] self-registration page call
+// these from the browser; gating them would redirect the request to the sign-in
+// HTML page, which the tRPC client can't parse as JSON. Everything else under
+// /api/trpc stays behind the session gate, and each procedure still enforces its
+// own authorization (and public rate limit) server-side.
 const PUBLIC_TRPC_PROCEDURES = new Set([
   'household.findBySearchPublic',
   'website.submitPublicRsvpForm',
+  'selfFill.getByToken',
+  'selfFill.registerGuest',
 ])
 
 const TRPC_PREFIX = '/api/trpc/'
@@ -26,27 +48,13 @@ const isPublicTrpcPath = (pathname: string): boolean => {
     procedures.length > 0 && procedures.every((procedure) => PUBLIC_TRPC_PROCEDURES.has(procedure))
   )
 }
-const PUBLIC_EXACT_PATHS = ['/', '/api/blob/upload', '/pricing', '/open-source']
-const RESERVED_ROOT_SEGMENTS = new Set([
-  '',
-  'api',
-  'auth',
-  'budget',
-  'checklist',
-  'dashboard',
-  'design-system',
-  'events',
-  'guest-list',
-  'join',
-  'old_dashboard',
-  'settings',
-  'vendors',
-  'w',
-  'website',
-])
+const PUBLIC_EXACT_PATHS = ['/', '/api/blob/upload', '/api/locale', '/pricing', '/open-source']
 
 const isReservedSlug = (slug: string): boolean =>
-  RESERVED_ROOT_SEGMENTS.has(slug) || slug.startsWith('auth') || slug.startsWith('join')
+  reservedWebsiteRootSegmentsSet.has(slug) || slug.startsWith('auth') || slug.startsWith('join')
+
+// `icon` is the browser tab icon, not a page, but follows the same path shape.
+const PUBLIC_WEBSITE_PAGES = new Set(['rsvp', 'save-the-date', 'invitation', 'icon'])
 
 const isPublicWebsitePath = (pathname: string): boolean => {
   const segments = pathname.split('/').filter(Boolean)
@@ -59,8 +67,9 @@ const isPublicWebsitePath = (pathname: string): boolean => {
     const slug = segments[1]
     if (!slug || isReservedSlug(slug)) return false
     if (segments.length === 2) return true
-    if (segments.length === 3 && segments[2] === 'rsvp') return true
-    if (segments.length === 3 && segments[2] === 'save-the-date') return true
+    // Each content route still enforces website password/invite access itself.
+    if (segments.length === 3 && segments[2] && isVoyagePage(segments[2])) return true
+    if (segments.length === 3 && segments[2] && PUBLIC_WEBSITE_PAGES.has(segments[2])) return true
     if (segments.length === 4 && segments[2] === 'save-the-date') return true
     return false
   }
@@ -82,11 +91,32 @@ const getLegacyWebsiteRedirect = (req: NextRequest): URL | null => {
   return new URL(`/w/${slug}${req.nextUrl.search}`, req.url)
 }
 
+const buildLocaleResponse = (req: NextRequest, locale: Locale): NextResponse => {
+  const requestHeaders = new Headers(req.headers)
+  requestHeaders.set('X-Locale', locale)
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  })
+  response.cookies.set('locale', locale, { path: '/', maxAge: 60 * 60 * 24 * 365 })
+  return response
+}
+
 export async function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname
+  if (isPostHogProxyPath(pathname)) {
+    return NextResponse.next()
+  }
+  const langOverride = req.cookies.get('lang-override')?.value
+  const locale: Locale =
+    langOverride === 'en' || langOverride === 'es'
+      ? langOverride
+      : getLocaleFromCountry(req.headers.get('x-vercel-ip-country'))
 
   if (isPublicPath(pathname)) {
-    return NextResponse.next()
+    return buildLocaleResponse(req, locale)
   }
 
   const legacyWebsiteRedirect = getLegacyWebsiteRedirect(req)
@@ -104,7 +134,7 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(redirectUrl)
   }
 
-  return NextResponse.next()
+  return buildLocaleResponse(req, locale)
 }
 
 export const config = {

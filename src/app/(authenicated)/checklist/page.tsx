@@ -2,19 +2,19 @@ import type { Metadata } from 'next'
 
 import { ChecklistPageClient } from '~/app/(authenicated)/checklist/_components/checklist-page-client'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
+import { WorkspacePage } from '~/components/layout/workspace-boundary'
 import { getRequiredWedding } from '~/server/application/authenticated-route/authenticated-route-data'
 import { api } from '~/trpc/server'
 
 export const metadata: Metadata = {
-  title: 'Checklist | Your Wedding Website',
+  title: 'Checklist',
   description: 'Track tasks and milestones for your wedding planning.',
-  icons: [{ rel: 'icon', url: '/favicon.ico' }],
 }
 
 export default async function ChecklistPage(_props: {
   searchParams?: Promise<Record<string, string>>
 }) {
-  await getRequiredWedding()
+  const wedding = await getRequiredWedding()
 
   const [initialTasks, initialMilestones, initialEvents] = await Promise.all([
     api.task.list({}),
@@ -23,7 +23,7 @@ export default async function ChecklistPage(_props: {
   ])
 
   return (
-    <>
+    <WorkspacePage weddingId={wedding.id}>
       <DashboardTopbar title='Checklist' showManagementActions={false} />
       <main className='min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6'>
         <ChecklistPageClient
@@ -32,6 +32,6 @@ export default async function ChecklistPage(_props: {
           initialEvents={initialEvents ?? []}
         />
       </main>
-    </>
+    </WorkspacePage>
   )
 }

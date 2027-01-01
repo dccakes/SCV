@@ -14,8 +14,6 @@ export const userService = new UserService(userRepository)
 
 // Export classes for testing/DI
 export { UserRepository } from '~/server/domains/user/user.repository'
-// Export router
-export { userRouter } from '~/server/domains/user/user.router'
 export { UserService } from '~/server/domains/user/user.service'
 // Export types
 export type {

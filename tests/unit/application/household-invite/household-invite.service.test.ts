@@ -61,7 +61,14 @@ const inviteHousehold = {
     groomLastName: 'Potter',
     brideFirstName: 'Hermione',
     brideLastName: 'Granger',
-    events: [{ date: new Date('2027-05-30T12:00:00.000Z'), venue: 'Hogsmeade, Scotland' }],
+    nameOrder: 'BRIDE_FIRST',
+    events: [
+      {
+        name: 'Ceremony',
+        date: new Date('2027-05-30T12:00:00.000Z'),
+        venue: 'Hogsmeade, Scotland',
+      },
+    ],
   },
   guests: [
     {
@@ -128,14 +135,18 @@ describe('HouseholdInviteService', () => {
     })
   })
 
-  it('returns public couple names, date, and venue for a website slug without a code', async () => {
-    const weddingDate = new Date('2027-05-30T12:00:00.000Z')
+  it('uses Wedding Day for the public preview even when dinner was created first', async () => {
+    const weddingDate = new Date('2027-06-12')
     const db = createDb()
     db.website.findFirst.mockResolvedValue({
       wedding: {
         groomFirstName: 'Diego',
         brideFirstName: 'Laura',
-        events: [{ date: weddingDate, venue: 'Puebla, Mexico' }],
+        nameOrder: 'GROOM_FIRST',
+        events: [
+          { name: 'Welcome Dinner', date: new Date('2027-06-11'), venue: 'Terrace' },
+          { name: 'Wedding Day', date: weddingDate, venue: 'Villa' },
+        ],
       },
     })
     const service = new HouseholdInviteService(db as never)
@@ -143,38 +154,28 @@ describe('HouseholdInviteService', () => {
     await expect(service.getPublicWeddingSummary('harry-and-hermione')).resolves.toEqual({
       groomFirstName: 'Diego',
       brideFirstName: 'Laura',
+      nameOrder: 'GROOM_FIRST',
       date: weddingDate,
-      venue: 'Puebla, Mexico',
-    })
-    expect(db.website.findFirst).toHaveBeenCalledWith({
-      where: { subUrl: 'harry-and-hermione' },
-      select: {
-        wedding: {
-          select: {
-            groomFirstName: true,
-            brideFirstName: true,
-            events: {
-              where: { name: 'Wedding Day' },
-              orderBy: { date: 'asc' },
-              take: 1,
-              select: { date: true, venue: true },
-            },
-          },
-        },
-      },
+      venue: 'Villa',
     })
   })
 
-  it('falls back to null date and venue when the wedding has no Wedding Day event', async () => {
+  it('keeps the name order and omits missing wedding details', async () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({
-      wedding: { groomFirstName: 'Diego', brideFirstName: 'Laura', events: [] },
+      wedding: {
+        groomFirstName: 'Diego',
+        brideFirstName: 'Laura',
+        nameOrder: 'BRIDE_FIRST',
+        events: [],
+      },
     })
     const service = new HouseholdInviteService(db as never)
 
     await expect(service.getPublicWeddingSummary('harry-and-hermione')).resolves.toEqual({
       groomFirstName: 'Diego',
       brideFirstName: 'Laura',
+      nameOrder: 'BRIDE_FIRST',
       date: null,
       venue: null,
     })
@@ -188,11 +189,39 @@ describe('HouseholdInviteService', () => {
     await expect(service.getPublicWeddingSummary('unknown-slug')).resolves.toBeNull()
   })
 
+  it('keeps the full event list when the first-created event has no date or venue', async () => {
+    const firstEvent = { name: 'Welcome Dinner', date: null, venue: null }
+    const laterWeddingDay = {
+      name: 'Wedding Day',
+      date: new Date('2027-06-12T12:00:00.000Z'),
+      venue: 'Wedding Day venue',
+    }
+    const db = createDb()
+    db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123', templateId: null })
+    db.household.findFirst.mockResolvedValue({
+      ...inviteHousehold,
+      wedding: {
+        ...inviteHousehold.wedding,
+        events: [firstEvent, laterWeddingDay],
+      },
+    })
+    const service = new HouseholdInviteService(db as never)
+
+    const inviteData = await service.getInviteData('harry-and-hermione', INVITE_CODE)
+
+    expect(inviteData?.wedding).toMatchObject({
+      date: laterWeddingDay.date,
+      venue: laterWeddingDay.venue,
+    })
+    expect(inviteData?.events).toEqual([firstEvent, laterWeddingDay])
+  })
+
   it('returns the website template and enabled Save the Date copy with the invite data', async () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({
       weddingId: 'wedding-123',
       templateId: 'aurelia',
+      isRsvpEnabled: true,
       websiteSections: [
         {
           isEnabled: true,
@@ -207,10 +236,31 @@ describe('HouseholdInviteService', () => {
     const inviteData = await service.getInviteData('harry-and-hermione', code)
 
     expect(inviteData?.templateId).toBe('aurelia')
+    expect(inviteData?.isRsvpEnabled).toBe(true)
     expect(inviteData?.saveTheDate).toEqual({
       eyebrow: "You're Invited",
       message: 'Join us in Puebla.',
     })
+  })
+
+  it.each([
+    'Wedding Day',
+    'Ceremony',
+  ])('uses %s for household details and keeps every event for the calendar', async (name) => {
+    const dinner = { name: 'Welcome Dinner', date: new Date('2027-06-11'), venue: 'Terrace' }
+    const wedding = { name, date: new Date('2027-06-12'), venue: 'Villa' }
+    const db = createDb()
+    db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123', templateId: null })
+    db.household.findFirst.mockResolvedValue({
+      ...inviteHousehold,
+      wedding: { ...inviteHousehold.wedding, events: [dinner, wedding] },
+    })
+    const service = new HouseholdInviteService(db as never)
+
+    const inviteData = await service.getInviteData('harry-and-hermione', INVITE_CODE)
+
+    expect(inviteData?.wedding).toMatchObject({ date: wedding.date, venue: wedding.venue })
+    expect(inviteData?.events).toEqual([dinner, wedding])
   })
 
   it('ignores Save the Date copy that is present but disabled', async () => {
@@ -218,6 +268,7 @@ describe('HouseholdInviteService', () => {
     db.website.findFirst.mockResolvedValue({
       weddingId: 'wedding-123',
       templateId: null,
+      isRsvpEnabled: false,
       websiteSections: [{ isEnabled: false, content: { eyebrow: 'Hidden' } }],
     })
     db.household.findFirst.mockResolvedValue(inviteHousehold)
@@ -227,6 +278,7 @@ describe('HouseholdInviteService', () => {
     const inviteData = await service.getInviteData('harry-and-hermione', code)
 
     expect(inviteData?.templateId).toBeNull()
+    expect(inviteData?.isRsvpEnabled).toBe(false)
     expect(inviteData?.saveTheDate).toBeUndefined()
   })
 

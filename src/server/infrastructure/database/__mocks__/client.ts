@@ -18,6 +18,7 @@ export const mockEventFindFirst = jest.fn()
 export const mockEventFindMany = jest.fn()
 export const mockEventCreate = jest.fn()
 export const mockEventUpdate = jest.fn()
+export const mockEventUpdateMany = jest.fn()
 export const mockEventDelete = jest.fn()
 
 export const mockGuestFindUnique = jest.fn()
@@ -89,6 +90,7 @@ const dbModels = {
     findMany: mockEventFindMany,
     create: mockEventCreate,
     update: mockEventUpdate,
+    updateMany: mockEventUpdateMany,
     delete: mockEventDelete,
   },
   guest: {
@@ -183,6 +185,7 @@ export const resetMocks = (): void => {
   mockEventFindMany.mockReset()
   mockEventCreate.mockReset()
   mockEventUpdate.mockReset()
+  mockEventUpdateMany.mockReset()
   mockEventDelete.mockReset()
   mockGuestFindUnique.mockReset()
   mockGuestFindMany.mockReset()

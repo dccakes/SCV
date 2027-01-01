@@ -1,6 +1,5 @@
 'use client'
 
-import { toNestErrors } from '@hookform/resolvers'
 import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -24,6 +23,7 @@ import {
 } from '~/components/ui/select'
 import { Textarea } from '~/components/ui/textarea'
 import { TASK_CATEGORIES, type TaskCategoryValue } from '~/lib/constants/task-categories'
+import { zodFormResolver } from '~/lib/forms/zod-form-resolver'
 import type { EventWithStats } from '~/server/domains/event'
 import type { Task } from '~/server/domains/task'
 
@@ -35,8 +35,14 @@ const taskDialogSchema = z.object({
     .string()
     .trim()
     .min(1, 'Months before wedding is required')
-    .refine((value) => /^-?\d+$/.test(value), 'Months before wedding must be a whole number')
-    .refine((value) => Number(value) >= -1, 'Months before wedding must be -1 or greater'),
+    .refine(
+      (value) => value.length === 0 || /^-?\d+$/.test(value),
+      'Months before wedding must be a whole number'
+    )
+    .refine(
+      (value) => value.length === 0 || Number(value) >= -1,
+      'Months before wedding must be -1 or greater'
+    ),
   dueDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
@@ -82,37 +88,7 @@ export function TaskDialog({
   const primaryEventId = task?.eventId ?? events[0]?.id ?? ''
 
   const form = useForm<TaskDialogFormData>({
-    resolver: async (values, _context, options) => {
-      const result = taskDialogSchema.safeParse(values)
-
-      if (result.success) {
-        return {
-          values: result.data,
-          errors: {},
-        }
-      }
-
-      const errors = result.error.issues.reduce<Record<string, { type: string; message: string }>>(
-        (current, issue) => {
-          const fieldName = String(issue.path[0] ?? 'root')
-
-          if (!current[fieldName]) {
-            current[fieldName] = {
-              type: issue.code,
-              message: issue.message,
-            }
-          }
-
-          return current
-        },
-        {}
-      )
-
-      return {
-        values: {},
-        errors: toNestErrors(errors, options),
-      }
-    },
+    resolver: zodFormResolver(taskDialogSchema),
     defaultValues: getDefaultValues(mode, primaryEventId, task),
   })
 
@@ -227,6 +203,10 @@ export function TaskDialog({
                 {...register('monthsBeforeWedding')}
                 placeholder='3'
               />
+              <p className='text-muted-foreground text-xs'>
+                How many months before the wedding this task should be done. Use 0 for the wedding
+                month, or −1 for wedding-day tasks.
+              </p>
               {errors.monthsBeforeWedding ? (
                 <p className='text-destructive text-sm'>{errors.monthsBeforeWedding.message}</p>
               ) : null}
@@ -271,7 +251,7 @@ export function TaskDialog({
               Cancel
             </Button>
             <Button type='submit' disabled={isSubmitting}>
-              {mode === 'create' ? 'Save task' : 'Save changes'}
+              {isSubmitting ? 'Saving…' : mode === 'create' ? 'Save task' : 'Save changes'}
             </Button>
           </DialogFooter>
         </form>

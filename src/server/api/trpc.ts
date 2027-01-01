@@ -12,12 +12,16 @@ import superjson from 'superjson'
 import { z } from 'zod'
 import { resolveTrpcEventName } from '~/lib/analytics/events'
 import { auth } from '~/lib/auth'
+import { toTRPCError } from '~/server/api/domain-error'
 import { resolveWorkspaceScope } from '~/server/application/workspace/workspace-scope'
 import type { ActiveOrganization, AuthzContext } from '~/server/authz/authorization.types'
 import { db } from '~/server/db'
 import { extractAnalyticsContext } from '~/server/infrastructure/analytics/analytics-context'
 import { captureServerEvent } from '~/server/infrastructure/analytics/capture'
 import { sanitizePayload } from '~/server/infrastructure/analytics/payload'
+import { withProcedureSpan } from '~/server/infrastructure/observability/trpc-tracing'
+import { enforceRateLimit, getClientIp, RateLimitError } from '~/server/infrastructure/rate-limit'
+import { DomainError } from '~/server/shared/domain-error'
 
 /**
  * 1. CONTEXT
@@ -31,7 +35,13 @@ import { sanitizePayload } from '~/server/infrastructure/analytics/payload'
  *
  * @see https://trpc.io/docs/server/context
  */
-export const createTRPCContext = async (opts: { headers: Headers }) => {
+export const createTRPCContext = async (opts: {
+  headers: Headers
+  /**
+   * The adapter sets the source. Never derive it from client-controlled headers.
+   */
+  source?: 'rsc' | 'http'
+}) => {
   const session = await auth.api.getSession({
     headers: opts.headers,
   })
@@ -142,10 +152,67 @@ const analyticsMiddleware = t.middleware(async ({ ctx, path, type, next, getRawI
 })
 
 /**
- * Base procedure with analytics instrumentation applied. All public and
- * protected procedures build on this so instrumentation is universal.
+ * Tracing middleware
+ *
+ * Gives every procedure its own OpenTelemetry span (batched HTTP calls would
+ * otherwise share one route span), linked to the PostHog person and session.
  */
-const baseProcedure = t.procedure.use(analyticsMiddleware)
+const tracingMiddleware = t.middleware(({ ctx, path, type, next }) =>
+  withProcedureSpan({ path, type, headers: ctx.headers, userId: ctx.auth?.userId }, () => next())
+)
+
+/**
+ * Domain error middleware
+ *
+ * Services throw transport-agnostic errors from `~/server/shared/domain-error`. tRPC wraps any
+ * non-tRPC error as INTERNAL_SERVER_ERROR with the original as `cause`; this turns those back into
+ * the right client-facing code. It sits inside tracing so spans record the final status.
+ */
+const domainErrorMiddleware = t.middleware(async ({ next }) => {
+  const result = await next()
+  if (!result.ok && result.error.cause instanceof DomainError) {
+    throw toTRPCError(result.error.cause)
+  }
+  return result
+})
+
+/**
+ * Base procedure with tracing, domain error translation and analytics applied. All public
+ * and protected procedures build on this so they behave the same everywhere.
+ */
+const baseProcedure = t.procedure
+  .use(tracingMiddleware)
+  .use(domainErrorMiddleware)
+  .use(analyticsMiddleware)
+
+/** Public procedures guarding a guessable secret get a much stricter limit. */
+const STRICT_PUBLIC_PROCEDURES = new Set(['website.verifyWebsitePassword'])
+
+/**
+ * Per-IP rate limit for public procedures.
+ *
+ * The generous `publicTrpc` limit skips signed-in users (several public procedures such as
+ * `user.get` are polled by the logged-in app) and in-process server-component reads (page loads
+ * are not an abuse vector, and counting them would turn a crowd on one venue wifi into error
+ * pages). The strict secret-guessing limit applies to EVERYONE, signed in or not, and to
+ * server-component calls: accounts are cheap to create, so a session must not be a way around it.
+ * Callers without headers or a usable IP (unit tests, loopback in local dev and CI) are skipped.
+ */
+const publicRateLimitMiddleware = t.middleware(async ({ ctx, path, next }) => {
+  const strict = STRICT_PUBLIC_PROCEDURES.has(path)
+  const exempt = !strict && (Boolean(ctx.auth?.userId) || ctx.source === 'rsc')
+  const ip = exempt ? null : getClientIp(ctx.headers)
+
+  if (ip) {
+    const policy = strict ? 'publicTrpcStrict' : 'publicTrpc'
+    const { allowed, retryAfterSeconds } = await enforceRateLimit(policy, `${path}:${ip}`)
+    if (!allowed) {
+      const cause = new RateLimitError(retryAfterSeconds)
+      throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: cause.message, cause })
+    }
+  }
+  return next()
+})
 
 /**
  * Public (unauthenticated) procedure
@@ -154,7 +221,7 @@ const baseProcedure = t.procedure.use(analyticsMiddleware)
  * guarantee that a user querying is authorized, but you can still access user session data if they
  * are logged in.
  */
-export const publicProcedure = baseProcedure
+export const publicProcedure = baseProcedure.use(publicRateLimitMiddleware)
 
 /**
  * Protected (authenticated) procedure
@@ -164,9 +231,24 @@ export const publicProcedure = baseProcedure
  *
  * @see https://trpc.io/docs/procedures
  */
-export const protectedProcedure = baseProcedure.use(({ ctx, next }) => {
+export const protectedProcedure = baseProcedure.use(({ ctx, next, type, path }) => {
   if (!ctx.auth?.userId) {
     throw new TRPCError({ code: 'UNAUTHORIZED' })
+  }
+  // The tab supplies a precondition, never authority. Keep using the server-resolved scope.
+  if (ctx.source === 'http') {
+    const expected = ctx.headers.get('x-expected-wedding-id')
+    const scopedWrite =
+      type === 'mutation' && path !== 'wedding.create' && path !== 'user.updateProfile'
+    if (
+      (scopedWrite && !expected) ||
+      (expected !== null && expected !== ctx.auth.activeWeddingId)
+    ) {
+      throw new TRPCError({
+        code: 'CONFLICT',
+        message: 'Your active wedding changed. Reload before continuing.',
+      })
+    }
   }
   const authz: AuthzContext = {
     userId: ctx.auth.userId,

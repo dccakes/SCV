@@ -116,6 +116,18 @@ describe('SelfFillRegistrationService', () => {
       )
     })
 
+    it('should trim and persist household notes', async () => {
+      await service.registerGuest(validToken, {
+        ...validGuestInput,
+        notes: '  Other household members: Jane and Sam  ',
+      })
+
+      expect(mockCreateWithGiftsFn).toHaveBeenCalledWith(
+        expect.objectContaining({ notes: 'Other household members: Jane and Sam' }),
+        expect.arrayContaining(['event-123', 'event-456'])
+      )
+    })
+
     it('should create the guest as primary contact with ADULT age group', async () => {
       await service.registerGuest(validToken, validGuestInput)
 
@@ -153,14 +165,11 @@ describe('SelfFillRegistrationService', () => {
     })
 
     it('should log successful guest registration for audit', async () => {
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation()
+      const consoleSpy = jest.spyOn(console, 'info').mockImplementation()
 
       await service.registerGuest(validToken, validGuestInput)
 
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('wedding-123'),
-        expect.anything()
-      )
+      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('"wedding_id":"wedding-123"'))
       consoleSpy.mockRestore()
     })
   })
@@ -325,10 +334,12 @@ describe('SelfFillRegistrationService', () => {
 
       await expect(service.registerGuest(validToken, validGuestInput)).rejects.toBeDefined()
 
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('wedding-123'),
-        expect.any(Error)
-      )
+      const [line] = consoleSpy.mock.calls[0] as [string]
+      expect(JSON.parse(line)).toMatchObject({
+        level: 'error',
+        wedding_id: 'wedding-123',
+        'exception.message': 'DB connection failed',
+      })
       consoleSpy.mockRestore()
     })
   })

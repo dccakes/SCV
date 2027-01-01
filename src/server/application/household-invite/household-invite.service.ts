@@ -16,6 +16,7 @@ import {
 import { saveTheDateSectionContentSchema } from '~/server/domains/website-section/website-section.validator'
 import { captureServerEvent } from '~/server/infrastructure/analytics/capture'
 import { sanitizePayload } from '~/server/infrastructure/analytics/payload'
+import { eventCreationOrder, selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 type HouseholdInviteDb = Pick<PrismaClient, 'household' | 'website' | 'guest' | '$transaction'>
 
@@ -37,10 +38,6 @@ export type UpdateHouseholdInviteInput = {
   guests: HouseholdInviteGuestInput[]
 }
 
-// The primary wedding date and venue live on the event named "Wedding Day"
-// (see website-management.service.ts), not on the Wedding record itself.
-const WEDDING_DAY_EVENT_NAME = 'Wedding Day'
-
 export type HouseholdInviteData = {
   weddingId: string
   expiresAt: Date
@@ -49,6 +46,7 @@ export type HouseholdInviteData = {
    * itself with this so it matches the public Save the Date / Invitation pages.
    */
   templateId: string | null
+  isRsvpEnabled: boolean
   /**
    * The couple's editable Save the Date copy (when that section is enabled), so
    * the same customisation shown on the website surfaces flows into the invite.
@@ -57,6 +55,7 @@ export type HouseholdInviteData = {
   wedding: {
     groomFirstName: string
     groomLastName: string
+    nameOrder: 'BRIDE_FIRST' | 'GROOM_FIRST'
     brideFirstName: string
     brideLastName: string
     date: Date | null
@@ -254,6 +253,7 @@ export class HouseholdInviteService {
   async getPublicWeddingSummary(subUrl: string): Promise<{
     groomFirstName: string
     brideFirstName: string
+    nameOrder: 'BRIDE_FIRST' | 'GROOM_FIRST'
     date: Date | null
     venue: string | null
   } | null> {
@@ -264,11 +264,10 @@ export class HouseholdInviteService {
           select: {
             groomFirstName: true,
             brideFirstName: true,
+            nameOrder: true,
             events: {
-              where: { name: WEDDING_DAY_EVENT_NAME },
-              orderBy: { date: 'asc' },
-              take: 1,
-              select: { date: true, venue: true },
+              orderBy: eventCreationOrder,
+              select: { name: true, date: true, venue: true, isWeddingEvent: true },
             },
           },
         },
@@ -277,12 +276,13 @@ export class HouseholdInviteService {
 
     if (!website) return null
 
-    const weddingDayEvent = website.wedding.events[0]
+    const weddingEvent = selectWeddingEvent(website.wedding.events)
     return {
       groomFirstName: website.wedding.groomFirstName,
       brideFirstName: website.wedding.brideFirstName,
-      date: weddingDayEvent?.date ?? null,
-      venue: weddingDayEvent?.venue ?? null,
+      nameOrder: website.wedding.nameOrder,
+      date: weddingEvent?.date ?? null,
+      venue: weddingEvent?.venue ?? null,
     }
   }
 
@@ -536,10 +536,11 @@ export class HouseholdInviteService {
               groomFirstName: true,
               groomLastName: true,
               brideFirstName: true,
+              nameOrder: true,
               brideLastName: true,
               events: {
-                orderBy: { date: 'asc' },
-                select: { name: true, date: true, venue: true },
+                orderBy: eventCreationOrder,
+                select: { name: true, date: true, venue: true, isWeddingEvent: true },
               },
             },
           },
@@ -563,6 +564,7 @@ export class HouseholdInviteService {
         where: { weddingId },
         select: {
           templateId: true,
+          isRsvpEnabled: true,
           websiteSections: {
             where: { type: WebsiteSectionType.SAVE_THE_DATE },
             select: { isEnabled: true, content: true },
@@ -574,9 +576,7 @@ export class HouseholdInviteService {
     if (!household) return null
 
     const { events, ...weddingNames } = household.wedding
-    // The primary date/venue come from the "Wedding Day" event; the full event
-    // list drives the save-the-date calendar block.
-    const weddingDayEvent = events.find((event) => event.name === WEDDING_DAY_EVENT_NAME)
+    const weddingEvent = selectWeddingEvent(events)
 
     // Mirror the website surfaces: only enabled Save the Date copy overrides the
     // template defaults, and malformed stored content is ignored rather than thrown.
@@ -590,11 +590,12 @@ export class HouseholdInviteService {
       weddingId,
       expiresAt,
       templateId: website?.templateId ?? null,
+      isRsvpEnabled: website?.isRsvpEnabled ?? false,
       saveTheDate,
       wedding: {
         ...weddingNames,
-        date: weddingDayEvent?.date ?? null,
-        venue: weddingDayEvent?.venue ?? null,
+        date: weddingEvent?.date ?? null,
+        venue: weddingEvent?.venue ?? null,
       },
       events,
       household: {

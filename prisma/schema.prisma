@@ -9,6 +9,16 @@ generator client {
   provider = "prisma-client-js"
 }
 
+enum WeddingNameOrder {
+  BRIDE_FIRST
+  GROOM_FIRST
+}
+
+enum WeddingTimeFormat {
+  TWELVE_HOUR
+  TWENTY_FOUR_HOUR
+}
+
 // Core: Wedding is the root entity
 model Wedding {
   id                       String        @id @default(uuid())
@@ -18,6 +28,8 @@ model Wedding {
   groomLastName            String
   brideFirstName           String
   brideLastName            String
+  nameOrder                WeddingNameOrder  @default(BRIDE_FIRST)
+  timeFormat               WeddingTimeFormat @default(TWENTY_FOUR_HOUR)
   enabledAddOns            String[]      @default([]) // e.g., ["website", "tasks", "gifts"]
   selfFillToken            String?       @unique // Unique token for self-fill guest registration link
   selfFillTokenGeneratedAt DateTime? // When the current token was generated (enables expiry)
@@ -33,6 +45,9 @@ model Wedding {
   households  Household[]
   invitations Invitation[]
   guestTags   GuestTag[]
+
+  // Seating chart
+  seatingTables SeatingTable[]
 
   // Add-on relationships
   website    Website?
@@ -56,6 +71,7 @@ model Wedding {
   householdNotes  HouseholdNote[]
   vendorNotes     VendorNote[]
   vendorCategoryConfigs VendorCategoryConfig[]
+  moodBoards      MoodBoard[]
 
   // Messaging (Telegram bot, future: WhatsApp)
   messagingIdentities    MessagingIdentity[]
@@ -165,6 +181,7 @@ model User {
   email         String   @unique @db.VarChar(255)
   emailVerified Boolean  @default(false)
   image         String?
+  lastActiveOrganizationId String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -181,6 +198,7 @@ model User {
   members                     Member[]
   sentOrganizationInvitations OrganizationInvitation[] @relation("OrganizationInvitationInviter")
   vendorRatings  VendorRating[]
+  moodBoardFeedback MoodBoardFeedback[]
 }
 
 model Session {
@@ -279,6 +297,17 @@ model Verification {
   @@unique([identifier, value])
 }
 
+// Better Auth rate limit storage (rateLimit.storage = 'database'). The model name must stay
+// `RateLimit` so the Prisma adapter resolves it; lastRequest is epoch milliseconds.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
 // Core: Household groups guests together (families, couples, singles)
 model Household {
   id        String  @id @default(uuid())
@@ -365,6 +394,7 @@ model Guest {
   optionResponses OptionResponse[] @relation(name: "Guest_OptionResponses")
   answers         Answer[]         @relation(name: "Guest_Answers")
   guestQuestions  GuestQuestion[]
+  seatAssignments SeatAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -392,12 +422,17 @@ model Event {
   description    String?
   collectRsvp    Boolean   @default(false)
   allowTagAlongs Boolean   @default(false)
+  // A partial unique index in the migration limits each wedding to one explicit choice.
+  isWeddingEvent Boolean   @default(false)
 
   // Relations
   invitations Invitation[] @relation(name: "Event_Invitations")
   gifts       Gift[]       @relation(name: "Event_Gifts")
   questions   Question[]   @relation(name: "Event_Questions")
   tasks       Task[]
+
+  seatingTables   SeatingTable[]
+  seatAssignments SeatAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -516,7 +551,11 @@ model Invitation {
   // Tracking
   submittedBy Int? // Which guest actually submitted (usually primary contact)
   submittedAt DateTime?
+  // Row creation time, despite the name. Not when anything was sent.
   invitedAt   DateTime  @default(now())
+  // When the couple marked this invitation as sent. Null means no send was
+  // recorded; the RSVP status alone never implies one.
+  sentAt      DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -525,6 +564,54 @@ model Invitation {
   @@index([weddingId])
   @@index([guestId])
   @@index([eventId])
+}
+
+// Seating chart: a table placed on an event's floor plan
+model SeatingTable {
+  id        String  @id @default(uuid())
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  eventId   String
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  name     String
+  shape    SeatingTableShape @default(ROUND)
+  capacity Int
+
+  // Top-left corner on the floor plan canvas, in pixels
+  positionX Int @default(0)
+  positionY Int @default(0)
+
+  seatAssignments SeatAssignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weddingId])
+  @@index([eventId])
+}
+
+// Seating chart: a guest seated at a table. eventId is denormalized from the
+// table so a guest can only be seated once per event.
+model SeatAssignment {
+  id      String       @id @default(uuid())
+  tableId String
+  table   SeatingTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  guestId Int
+  guest   Guest        @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  eventId String
+  event   Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([guestId, eventId])
+  @@index([tableId])
+  @@index([eventId])
+}
+
+enum SeatingTableShape {
+  ROUND
+  RECTANGULAR
 }
 
 // Enum: Guest age groups for planning purposes (meals, activities, etc.)
@@ -819,6 +906,75 @@ model VendorImage {
 
   @@index([vendorId])
   @@index([vendorId, isPrimary])
+}
+
+// ─── Mood boards ─────────────────────────────────────────────────────────────
+
+enum MoodBoardItemType {
+  IMAGE
+  PINTEREST_PIN
+  PINTEREST_BOARD
+}
+
+enum MoodBoardReaction {
+  LOVE
+  UNSURE
+  DISLIKE
+}
+
+// A wedding has one board today, with slug "default". The slug leaves room for
+// more boards (per partner or per event) without moving items.
+model MoodBoard {
+  id        String  @id @default(uuid())
+  weddingId String  @map("wedding_id")
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  slug      String  @default("default")
+
+  items MoodBoardItem[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([weddingId, slug])
+  @@map("mood_boards")
+}
+
+model MoodBoardItem {
+  id      String            @id @default(uuid())
+  boardId String            @map("board_id")
+  board   MoodBoard         @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  type    MoodBoardItemType
+
+  // IMAGE: our stored copy. Pinterest types: the pin or board address only, because
+  // Pinterest does not allow storing its content.
+  url       String
+  name      String?
+  sourceUrl String? @map("source_url") // Page a web image came from
+
+  feedback MoodBoardFeedback[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([boardId, createdAt])
+  @@map("mood_board_items")
+}
+
+// One reaction and note per person per item, so partners can disagree.
+model MoodBoardFeedback {
+  id       String             @id @default(uuid())
+  itemId   String             @map("item_id")
+  item     MoodBoardItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId   String             @map("user_id")
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reaction MoodBoardReaction?
+  note     String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([itemId, userId])
+  @@index([userId])
+  @@map("mood_board_feedback")
 }
 
 // ─── Budgeting ───────────────────────────────────────────────────────────────

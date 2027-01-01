@@ -91,6 +91,7 @@ jest.mock('~/trpc/react', () => ({
       },
       delete: {
         useMutation: (options?: { onSuccess?: () => void }) => ({
+          isPending: false,
           mutate: (input: unknown) => {
             mockTaskDeleteMutate(input)
             options?.onSuccess?.()
@@ -258,8 +259,38 @@ const initialEvents: EventWithStats[] = [
   },
 ]
 
+const renderChecklist = () =>
+  render(
+    <ChecklistPageClient
+      initialTasks={initialTasks}
+      initialMilestones={initialMilestones}
+      initialEvents={initialEvents}
+    />
+  )
+
 describe('ChecklistPageClient', () => {
   beforeEach(() => {
+    // Buckets depend on today's date relative to the fixtures (events on 2026-10-10, one
+    // task due 2026-04-30), so fake only Date and leave timers real for the async tests.
+    jest.useFakeTimers({
+      now: new Date('2026-04-27T12:00:00.000Z'),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'performance',
+        'hrtime',
+      ],
+    })
     jest.clearAllMocks()
     ;(useRouter as jest.Mock).mockReturnValue({
       replace: mockReplace,
@@ -269,6 +300,10 @@ describe('ChecklistPageClient', () => {
     })
     ;(usePathname as jest.Mock).mockReturnValue('/checklist')
     ;(useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams())
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   it('renders milestone and task buckets from real data and keeps done collapsed by default', () => {
@@ -282,7 +317,7 @@ describe('ChecklistPageClient', () => {
 
     expect(screen.getByText('Invitations sent')).toBeInTheDocument()
     expect(screen.getByText('This week')).toBeInTheDocument()
-    expect(screen.getByText('3 months')).toBeInTheDocument()
+    expect(screen.getByText(/Within 3 months/)).toBeInTheDocument()
     expect(screen.getByText('Mail the invitations')).toBeInTheDocument()
     expect(screen.getByText('Collect the marriage license')).toBeInTheDocument()
     expect(screen.getByText('⚠ override')).toBeInTheDocument()
@@ -290,6 +325,36 @@ describe('ChecklistPageClient', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Done bucket' }))
     expect(screen.getByText('Pack the guest book pens')).toBeInTheDocument()
+  })
+
+  it('lays tasks out in Now, Next and Later columns', () => {
+    renderChecklist()
+
+    expect(screen.getByRole('region', { name: 'Now' })).toHaveTextContent('Mail the invitations')
+    expect(screen.getByRole('region', { name: 'Next' })).toHaveTextContent(
+      'Collect the marriage license'
+    )
+    expect(screen.getByRole('region', { name: 'Later' })).not.toHaveTextContent(
+      'Mail the invitations'
+    )
+  })
+
+  it('hides the milestones strip when there are no milestones', () => {
+    render(
+      <ChecklistPageClient
+        initialTasks={initialTasks}
+        initialMilestones={[]}
+        initialEvents={initialEvents}
+      />
+    )
+
+    expect(screen.queryByRole('heading', { name: 'Milestones' })).not.toBeInTheDocument()
+  })
+
+  it('shows overall checklist progress', () => {
+    renderChecklist()
+
+    expect(screen.getByText('33% of tasks done')).toBeInTheDocument()
   })
 
   it('syncs filter changes into the URL', () => {
@@ -301,7 +366,7 @@ describe('ChecklistPageClient', () => {
       />
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'LEGAL' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Legal' }))
 
     expect(mockReplace).toHaveBeenCalledWith('/checklist?category=LEGAL')
   })
@@ -419,6 +484,22 @@ describe('ChecklistPageClient', () => {
     )
 
     expect(screen.getByText('Everything is checked off')).toBeInTheDocument()
+  })
+
+  it('shows Confirm delete button enabled when not pending', async () => {
+    render(
+      <ChecklistPageClient
+        initialTasks={initialTasks}
+        initialMilestones={initialMilestones}
+        initialEvents={initialEvents}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit task Collect the marriage license' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete task' }))
+
+    const confirmBtn = await screen.findByRole('button', { name: 'Confirm delete' })
+    expect(confirmBtn).not.toBeDisabled()
   })
 
   it('updates and deletes a task from the edit flow', async () => {

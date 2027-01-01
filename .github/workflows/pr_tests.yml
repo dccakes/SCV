@@ -10,8 +10,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  statuses: write
 
 jobs:
   lint:
@@ -32,8 +30,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint with Biome
+      - name: Lint with Biome and architecture rules
         run: npm run lint
+
+      - name: Verify architecture baseline only shrinks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          node --test scripts/ci/architecture-baseline.test.mjs
+          node scripts/ci/architecture-baseline.mjs "$BASE_SHA"
 
       - name: Check formatting with Biome
         run: npm run format
@@ -80,6 +86,9 @@ jobs:
       - name: Build Next.js app
         run: npm run build:ci
 
+      - name: Verify standalone blog files
+        run: node --test scripts/ci/standalone-blog.test.mjs
+
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
@@ -88,6 +97,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -102,17 +113,12 @@ jobs:
         timeout-minutes: 10
         run: npm run test:unit -- --coverage --ci
 
-      - name: Jest coverage comment
-        uses: MishaKav/jest-coverage-comment@main
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          coverage-summary-path: ./coverage/coverage-summary.json
-          title: Jest Test Coverage
-          summary-title: Coverage Summary
-          badge-title: Coverage
-          hide-comment: false
-          create-new-comment: false
-          report-only-changed-files: true
+      - name: Verify changed-line coverage
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --test scripts/ci/coverage.test.mjs
+          node scripts/ci/coverage.mjs "$BASE_SHA"
 
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@v4

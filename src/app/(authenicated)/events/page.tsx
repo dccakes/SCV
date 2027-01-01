@@ -7,15 +7,16 @@
 
 import type { Metadata } from 'next'
 
+import { eventsMainClassName } from '~/app/(authenicated)/events/_components/events-layout'
 import { EventsPageClient } from '~/app/(authenicated)/events/_components/events-page-client'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
+import { WorkspacePage } from '~/components/layout/workspace-boundary'
 import { getRequiredWedding } from '~/server/application/authenticated-route/authenticated-route-data'
 import { api } from '~/trpc/server'
 
 export const metadata: Metadata = {
-  title: 'Events | Your Wedding Website',
+  title: 'Events',
   description: 'Manage your wedding events and ceremonies',
-  icons: [{ rel: 'icon', url: '/favicon.ico' }],
 }
 
 type EventsPageSearchParams = {
@@ -27,18 +28,19 @@ export default async function EventsPage(props: {
   searchParams?: Promise<EventsPageSearchParams>
 }) {
   const searchParams = (await props.searchParams) ?? {}
-  await getRequiredWedding()
-  const initialEvents = (await api.event.getAllByUserIdWithStats()) ?? []
+  const wedding = await getRequiredWedding()
+  const initialEvents = await api.event.getAllByUserIdWithStats()
 
   return (
-    <>
+    <WorkspacePage weddingId={wedding.id}>
       <DashboardTopbar title='Events' showManagementActions={false} />
-      <main className='min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6'>
+      <main className={eventsMainClassName}>
         <EventsPageClient
-          initialEvents={initialEvents}
+          initialEvents={initialEvents ?? []}
+          timeFormat={wedding.timeFormat}
           initialRsvpEventId={searchParams.tab === 'rsvps' ? searchParams.eventId : undefined}
         />
       </main>
-    </>
+    </WorkspacePage>
   )
 }

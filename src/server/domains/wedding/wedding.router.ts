@@ -6,7 +6,10 @@
  */
 
 import { TRPCError } from '@trpc/server'
+import { z } from 'zod'
+import { formatCoupleFullNames } from '~/lib/couple-names'
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc'
+import { listMyWorkspaces, switchWorkspace } from '~/server/application/workspace/workspace-scope'
 import { requireActiveWeddingId } from '~/server/authz/active-wedding'
 import { requirePermission } from '~/server/authz/permission-checker'
 import { readWorkspaceCapabilities } from '~/server/authz/workspace-capabilities'
@@ -15,9 +18,10 @@ import { weddingService } from '~/server/domains/wedding'
 import {
   createWeddingSchema,
   toggleWeddingAddOnSchema,
-  updateWeddingDetailsSchema,
   updateWeddingSchema,
+  weddingDetailsPatchSchema,
 } from '~/server/domains/wedding/wedding.validator'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export const weddingRouter = createTRPCRouter({
   /**
@@ -45,7 +49,7 @@ export const weddingRouter = createTRPCRouter({
   }),
 
   /**
-   * Get wedding details for settings page (names + first event date/location)
+   * Get wedding details and display preferences for the settings page
    */
   getDetails: protectedProcedure.query(async ({ ctx }) => {
     requirePermission(ctx.authz, { wedding: ['read'] })
@@ -55,14 +59,15 @@ export const weddingRouter = createTRPCRouter({
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Wedding not found' })
     }
 
-    // TODO(review-quality): replace first-event fallback with explicit ceremony/primary-event lookup.
     const events = await eventService.getWeddingEvents(wedding.id)
-    const primaryEvent = events?.[0]
+    const primaryEvent = selectWeddingEvent(events ?? [])
     return {
       groomFirstName: wedding.groomFirstName,
       groomLastName: wedding.groomLastName,
       brideFirstName: wedding.brideFirstName,
       brideLastName: wedding.brideLastName,
+      nameOrder: wedding.nameOrder ?? 'BRIDE_FIRST',
+      timeFormat: wedding.timeFormat ?? 'TWENTY_FOUR_HOUR',
       weddingDate: primaryEvent?.date?.toISOString() ?? undefined,
       weddingLocation: primaryEvent?.venue ?? undefined,
       primaryEventId: primaryEvent?.id ?? undefined,
@@ -70,23 +75,17 @@ export const weddingRouter = createTRPCRouter({
   }),
 
   /**
-   * Update wedding couple names from settings page
+   * Update wedding details and display preferences from settings
    */
   updateDetails: protectedProcedure
-    .input(updateWeddingDetailsSchema)
+    .input(weddingDetailsPatchSchema)
     .mutation(async ({ ctx, input }) => {
       const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
 
-      // Update wedding names
       await weddingService.updateWedding({
         ctx: ctx.authz,
         weddingId,
-        data: {
-          groomFirstName: input.groomFirstName,
-          groomLastName: input.groomLastName,
-          brideFirstName: input.brideFirstName,
-          brideLastName: input.brideLastName,
-        },
+        data: input,
       })
 
       return { success: true }
@@ -106,11 +105,16 @@ export const weddingRouter = createTRPCRouter({
     }),
 
   /**
-   * Get wedding for current user
+   * Get wedding for current user (legacy endpoint; resolves the active workspace).
    */
   getByUserId: protectedProcedure.query(async ({ ctx }) => {
     requirePermission(ctx.authz, { wedding: ['read'] })
-    return weddingService.getByUserId(ctx.auth.userId)
+    const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
+    const wedding = await weddingService.getById(weddingId)
+    if (!wedding) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Wedding not found' })
+    }
+    return wedding
   }),
 
   /**
@@ -132,6 +136,45 @@ export const weddingRouter = createTRPCRouter({
   hasWedding: protectedProcedure.query(({ ctx }) => {
     return ctx.auth.activeWeddingId !== null
   }),
+
+  /**
+   * List every wedding the current user can access.
+   */
+  listMyWorkspaces: protectedProcedure.query(async ({ ctx }) => {
+    const workspaces = await listMyWorkspaces(ctx.auth.userId)
+
+    return workspaces.map((workspace) => ({
+      organizationId: workspace.organizationId,
+      displayName: formatCoupleFullNames(workspace).join(' & ') || 'Wedding',
+      isActive: workspace.organizationId === ctx.auth.activeOrganization?.organizationId,
+    }))
+  }),
+
+  /**
+   * Switch the current session and saved preference to another wedding.
+   */
+  switchWorkspace: protectedProcedure
+    .input(z.object({ organizationId: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const workspace = await switchWorkspace({
+        expectedOrganizationId: ctx.auth.activeOrganization?.organizationId ?? null,
+        session: ctx.auth.session,
+        userId: ctx.auth.userId,
+        organizationId: input.organizationId,
+      })
+
+      if (!workspace) {
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'You do not have access to that wedding.',
+        })
+      }
+
+      return {
+        ...workspace,
+        capabilities: readWorkspaceCapabilities(workspace.activeOrganization?.role),
+      }
+    }),
 
   /**
    * Canonical workspace payload for client-side role/capability display.

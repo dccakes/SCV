@@ -1,11 +1,21 @@
+import type { Metadata } from 'next'
+
 import { PluginsSettingsCard } from '~/app/_components/settings/plugins-settings-card'
 import DashboardTopbar from '~/components/dashboard/dashboard-topbar'
 import WeddingSettingsForm from '~/components/forms/wedding-settings-form'
+import { WorkspacePage } from '~/components/layout/workspace-boundary'
+import LegalNotice from '~/components/legal-notice'
 import { OrganizationMembersSettingsCard } from '~/components/settings/organization-members-settings-card'
 import { OrganizationOutstandingInvitesCard } from '~/components/settings/organization-outstanding-invites-card'
 import { TelegramConnectCard } from '~/components/settings/telegram-connect-card'
+import { WeddingEventSettings } from '~/components/settings/wedding-event-settings'
 import { getRequiredWedding } from '~/server/application/authenticated-route/authenticated-route-data'
 import { api } from '~/trpc/server'
+
+export const metadata: Metadata = {
+  title: 'Settings',
+  description: 'Manage your wedding details, plugins, members, and connected apps',
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -22,27 +32,28 @@ export default async function SettingsPage() {
   }
 
   return (
-    <>
+    <WorkspacePage weddingId={wedding.id}>
       <DashboardTopbar title='Settings' showManagementActions={false} />
       <div className='min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6'>
         <div className='mx-auto max-w-2xl'>
           <div className='mb-6'>
             <h2 className='font-serif text-foreground text-xl'>Wedding Details</h2>
             <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
-              Update your names. Ceremony date and location are managed from Events.
+              Manage your wedding event, names and display preferences.
             </p>
           </div>
           <div className='space-y-6'>
+            <WeddingEventSettings />
             {details ? (
               <WeddingSettingsForm
+                key={wedding.id}
                 initialData={{
                   groomFirstName: details.groomFirstName,
                   groomLastName: details.groomLastName,
                   brideFirstName: details.brideFirstName,
                   brideLastName: details.brideLastName,
-                  weddingDate: details.weddingDate,
-                  weddingLocation: details.weddingLocation,
-                  primaryEventId: details.primaryEventId,
+                  nameOrder: details.nameOrder,
+                  timeFormat: details.timeFormat,
                 }}
               />
             ) : weddingDetailsLoadFailed ? (
@@ -56,7 +67,7 @@ export default async function SettingsPage() {
             )}
             <div className='space-y-3'>
               <div>
-                <h3 className='font-serif text-foreground text-xl'>Plugins</h3>
+                <h3 className='font-serif text-foreground text-lg'>Plugins</h3>
                 <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
                   Turn optional workspace features on and off for your wedding.
                 </p>
@@ -65,26 +76,34 @@ export default async function SettingsPage() {
             </div>
             <div className='space-y-3'>
               <div>
-                <h3 className='font-serif text-foreground text-xl'>Organization Members</h3>
+                <h3 className='font-serif text-foreground text-lg'>Organization Members</h3>
                 <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
                   Invite collaborators and manage access to this workspace.
                 </p>
               </div>
-              <OrganizationMembersSettingsCard />
-              <OrganizationOutstandingInvitesCard />
+              {wedding.organizationId && (
+                <>
+                  <OrganizationMembersSettingsCard
+                    key={wedding.organizationId}
+                    organizationId={wedding.organizationId}
+                  />
+                  <OrganizationOutstandingInvitesCard organizationId={wedding.organizationId} />
+                </>
+              )}
             </div>
             <div className='space-y-3'>
               <div>
-                <h3 className='font-serif text-foreground text-xl'>Connected Apps</h3>
+                <h3 className='font-serif text-foreground text-lg'>Connected Apps</h3>
                 <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
                   Chat with Etta from other apps.
                 </p>
               </div>
               <TelegramConnectCard />
             </div>
+            <LegalNotice className='border-border border-t pt-4' />
           </div>
         </div>
       </div>
-    </>
+    </WorkspacePage>
   )
 }

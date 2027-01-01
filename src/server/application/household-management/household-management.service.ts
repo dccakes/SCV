@@ -23,6 +23,7 @@ import { GiftRepository } from '~/server/domains/gift/gift.repository'
 import { GuestRepository } from '~/server/domains/guest/guest.repository'
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import type { Household, HouseholdSearchResult } from '~/server/domains/household/household.types'
+import type { UpdateHouseholdDetailsInput } from '~/server/domains/household/household.validator'
 import { InvitationRepository } from '~/server/domains/invitation/invitation.repository'
 import type { WebsiteRepository } from '~/server/domains/website/website.repository'
 
@@ -51,6 +52,17 @@ export class HouseholdManagementService {
       const txHouseholdRepo = new HouseholdRepository(tx)
       const txGuestRepo = new GuestRepository(tx)
 
+      let defaultEventIds: string[] | undefined
+      const getDefaultEventIds = async () => {
+        defaultEventIds ??= (
+          await tx.event.findMany({
+            where: { weddingId },
+            select: { id: true },
+          })
+        ).map((event) => event.id)
+        return defaultEventIds
+      }
+
       const eventIds = Object.keys(data.guestParty[0]?.invites ?? {})
 
       const household = await txHouseholdRepo.createWithGifts(
@@ -78,7 +90,12 @@ export class HouseholdManagementService {
       const guests = await Promise.all(
         data.guestParty.map(async (guest, index) => {
           const isTagAlong = guest.isTagAlong ?? false
-          const invitations = Object.entries(guest.invites).map(([eventId, rsvp]) => ({
+          const inviteEntries = Object.entries(guest.invites)
+          const defaultInviteEntries =
+            inviteEntries.length === 0
+              ? (await getDefaultEventIds()).map((eventId) => [eventId, 'Not Invited'] as const)
+              : inviteEntries
+          const invitations = defaultInviteEntries.map(([eventId, rsvp]) => ({
             eventId,
             rsvp,
             weddingId,
@@ -125,6 +142,20 @@ export class HouseholdManagementService {
     })
   }
 
+  async updateHouseholdDetails({
+    ctx,
+    weddingId,
+    input,
+  }: {
+    ctx: AuthzContext
+    weddingId: string
+    input: UpdateHouseholdDetailsInput
+  }): Promise<Household> {
+    requirePermission(ctx, { guest: ['update'] })
+    await this.assertHouseholdInWeddingScope(input.householdId, weddingId)
+    return this.householdRepo.updateDetails(weddingId, input)
+  }
+
   async updateHouseholdWithGuests(
     ctx: AuthzContext,
     weddingId: string,
@@ -150,6 +181,16 @@ export class HouseholdManagementService {
       const txGuestRepo = new GuestRepository(tx)
       const txInvitationRepo = new InvitationRepository(tx)
       const txGiftRepo = new GiftRepository(tx)
+      let defaultEventIds: string[] | undefined
+      const getDefaultEventIds = async () => {
+        defaultEventIds ??= (
+          await tx.event.findMany({
+            where: { weddingId },
+            select: { id: true },
+          })
+        ).map((event) => event.id)
+        return defaultEventIds
+      }
 
       const updatedHousehold = await txHouseholdRepo.update(data.householdId, {
         address1: data.address1 ?? undefined,
@@ -159,7 +200,7 @@ export class HouseholdManagementService {
         country: data.country ?? undefined,
         zipCode: data.zipCode ?? undefined,
         likelihoodOfAttending: data.likelihoodOfAttending ?? undefined,
-        notes: data.notes ?? undefined,
+        notes: data.notes,
       })
 
       if (data.deletedGuests && data.deletedGuests.length > 0) {
@@ -171,7 +212,12 @@ export class HouseholdManagementService {
       const updatedGuests = await Promise.all(
         data.guestParty.map(async (guest) => {
           const isTagAlong = guest.isTagAlong ?? false
-          const invitations = Object.entries(guest.invites).map(([eventId, rsvp]) => ({
+          const inviteEntries = Object.entries(guest.invites)
+          const defaultInviteEntries =
+            !guest.guestId && inviteEntries.length === 0
+              ? (await getDefaultEventIds()).map((eventId) => [eventId, 'Not Invited'] as const)
+              : inviteEntries
+          const invitations = defaultInviteEntries.map(([eventId, rsvp]) => ({
             eventId,
             rsvp,
             weddingId,

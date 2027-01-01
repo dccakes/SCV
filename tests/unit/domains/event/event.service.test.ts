@@ -79,6 +79,30 @@ describe('EventService', () => {
     eventService = new EventService(mockRepository, db)
   })
 
+  it('should prevent choosing another wedding’s event', async () => {
+    mockBelongsToWeddingFn.mockResolvedValue(false)
+    await expect(
+      eventService.chooseWeddingEvent({
+        ctx: actorContext,
+        weddingId: 'wedding-123',
+        eventId: 'other',
+      })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
+  it('should require event update access even to clear a choice', async () => {
+    mockRequirePermission.mockImplementation(() => {
+      throw new TRPCError({ code: 'FORBIDDEN' })
+    })
+    await expect(
+      eventService.chooseWeddingEvent({
+        ctx: actorContext,
+        weddingId: 'wedding-123',
+        eventId: null,
+      })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
   describe('createEvent', () => {
     it('should create an event successfully', async () => {
       mockEventCreateFn.mockResolvedValue(mockEvent)
@@ -101,7 +125,7 @@ describe('EventService', () => {
         data: expect.objectContaining({
           name: 'Wedding Day',
           weddingId: 'wedding-123',
-          date: expect.any(Date),
+          date: new Date('2024-06-15T00:00:00.000Z'),
           startTime: '14:00',
           endTime: '16:00',
           venue: 'Beautiful Garden',
@@ -316,9 +340,15 @@ describe('EventService', () => {
       const result = await eventService.updateEvent(actorContext, 'wedding-123', {
         eventId: 'event-123',
         eventName: 'Updated Event',
+        date: '2024-06-15',
       })
 
       expect(result.name).toBe('Updated Event')
+      expect(mockEventUpdateFn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ date: new Date('2024-06-15T00:00:00.000Z') }),
+        })
+      )
       expect(mockRequirePermission).toHaveBeenCalledWith(actorContext, {
         event: ['update'],
       })

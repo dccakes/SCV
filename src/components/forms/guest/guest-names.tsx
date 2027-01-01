@@ -49,6 +49,8 @@ type GuestNameFormProps = {
   handleRemoveGuest: (index: number) => void
   setValue: UseFormSetValue<HouseholdFormData>
   getValues: UseFormGetValues<HouseholdFormData>
+  /** Called after this guest's primary contact or tag-along switch changes. */
+  onContactRoleChange?: () => void
 }
 
 export const GuestNameForm = ({
@@ -61,6 +63,7 @@ export const GuestNameForm = ({
   handleRemoveGuest,
   setValue,
   getValues,
+  onContactRoleChange,
 }: GuestNameFormProps) => {
   const [isTagsModalOpen, setIsTagsModalOpen] = useState(false)
   const [modalGuestName, setModalGuestName] = useState('')
@@ -289,6 +292,7 @@ export const GuestNameForm = ({
                     // Tag-alongs can't be primary contact
                     setValue(`guestParty.${guestIndex}.isPrimaryContact`, false)
                   }
+                  onContactRoleChange?.()
                 }}
               />
             )}
@@ -315,6 +319,7 @@ export const GuestNameForm = ({
                   onCheckedChange={(checked) => {
                     field.onChange(checked)
                     handlePrimaryContactChange(checked)
+                    onContactRoleChange?.()
                   }}
                 />
               )}
@@ -355,7 +360,9 @@ export const GuestNameForm = ({
                           </Label>
                           {event.date && (
                             <p className='mt-0.5 text-muted-foreground text-xs'>
-                              {new Date(event.date).toLocaleDateString()}
+                              {new Date(event.date).toLocaleDateString(undefined, {
+                                timeZone: 'UTC',
+                              })}
                             </p>
                           )}
                         </div>

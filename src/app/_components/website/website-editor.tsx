@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useWorkspaceDraft } from '~/components/layout/workspace-boundary'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
@@ -69,6 +70,8 @@ export function WebsiteEditor({
     headline !== initialHeadline ||
     headlineAccent !== initialHeadlineAccent
 
+  useWorkspaceDraft(hasChanges ? [headline, headlineAccent, introText].join('\n') : null)
+
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!hasChanges || updateHomeSection.isPending) {
@@ -99,7 +102,7 @@ export function WebsiteEditor({
             <p className='font-mono text-[0.62rem] text-foreground/45 uppercase tracking-[0.18em]'>
               Wedding Website
             </p>
-            <CardTitle className='font-serif text-3xl text-foreground'>
+            <CardTitle className='font-display text-3xl text-foreground'>
               Shape the first section of your guest-facing site.
             </CardTitle>
             <p className='max-w-2xl font-sans text-muted-foreground text-sm leading-6'>

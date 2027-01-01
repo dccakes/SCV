@@ -5,9 +5,15 @@
  * This layer handles all direct database access for weddings.
  */
 
+import { randomUUID } from 'node:crypto'
+
 import type { Prisma, PrismaClient } from '@prisma/client'
 
-import type { Wedding } from '~/server/domains/wedding/wedding.types'
+import {
+  buildWeddingOrganizationName,
+  buildWeddingOrganizationSlug,
+} from '~/server/authz/wedding-organization'
+import type { UpdateWeddingInput, Wedding } from '~/server/domains/wedding/wedding.types'
 
 export class WeddingRepository {
   constructor(private db: PrismaClient | Prisma.TransactionClient) {}
@@ -54,9 +60,13 @@ export class WeddingRepository {
     brideLastName: string
     enabledAddOns?: string[]
   }): Promise<Wedding> {
-    // Create wedding and UserWedding join entry in a single transaction
+    // One nested write (a single transaction): the wedding, the legacy
+    // UserWedding link, and its workspace with the creator as owner. Without
+    // the workspace the creator has no access to their own wedding.
+    const weddingId = randomUUID()
     return this.db.wedding.create({
       data: {
+        id: weddingId,
         groomFirstName: data.groomFirstName,
         groomLastName: data.groomLastName,
         brideFirstName: data.brideFirstName,
@@ -69,6 +79,16 @@ export class WeddingRepository {
             isPrimary: true,
           },
         },
+        organization: {
+          create: {
+            id: randomUUID(),
+            name: buildWeddingOrganizationName(data),
+            slug: buildWeddingOrganizationSlug(weddingId),
+            members: {
+              create: { id: randomUUID(), userId: data.userId, role: 'owner' },
+            },
+          },
+        },
       },
     })
   }
@@ -76,16 +96,7 @@ export class WeddingRepository {
   /**
    * Update wedding settings
    */
-  async update(
-    weddingId: string,
-    data: {
-      groomFirstName?: string
-      groomLastName?: string
-      brideFirstName?: string
-      brideLastName?: string
-      enabledAddOns?: string[]
-    }
-  ): Promise<Wedding> {
+  async update(weddingId: string, data: UpdateWeddingInput): Promise<Wedding> {
     return this.db.wedding.update({
       where: { id: weddingId },
       data: {
@@ -93,6 +104,8 @@ export class WeddingRepository {
         groomLastName: data.groomLastName,
         brideFirstName: data.brideFirstName,
         brideLastName: data.brideLastName,
+        nameOrder: data.nameOrder,
+        timeFormat: data.timeFormat,
         enabledAddOns: data.enabledAddOns,
       },
     })
