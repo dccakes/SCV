@@ -1,0 +1,53 @@
+name: "📱 Mobile App"
+
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      # The app type-checks against the API and imports shared helpers.
+      - "src/server/**"
+      - "src/lib/**"
+      - "package-lock.json"
+      - ".github/workflows/mobile.yml"
+
+concurrency:
+  group: mobile-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type Check & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SKIP_ENV_VALIDATION: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            apps/mobile/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Install mobile dependencies
+        run: npm ci
+        working-directory: apps/mobile
+
+      - name: Type check
+        run: npm run type-check
+        working-directory: apps/mobile
+
+      - name: Test
+        run: npm test -- --ci
+        working-directory: apps/mobile
