@@ -16,3 +16,26 @@ updates:
           - react-dom
           - "@types/react"
           - "@types/react-dom"
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+      opentelemetry:
+        patterns: ["@opentelemetry/*", "@vercel/otel"]
+      # Dependabot uses the first matching group. Keep native Sharp updates separate.
+      routine:
+        patterns: ["*"]
+        exclude-patterns: ["sharp"]
+        update-types: ["minor", "patch"]
+      react-security:
+        applies-to: security-updates
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      prisma-security:
+        applies-to: security-updates
+        patterns: ["prisma", "@prisma/*", "mysql2", "@hono/node-server"]
+      opentelemetry-security:
+        applies-to: security-updates
+        patterns: ["@opentelemetry/*", "@vercel/otel"]
+      routine-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        exclude-patterns: ["sharp"]
+        update-types: ["minor", "patch"]
