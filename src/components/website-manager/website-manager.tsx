@@ -69,8 +69,9 @@ export function WebsiteManager({ initialWebsite, userEmail, defaultSubUrl }: Web
           Published
         </span>
         <p className='mt-3 text-foreground/75 text-sm leading-relaxed'>
-          Your wedding website is live. Share this link with guests, or use the save-the-date links
-          on the guest list to invite each household.
+          {canEdit
+            ? 'Your wedding website is live. Share this link with guests, or use the save-the-date links on the guest list to invite each household.'
+            : 'The wedding website is live at this address.'}
         </p>
         <div className='mt-4 flex flex-wrap items-center gap-2'>
           <code className='flex-1 break-all rounded-sm border border-border/70 bg-muted/40 px-3 py-2 font-mono text-foreground/80 text-xs'>

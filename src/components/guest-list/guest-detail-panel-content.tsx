@@ -393,7 +393,7 @@ function EventInvitationsSection(props: Readonly<EventInvitationsSectionProps>) 
     >
       {eventsToShow.length === 0 ? (
         <p className='text-foreground/55 text-sm'>
-          No events yet. Create an event to invite guests.
+          {canEdit ? 'No events yet. Create an event to invite guests.' : 'No events yet.'}
         </p>
       ) : (
         <ul className='space-y-3'>
@@ -911,6 +911,7 @@ type CommunicationLogSectionProps = {
 
 function CommunicationLogSection(props: Readonly<CommunicationLogSectionProps>) {
   const { entries, onAddNote, onDeleteNote } = props
+  const canEdit = useCanEdit()
   const [noteText, setNoteText] = useState('')
 
   const handleSubmitNote = () => {
@@ -942,7 +943,7 @@ function CommunicationLogSection(props: Readonly<CommunicationLogSectionProps>) 
                   </p>
                   {entry.type === 'NOTE' && (
                     <span className='font-mono text-[0.55rem] text-foreground/40 uppercase tracking-wider'>
-                      {entry.actorType === 'etta' ? 'Etta' : 'You'}
+                      {entry.actorType === 'etta' ? 'Etta' : canEdit ? 'You' : 'Planning team'}
                     </span>
                   )}
                   {entry.type === 'NOTE' && onDeleteNote && (

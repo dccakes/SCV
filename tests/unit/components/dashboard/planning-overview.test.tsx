@@ -517,6 +517,16 @@ describe('PlanningOverview', () => {
     )
   })
 
+  it('does not tell viewers to enable RSVP collection', () => {
+    render(
+      <WorkspaceCapabilitiesProvider canEditPlanning={false}>
+        <PlanningOverview dashboardData={null} />
+      </WorkspaceCapabilitiesProvider>
+    )
+    expect(screen.getByText('No RSVPs collected yet')).toBeVisible()
+    expect(screen.queryByText(/enable rsvp collection/i)).not.toBeInTheDocument()
+  })
+
   it('is read only for viewers: no mark done, no toggles, no add-task dialog', () => {
     render(
       <WorkspaceCapabilitiesProvider canEditPlanning={false}>

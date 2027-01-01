@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 import { RsvpToggleCard } from '~/app/_components/website/rsvp-toggle-card'
 import { SectionsEditor } from '~/app/_components/website/sections-editor'
 import { TemplatePicker } from '~/app/_components/website/template-picker'
+import { WebsiteDisabledCallout } from '~/app/_components/website/website-disabled-callout'
 import { WebsiteEditor } from '~/app/_components/website/website-editor'
 import { WebsiteMediaEditor } from '~/app/_components/website/website-media-editor'
 import { WebsitePasswordCard } from '~/app/_components/website/website-password-card'
@@ -40,7 +41,11 @@ jest.mock('~/trpc/react', () => ({
   api: {
     useUtils: () => ({ website: { getByUserId: { invalidate: jest.fn() } } }),
     website: {
-      getByUserId: { useQuery: () => ({ data: null }) },
+      getByUserId: {
+        useQuery: (_: unknown, options?: { initialData?: unknown }) => ({
+          data: options?.initialData ?? null,
+        }),
+      },
       create: { useMutation: () => mutation() },
       update: { useMutation: () => mutation() },
       updateIsRsvpEnabled: { useMutation: () => mutation() },
@@ -66,6 +71,32 @@ describe.each([
 ])('website controls for %s (%s)', (canEdit) => {
   const present = (el: HTMLElement | null) =>
     canEdit ? expect(el).toBeInTheDocument() : expect(el).not.toBeInTheDocument()
+
+  it('WebsiteDisabledCallout', () => {
+    renderAs(canEdit, <WebsiteDisabledCallout />)
+    present(screen.queryByRole('link', { name: 'Open Plugins Settings' }))
+    present(screen.queryByText(/start editing/i))
+    if (!canEdit) {
+      expect(screen.getByText('The wedding website has not been turned on yet.')).toBeVisible()
+    }
+  })
+
+  it('only tells people who can edit to share or switch things', () => {
+    renderAs(
+      canEdit,
+      <>
+        <WebsiteManager
+          initialWebsite={{ subUrl: 'shrekandfiona' } as never}
+          userEmail='a@example.com'
+          defaultSubUrl='shrekandfiona'
+        />
+        <TemplatePicker templates={listTemplateSummaries()} currentTemplateId={null} />
+      </>
+    )
+    expect(screen.getByText(/wedding website is live/i)).toBeVisible()
+    present(screen.queryByText(/share this link with guests/i))
+    present(screen.queryByText(/switch any time/i))
+  })
 
   it('RsvpToggleCard', () => {
     renderAs(canEdit, <RsvpToggleCard websiteId='w1' initialIsRsvpEnabled />)

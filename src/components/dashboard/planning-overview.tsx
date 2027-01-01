@@ -258,7 +258,9 @@ function RsvpCard({ dashboardData }: { dashboardData: DashboardData | null }) {
         <div className='flex flex-col gap-3'>
           <p className='font-medium text-foreground text-sm'>No RSVPs collected yet</p>
           <EmptyNote>
-            Enable RSVP collection on one of your events to start tracking responses
+            {canEdit
+              ? 'Enable RSVP collection on one of your events to start tracking responses'
+              : 'Responses will show here once events start collecting them'}
           </EmptyNote>
           {canEdit && (
             <Link href='/events' className={`${outlineLinkClass} self-start`}>

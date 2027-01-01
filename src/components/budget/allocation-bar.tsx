@@ -2,6 +2,7 @@
 
 import { sectionColor } from '~/components/budget/colors'
 import { formatCurrency } from '~/components/budget/format'
+import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
 import type { BudgetCategoryWithExpenses } from '~/server/domains/budget/budget.types'
 
 type AllocationBarProps = {
@@ -26,6 +27,7 @@ type Row = {
  * against, rather than silently disappearing.
  */
 export function AllocationBar({ categories, currency }: Readonly<AllocationBarProps>) {
+  const canEdit = useCanEdit()
   const hasSpend = categories.some((category) => category.totals.netSpend > 0)
 
   const rows: Row[] = categories.map((category, index) => ({
@@ -67,7 +69,9 @@ export function AllocationBar({ categories, currency }: Readonly<AllocationBarPr
         </div>
       ) : (
         <p className='rounded-md bg-muted/40 px-3 py-2 text-muted-foreground text-xs'>
-          Add a planned budget to a section to see how your budget is split.
+          {canEdit
+            ? 'Add a planned budget to a section to see how your budget is split.'
+            : 'No budget has been planned yet.'}
         </p>
       )}
 

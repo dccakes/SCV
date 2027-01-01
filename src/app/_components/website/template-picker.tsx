@@ -48,11 +48,12 @@ export function TemplatePicker({ templates, currentTemplateId }: TemplatePickerP
           Template
         </p>
         <CardTitle className='font-serif text-2xl text-foreground'>
-          Choose a look for your wedding
+          {canEdit ? 'Choose a look for your wedding' : 'The look for this wedding'}
         </CardTitle>
         <p className='max-w-2xl font-sans text-muted-foreground text-sm leading-6'>
           A template styles your whole guest experience — website, save the date, invitation, and
-          RSVP — with one coherent palette and typography. Switch any time.
+          RSVP — with one coherent palette and typography.
+          {canEdit ? ' Switch any time.' : null}
         </p>
       </CardHeader>
       <CardContent>
