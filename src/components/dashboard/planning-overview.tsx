@@ -121,8 +121,8 @@ function TodayHero({ dashboardData }: { dashboardData: DashboardData | null }) {
           {canEdit && (
             <>
               {' · '}
-              <Link href='/settings' className='text-primary underline underline-offset-2'>
-                {isPastDate ? 'Update it in Settings' : 'Add it in Settings'}
+              <Link href='/events' className='text-primary underline underline-offset-2'>
+                {isPastDate ? 'Update it in Events' : 'Set your date in Events'}
               </Link>
             </>
           )}

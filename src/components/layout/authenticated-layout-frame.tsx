@@ -40,6 +40,7 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
     coupleName = details ? formatCoupleNames(details) || undefined : undefined
     weddingDate = details?.weddingDate
       ? new Date(details.weddingDate).toLocaleDateString('en-us', {
+          timeZone: 'UTC',
           weekday: 'long',
           year: 'numeric',
           month: 'short',

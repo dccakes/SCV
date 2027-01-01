@@ -29,6 +29,7 @@ export type Event = {
   attire: string | null
   description: string | null
   weddingId: string
+  isWeddingEvent?: boolean
   collectRsvp: boolean
   allowTagAlongs: boolean
   createdAt: Date

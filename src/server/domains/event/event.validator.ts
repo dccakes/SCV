@@ -6,6 +6,19 @@
 
 import { z } from 'zod'
 
+// Accept single-digit months and days, then validate the actual calendar date.
+const eventDateSchema = z
+  .string()
+  .transform((value) =>
+    value
+      .split('-')
+      .map((part) => part.padStart(2, '0'))
+      .join('-')
+  )
+  .pipe(z.iso.date())
+  .or(z.literal(''))
+  .optional()
+
 const parseDateInput = (value: string): Date => {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1)
@@ -30,7 +43,7 @@ export const createEventSchema = z
       .string()
       .min(1, { message: 'Event name required' })
       .max(50, { message: 'Event name must be 50 characters or less' }),
-    date: z.string().optional(),
+    date: eventDateSchema,
     startTime: z.string().optional(),
     endTime: z.string().optional(),
     venue: z.string().optional(),
@@ -54,7 +67,7 @@ export const updateEventSchema = z
       .string()
       .min(1, { message: 'Event name required' })
       .max(50, { message: 'Event name must be 50 characters or less' }),
-    date: z.string().optional(),
+    date: eventDateSchema,
     startTime: z.string().optional(),
     endTime: z.string().optional(),
     venue: z.string().optional(),
@@ -89,6 +102,12 @@ export const deleteEventSchema = z.object({
 export const eventIdSchema = z.object({
   eventId: z.string().min(1, 'Event ID is required'),
 })
+
+export const chooseWeddingEventSchema = eventIdSchema.extend({
+  eventId: eventIdSchema.shape.eventId.nullable(),
+})
+
+export type ChooseWeddingEventInput = z.infer<typeof chooseWeddingEventSchema>
 
 // Export inferred types - these are the single source of truth
 export type CreateEventInput = z.infer<typeof createEventSchema>

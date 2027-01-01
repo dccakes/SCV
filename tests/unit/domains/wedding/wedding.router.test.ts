@@ -192,6 +192,7 @@ describe('weddingRouter', () => {
     it('should return wedding details with event date and location', async () => {
       mockGetByIdFn.mockResolvedValue(mockWedding)
       mockGetWeddingEvents.mockResolvedValue([
+        { id: 'dinner', name: 'Welcome Dinner', date: new Date('2025-06-14'), venue: 'Garden' },
         {
           id: 'event-123',
           name: 'Ceremony',

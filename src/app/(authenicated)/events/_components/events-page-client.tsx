@@ -8,9 +8,11 @@
  */
 
 import { Loader2, Plus } from 'lucide-react'
+import Link from 'next/link'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { EventCard } from '~/app/(authenicated)/events/_components/event-card'
+import { eventGridClassName } from '~/app/(authenicated)/events/_components/events-layout'
 import { ManageEventGuestsDialog } from '~/app/(authenicated)/events/_components/manage-event-guests-dialog'
 import { ManageEventQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-event-questions-dialog'
 import { ManageGeneralQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-general-questions-dialog'
@@ -33,6 +35,7 @@ import {
 } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
 import type { Event, EventWithStats } from '~/server/domains/event/event.types'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 import { api } from '~/trpc/react'
 
 type EventsPageClientProps = Readonly<{
@@ -303,6 +306,7 @@ export function EventsPageClient({
       ? undefined
       : events.find((event) => event.id === initialRsvpEventId)
 
+  const weddingEvent = selectWeddingEvent(events)
   const sortedEvents = [...events].sort((a, b) => {
     if (a.date === null && b.date === null) return 0
     if (a.date === null) return 1
@@ -319,11 +323,11 @@ export function EventsPageClient({
             : `Select an event below to ${canEdit ? 'manage' : 'view'} RSVPs.`}
         </div>
       ) : null}
-      <div className='mb-4 flex items-center justify-between md:mb-6'>
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-2 md:mb-6'>
         <p className='text-muted-foreground text-sm'>
           {events.length} {events.length === 1 ? 'event' : 'events'}
         </p>
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-2'>
           {generalQuestionsButton}
           {canEdit ? (
             <Button onClick={() => setIsCreateDialogOpen(true)} size='sm'>
@@ -334,11 +338,24 @@ export function EventsPageClient({
         </div>
       </div>
 
-      <div className='grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3'>
+      {!weddingEvent && canEdit && (
+        <p className='mb-4 rounded-lg border bg-card p-4 text-muted-foreground text-sm md:mb-6'>
+          <Link
+            href='/settings#wedding-event'
+            className='font-medium text-primary underline underline-offset-2'
+          >
+            Choose a wedding event in Settings
+          </Link>{' '}
+          to set the date and venue on your dashboard and invitations.
+        </p>
+      )}
+
+      <div className={eventGridClassName}>
         {sortedEvents.map((event) => (
           <EventCard
             key={event.id}
             event={event}
+            isWeddingEvent={weddingEvent?.id === event.id}
             timeFormat={timeFormat}
             onEdit={handleEditEvent}
             onDelete={handleDeleteEvent}

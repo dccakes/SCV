@@ -5,13 +5,14 @@
  * This layer handles all direct database access for households.
  */
 
-import type { Prisma, PrismaClient } from '@prisma/client'
-
+import { Prisma, type PrismaClient } from '@prisma/client'
 import type {
   Household,
   HouseholdSearchResult,
   HouseholdWithGuestsAndGifts,
 } from '~/server/domains/household/household.types'
+import type { UpdateHouseholdDetailsInput } from '~/server/domains/household/household.validator'
+import { ConflictError } from '~/server/shared/domain-error'
 
 /**
  * Shape returned to the guest-facing RSVP flow: the household with each guest's
@@ -61,6 +62,42 @@ const WITHOUT_INVITE_CODE = {
 
 export class HouseholdRepository {
   constructor(private db: PrismaClient | Prisma.TransactionClient) {}
+
+  async updateDetails(weddingId: string, input: UpdateHouseholdDetailsInput): Promise<Household> {
+    const { householdId, primaryContactId, email, phone, ...fields } = input
+    const editingContact = email !== undefined || phone !== undefined
+    try {
+      return await this.db.household.update({
+        omit: WITHOUT_INVITE_CODE,
+        where: { id: householdId, weddingId },
+        data: {
+          ...fields,
+          ...(editingContact
+            ? {
+                guests: {
+                  update: {
+                    where: { id: primaryContactId, isPrimaryContact: true },
+                    data: { email, phone },
+                  },
+                },
+              }
+            : {}),
+        },
+      })
+    } catch (error) {
+      if (
+        editingContact &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new ConflictError(
+          'The primary contact changed. Review the contact details and try again.',
+          { cause: error }
+        )
+      }
+      throw error
+    }
+  }
 
   /**
    * Find a household by ID
@@ -260,7 +297,7 @@ export class HouseholdRepository {
         country: data.country ?? undefined,
         zipCode: data.zipCode ?? undefined,
         likelihoodOfAttending: data.likelihoodOfAttending ?? undefined,
-        notes: data.notes ?? undefined,
+        notes: data.notes,
       },
     })
   }

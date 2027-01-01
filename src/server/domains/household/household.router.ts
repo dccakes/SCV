@@ -20,6 +20,7 @@ import {
   deleteHouseholdSchema,
   publicSearchHouseholdSchema,
   searchHouseholdSchema,
+  updateHouseholdDetailsSchema,
   updateHouseholdSchema,
 } from '~/server/domains/household/household.validator'
 
@@ -31,6 +32,14 @@ export const householdRouter = createTRPCRouter({
     const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
     return householdManagementService.createHouseholdWithGuests(ctx.authz, weddingId, input)
   }),
+
+  updateDetails: protectedProcedure.input(updateHouseholdDetailsSchema).mutation(({ ctx, input }) =>
+    householdManagementService.updateHouseholdDetails({
+      ctx: ctx.authz,
+      weddingId: requireActiveWeddingId(ctx.auth.activeWeddingId),
+      input,
+    })
+  ),
 
   /**
    * Update a household with guests

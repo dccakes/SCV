@@ -16,6 +16,8 @@
       "!tests/e2e/.auth",
       "!tests/unit/coverage",
       "!next-env.d.ts",
+      "!apps/mobile/android",
+      "!apps/mobile/.expo",
       "!src/types.gen.ts",
       "!src/lib/pickle-iq-sdk",
       "!.dependency-cruiser-known-violations.json"

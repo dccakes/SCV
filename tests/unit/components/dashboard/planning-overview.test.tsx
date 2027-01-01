@@ -511,6 +511,10 @@ describe('PlanningOverview', () => {
 
     expect(screen.getByText('Your Wedding')).toBeInTheDocument()
     expect(screen.getByText('No date set')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /set your date in events/i })).toHaveAttribute(
+      'href',
+      '/events'
+    )
   })
 
   it('is read only for viewers: no mark done, no toggles, no add-task dialog', () => {

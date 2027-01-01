@@ -49,31 +49,19 @@ export default function GuestSearchFilter({
     return Array.from(countrySet).sort()
   }, [households])
 
-  useEffect(() => {
-    void selectedEventId
-    // Reset filters when event context changes so state never carries hidden stale constraints.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedRsvpFilter(null)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedTagFilter(null)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedCountryFilter(null)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFilteredHouseholds(households)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearchInput('')
-  }, [selectedEventId, households, setFilteredHouseholds])
-
   const eventsToMap =
     selectedEventId === 'all' ? events : [events.find((event) => event.id === selectedEventId)]
 
-  const filterHouseholds = (
-    searchText: string,
-    rsvpFilter: TSelectedRsvpFilter | null,
-    tagFilter: string | null,
-    countryFilter: string | null
-  ) => {
-    const normalizedSearch = searchText.toLowerCase()
+  // The event key resets controls when tabs change. A data refresh keeps them active.
+  useEffect(() => {
+    const normalizedSearch = searchInput.toLowerCase()
+    const rsvpFilter = selectedRsvpFilter
+    const tagFilter = selectedTagFilter
+    const countryFilter = selectedCountryFilter
+    if (!normalizedSearch && !rsvpFilter && !tagFilter && !countryFilter) {
+      setFilteredHouseholds(households)
+      return
+    }
     setFilteredHouseholds(() =>
       households.filter((household) => {
         if (countryFilter && household.country !== countryFilter) return false
@@ -100,36 +88,34 @@ export default function GuestSearchFilter({
         })
       })
     )
-  }
-
-  const filterHouseholdsBySearch = (searchText: string) => {
-    setSearchInput(searchText)
-    filterHouseholds(searchText, selectedRsvpFilter, selectedTagFilter, selectedCountryFilter)
-  }
+  }, [
+    households,
+    searchInput,
+    selectedRsvpFilter,
+    selectedTagFilter,
+    selectedCountryFilter,
+    setFilteredHouseholds,
+  ])
 
   const filterHouseholdsByInvitation = ({ eventId, rsvpValue }: TSelectedRsvpFilter) => {
     setShowInvitationDropdown(false)
     setSelectedRsvpFilter({ eventId, rsvpValue })
-    filterHouseholds(searchInput, { eventId, rsvpValue }, selectedTagFilter, selectedCountryFilter)
   }
 
   const filterHouseholdsByTag = (tagId: string) => {
     setShowTagDropdown(false)
     setSelectedTagFilter(tagId)
-    filterHouseholds(searchInput, selectedRsvpFilter, tagId, selectedCountryFilter)
   }
 
   const filterHouseholdsByCountry = (country: string) => {
     setShowCountryDropdown(false)
     setSelectedCountryFilter(country)
-    filterHouseholds(searchInput, selectedRsvpFilter, selectedTagFilter, country)
   }
 
   const hasActiveFilters =
     !!selectedRsvpFilter || !!selectedTagFilter || !!selectedCountryFilter || !!searchInput
 
   const clearAllFilters = () => {
-    setFilteredHouseholds(households)
     setSearchInput('')
     setSelectedRsvpFilter(null)
     setSelectedTagFilter(null)
@@ -151,7 +137,7 @@ export default function GuestSearchFilter({
             className='w-64 pr-12 font-sans text-sm'
             placeholder='Find guests'
             value={searchInput}
-            onChange={(e) => filterHouseholdsBySearch(e.target.value)}
+            onChange={(e) => setSearchInput(e.target.value)}
           />
           <div className='absolute right-0 flex h-full w-12 items-center justify-center rounded-r-md bg-primary'>
             <FaMagnifyingGlass className='text-primary-foreground' size={18} />
@@ -197,7 +183,6 @@ export default function GuestSearchFilter({
                             rsvpValue={rsvp}
                             eventId={event.id}
                             filterHouseholdsByInvitation={filterHouseholdsByInvitation}
-                            setSelectedRsvpFilter={setSelectedRsvpFilter}
                             isSelected={
                               event.id === selectedRsvpFilter?.eventId &&
                               rsvp === selectedRsvpFilter?.rsvpValue
@@ -306,7 +291,7 @@ export default function GuestSearchFilter({
             <button
               type='button'
               className='rounded-full border border-border bg-muted px-2.5 py-1 text-xs'
-              onClick={() => filterHouseholdsBySearch('')}
+              onClick={() => setSearchInput('')}
             >
               Search: {searchInput} ×
             </button>
@@ -317,7 +302,6 @@ export default function GuestSearchFilter({
               className='rounded-full border border-border bg-muted px-2.5 py-1 text-xs'
               onClick={() => {
                 setSelectedRsvpFilter(null)
-                filterHouseholds(searchInput, null, selectedTagFilter, selectedCountryFilter)
               }}
             >
               RSVP: {selectedRsvpFilter.rsvpValue}
@@ -330,7 +314,6 @@ export default function GuestSearchFilter({
               className='rounded-full border border-border bg-muted px-2.5 py-1 text-xs'
               onClick={() => {
                 setSelectedTagFilter(null)
-                filterHouseholds(searchInput, selectedRsvpFilter, null, selectedCountryFilter)
               }}
             >
               Tag: {selectedTagName ?? selectedTagFilter} ×
@@ -342,7 +325,6 @@ export default function GuestSearchFilter({
               className='rounded-full border border-border bg-muted px-2.5 py-1 text-xs'
               onClick={() => {
                 setSelectedCountryFilter(null)
-                filterHouseholds(searchInput, selectedRsvpFilter, selectedTagFilter, null)
               }}
             >
               Country: {selectedCountryFilter} ×
@@ -357,7 +339,6 @@ export default function GuestSearchFilter({
 type InvitationOptionProps = {
   rsvpValue: string
   eventId: string
-  setSelectedRsvpFilter: Dispatch<SetStateAction<TSelectedRsvpFilter | null>>
   filterHouseholdsByInvitation: (filter: TSelectedRsvpFilter) => void
   isSelected: boolean
 }
@@ -365,12 +346,10 @@ type InvitationOptionProps = {
 const InvitationOption = ({
   rsvpValue,
   eventId,
-  setSelectedRsvpFilter,
   filterHouseholdsByInvitation,
   isSelected,
 }: InvitationOptionProps) => {
   const handleChangeOption = () => {
-    setSelectedRsvpFilter({ eventId, rsvpValue })
     filterHouseholdsByInvitation({ eventId, rsvpValue })
   }
 

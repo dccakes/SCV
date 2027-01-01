@@ -8,6 +8,7 @@ import LegalNotice from '~/components/legal-notice'
 import { OrganizationMembersSettingsCard } from '~/components/settings/organization-members-settings-card'
 import { OrganizationOutstandingInvitesCard } from '~/components/settings/organization-outstanding-invites-card'
 import { TelegramConnectCard } from '~/components/settings/telegram-connect-card'
+import { WeddingEventSettings } from '~/components/settings/wedding-event-settings'
 import { getRequiredWedding } from '~/server/application/authenticated-route/authenticated-route-data'
 import { api } from '~/trpc/server'
 
@@ -46,11 +47,12 @@ export default async function SettingsPage() {
             <h2 className='font-serif text-foreground text-xl'>Wedding Details</h2>
             <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
               {canEdit
-                ? 'Update your names. Ceremony date and location are managed from Events.'
+                ? 'Manage your wedding event, names and display preferences.'
                 : 'Wedding details for this workspace. You have view-only access.'}
             </p>
           </div>
           <div className='space-y-6'>
+            <WeddingEventSettings />
             {details ? (
               <WeddingSettingsForm
                 key={wedding.id}
@@ -61,9 +63,6 @@ export default async function SettingsPage() {
                   brideLastName: details.brideLastName,
                   nameOrder: details.nameOrder,
                   timeFormat: details.timeFormat,
-                  weddingDate: details.weddingDate,
-                  weddingLocation: details.weddingLocation,
-                  primaryEventId: details.primaryEventId,
                 }}
               />
             ) : weddingDetailsLoadFailed ? (

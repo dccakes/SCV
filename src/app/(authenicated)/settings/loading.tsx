@@ -1,3 +1,4 @@
+import { WeddingEventSkeleton } from '~/components/settings/wedding-event-skeleton'
 import { Skeleton } from '~/components/ui/skeleton'
 
 export default function SettingsLoading() {
@@ -18,8 +19,10 @@ export default function SettingsLoading() {
           {/* Wedding Details heading */}
           <div className='mb-6'>
             <Skeleton className='h-6 w-40' />
-            <Skeleton className='mt-2 h-3.5 w-80' />
+            <Skeleton className='mt-2 h-3.5 w-80 max-w-full' />
           </div>
+
+          <WeddingEventSkeleton />
 
           {/* Couple name cards — 2-col grid matching md:grid-cols-2 */}
           <div className='grid gap-6 md:grid-cols-2'>
@@ -41,22 +44,17 @@ export default function SettingsLoading() {
             ))}
           </div>
 
-          {/* Ceremony Event card — matches rounded-lg border bg-card/85 p-5 */}
-          <div className='rounded-lg border border-border/90 bg-card/85 p-5'>
-            <Skeleton className='mb-4 h-3 w-28' />
-            <div className='space-y-4'>
-              <div className='grid gap-3 sm:grid-cols-2'>
-                <div className='rounded-md border border-border/70 bg-muted/20 p-3'>
-                  <Skeleton className='mb-1 h-3 w-10' />
-                  <Skeleton className='h-4 w-32' />
+          {/* Display preferences */}
+          <div className='space-y-4 rounded-lg border border-border/90 bg-card/85 p-5'>
+            <Skeleton className='h-3 w-32' />
+            <Skeleton className='h-4 w-full' />
+            <div className='grid gap-4 sm:grid-cols-2'>
+              {['name-order', 'time-format'].map((preference) => (
+                <div key={preference} className='space-y-2'>
+                  <Skeleton className='h-3.5 w-24' />
+                  <Skeleton className='h-10 w-full' />
                 </div>
-                <div className='rounded-md border border-border/70 bg-muted/20 p-3'>
-                  <Skeleton className='mb-1 h-3 w-16' />
-                  <Skeleton className='h-4 w-28' />
-                </div>
-              </div>
-              <Skeleton className='h-4 w-64' />
-              <Skeleton className='h-9 w-44 rounded-md' />
+              ))}
             </div>
           </div>
 
@@ -86,7 +84,7 @@ export default function SettingsLoading() {
           <div className='space-y-3'>
             <div>
               <Skeleton className='h-6 w-48' />
-              <Skeleton className='mt-2 h-3.5 w-80' />
+              <Skeleton className='mt-2 h-3.5 w-80 max-w-full' />
             </div>
             <div className='space-y-4 rounded-lg border border-border/80 bg-card/80 p-6'>
               <div className='flex items-center justify-between'>

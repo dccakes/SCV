@@ -18,15 +18,24 @@ jest.mock('~/trpc/server', () => ({
   api: {
     wedding: {
       getWorkspace: jest.fn(),
-      getDetails: async () => ({ brideFirstName: 'A', groomFirstName: 'B' }),
+      getDetails: async () => ({
+        brideFirstName: 'A',
+        groomFirstName: 'B',
+        weddingDate: new Date('2027-06-12'),
+      }),
     },
   },
 }))
 jest.mock('~/components/layout/authenticated-app-shell', () => ({
   __esModule: true,
-  default: (props: { children: React.ReactNode }) => {
+  default: (props: { children: React.ReactNode; weddingDate?: string }) => {
     mockShellProps(props)
-    return <div>{props.children}</div>
+    return (
+      <div>
+        <span>{props.weddingDate}</span>
+        {props.children}
+      </div>
+    )
   },
 }))
 
@@ -83,5 +92,8 @@ describe('AuthenticatedLayoutFrame access', () => {
     withRole('owner', 'a')
     const frame = await AuthenticatedLayoutFrame({ children: 'Wedding A' })
     expect(frame.props.weddingId).toBe('a')
+    render(frame)
+    expect(screen.getByText('Saturday, Jun 12, 2027')).toBeVisible()
+    expect(screen.getByText('Wedding A')).toBeVisible()
   })
 })

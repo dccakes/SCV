@@ -1,4 +1,59 @@
+import { Prisma } from '@prisma/client'
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
+
+it('should persist an explicit null when clearing notes and leave omitted notes unchanged', async () => {
+  const update = jest.fn()
+  const repository = new HouseholdRepository({ household: { update } } as never)
+  await repository.update('household-1', { notes: null })
+  expect(update.mock.calls[0][0].data.notes).toBeNull()
+  await repository.update('household-1', { city: 'London' })
+  expect(update.mock.calls[1][0].data.notes).toBeUndefined()
+})
+
+describe('HouseholdRepository.updateDetails', () => {
+  it('should report a conflict when the intended primary is no longer primary', async () => {
+    const update = jest.fn().mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Record missing', {
+        code: 'P2025',
+        clientVersion: Prisma.prismaVersion.client,
+      })
+    )
+    const repo = new HouseholdRepository({ household: { update } } as never)
+    await expect(
+      repo.updateDetails('wed', { householdId: 'hh', primaryContactId: 3, phone: null })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
+  })
+
+  it('should clear notes without writing guests, gifts or invitations', async () => {
+    const update = jest.fn()
+    const repo = new HouseholdRepository({ household: { update } } as never)
+    await repo.updateDetails('wed', { householdId: 'hh', notes: null })
+    expect(update).toHaveBeenCalledWith({
+      omit: { inviteCode: true, inviteCodeExpiresAt: true },
+      where: { id: 'hh', weddingId: 'wed' },
+      data: { notes: null },
+    })
+  })
+
+  it('should change contact details only for the current primary guest in that household', async () => {
+    const update = jest.fn()
+    const repo = new HouseholdRepository({ household: { update } } as never)
+    await repo.updateDetails('wed', {
+      householdId: 'hh',
+      primaryContactId: 3,
+      email: 'alex@example.com',
+    })
+    expect(update).toHaveBeenCalledWith({
+      omit: { inviteCode: true, inviteCodeExpiresAt: true },
+      where: { id: 'hh', weddingId: 'wed' },
+      data: {
+        guests: {
+          update: { where: { id: 3, isPrimaryContact: true }, data: { email: 'alex@example.com' } },
+        },
+      },
+    })
+  })
+})
 
 describe('HouseholdRepository.search', () => {
   const mockHouseholdFindMany = jest.fn()
@@ -177,8 +232,9 @@ describe('HouseholdRepository reads', () => {
     const findUnique = jest.fn()
     const findFirst = jest.fn()
     const findMany = jest.fn()
+    const update = jest.fn()
     const repository = new HouseholdRepository({
-      household: { findUnique, findFirst, findMany },
+      household: { findUnique, findFirst, findMany, update },
     } as never)
 
     await repository.findById('household-1')
@@ -186,7 +242,9 @@ describe('HouseholdRepository reads', () => {
     await repository.findByWeddingId('wedding-1')
     await repository.findByWeddingIdWithGuestsAndGifts('wedding-1')
 
-    for (const query of [findUnique, findFirst, findMany]) {
+    await repository.updateDetails('wedding-1', { householdId: 'household-1', notes: 'x' })
+
+    for (const query of [findUnique, findFirst, findMany, update]) {
       expect(query).toHaveBeenCalled()
       for (const [args] of query.mock.calls) expect(args).toMatchObject({ omit })
     }

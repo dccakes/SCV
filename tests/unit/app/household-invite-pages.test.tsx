@@ -66,12 +66,12 @@ const inviteData = {
     groomLastName: 'Potter',
     brideFirstName: 'Hermione',
     brideLastName: 'Granger',
-    date: new Date('2027-05-30T12:00:00.000Z'),
-    venue: 'Hogsmeade, Scotland',
+    date: new Date('2027-05-31'),
+    venue: 'Hacienda',
   },
   events: [
-    { name: 'Ceremony', date: new Date('2027-05-30T00:00:00.000Z'), venue: 'Hacienda' },
-    { name: 'Brunch', date: new Date('2027-05-31T00:00:00.000Z'), venue: null },
+    { name: 'Welcome Dinner', date: new Date('2027-05-30'), venue: 'Terrace' },
+    { name: 'Wedding Day', date: new Date('2027-05-31'), venue: 'Hacienda' },
   ],
   household: {
     id: 'household-123',
@@ -173,7 +173,7 @@ describe('household invite pages', () => {
 
     expect(screen.getByText('Save the date')).toBeInTheDocument()
     // Date and location are inherited from the wedding's events, not hardcoded:
-    // the two events span May 30–31, and the first event's venue is the location.
+    // the two events span May 30–31, and the wedding venue is the location.
     expect(screen.getByText('May 30, 2027 – May 31, 2027')).toBeInTheDocument()
     expect(screen.getByText('Hacienda')).toBeInTheDocument()
     expect(screen.getByText('Hermione & Harry')).toBeInTheDocument()
@@ -240,7 +240,7 @@ describe('household invite pages', () => {
     const { generateMetadata } = await import('~/app/w/[websiteSubUrl]/save-the-date/page')
     const metadata = await generateMetadata({ params })
     expect(metadata.title).toContain('Reserva la fecha')
-    expect(metadata.description).toContain('30 de mayo de 2027')
+    expect(metadata.description).toContain('31 de mayo de 2027')
     const UpdatePage = (await import('~/app/w/[websiteSubUrl]/save-the-date/update/page')).default
     render(
       await UpdatePage({ params, searchParams: Promise.resolve({ error: 'save' }) }),

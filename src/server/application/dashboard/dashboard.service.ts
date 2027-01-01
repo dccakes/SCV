@@ -16,7 +16,7 @@
  * separate application-level orchestration from domain logic.
  */
 
-import { calculateDaysRemaining, formatDateNumber } from '~/app/utils/helpers'
+import { calculateDaysRemaining, formatWeddingDate } from '~/app/utils/helpers'
 import type {
   DashboardData,
   EventWithStats,
@@ -39,6 +39,7 @@ import type { UserRepository } from '~/server/domains/user/user.repository'
 import type { WebsiteRepository } from '~/server/domains/website/website.repository'
 import { computeWebsiteUrl } from '~/server/domains/website/website.utils'
 import type { WeddingRepository } from '~/server/domains/wedding/wedding.repository'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export class DashboardService {
   constructor(
@@ -112,8 +113,7 @@ export class DashboardService {
       // For now, return minimal wedding data without website
     }
 
-    // The first event supplies the wedding date and location throughout the application.
-    const primaryEvent = events[0]
+    const primaryEvent = selectWeddingEvent(events)
     const weddingDate = primaryEvent?.date
     const weddingLocation = primaryEvent?.venue
 
@@ -241,15 +241,7 @@ export class DashboardService {
       groomLastName: wedding.groomLastName,
       brideFirstName: wedding.brideFirstName,
       brideLastName: wedding.brideLastName,
-      date: {
-        standardFormat: weddingDate?.toLocaleDateString('en-us', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        }),
-        numberFormat: formatDateNumber(weddingDate),
-      },
+      date: formatWeddingDate(weddingDate),
       location: weddingLocation ?? null,
       daysRemaining: calculateDaysRemaining(weddingDate) ?? -1,
     }

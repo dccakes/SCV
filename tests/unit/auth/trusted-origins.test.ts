@@ -29,6 +29,7 @@ describe('trusted auth origins', () => {
       baseURL,
       secret: 'test-only-secret-for-checking-browser-origins',
       trustedOrigins: authModule.auth.options.trustedOrigins,
+      plugins: authModule.auth.options.plugins.filter(({ id }) => id === 'expo'),
       // Better Auth skips origin checks by default under Jest.
       advanced: { disableOriginCheck: false },
       logger: { disabled: true },
@@ -70,6 +71,34 @@ describe('trusted auth origins', () => {
     jest.replaceProperty(env, 'NODE_ENV', 'production')
     const response = await handler(signOut('https://oswp.carvallo.io'))
     expect(response.status).toBe(200)
+  })
+
+  // The Android app has no browser Origin, so its auth client names its URL scheme instead.
+  function signOutFromApp(expoOrigin: string) {
+    return new Request(`${baseURL}/api/auth/sign-out`, {
+      method: 'POST',
+      headers: {
+        'expo-origin': expoOrigin,
+        cookie: 'theme=light',
+        'content-type': 'application/json',
+      },
+      body: '{}',
+    })
+  }
+
+  it('should accept the mobile app in production', async () => {
+    jest.replaceProperty(env, 'NODE_ENV', 'production')
+    const response = await handler(signOutFromApp('oswp://'))
+    expect(response.status).toBe(200)
+  })
+
+  it.each([
+    'otherapp://',
+    'exp://192.168.1.2:8081',
+  ])('should reject the app scheme %s in production', async (origin) => {
+    jest.replaceProperty(env, 'NODE_ENV', 'production')
+    const response = await handler(signOutFromApp(origin))
+    expect(response.status).toBe(403)
   })
 
   it.each([

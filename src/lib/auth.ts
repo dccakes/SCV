@@ -3,6 +3,7 @@
 // plugins satisfy the interface at runtime. Track: https://github.com/better-auth/better-auth/issues/5637
 import { createHmac } from 'node:crypto'
 
+import { expo } from '@better-auth/expo'
 import { APIError, type BetterAuthPlugin, betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { nextCookies } from 'better-auth/next-js'
@@ -39,7 +40,10 @@ type EmailOtpApi = {
 const appBaseUrl = env.NEXT_PUBLIC_APP_URL ?? `http://localhost:${env.PORT ?? '3000'}`
 // URL.hostname retains the brackets around IPv6 addresses.
 const localTrustedHostnames = new Set(['127.0.0.1', '[::1]', 'localhost'])
+// URL scheme of the mobile app (`scheme` in apps/mobile/app.json).
+const MOBILE_APP_ORIGIN = 'oswp://'
 const staticTrustedOrigins = new Set([
+  MOBILE_APP_ORIGIN,
   'https://oswp.carvallo.io',
   'https://scv-teal.vercel.app',
   ...(env.VERCEL_URL ? [`https://${env.VERCEL_URL}`] : []),
@@ -223,6 +227,8 @@ export const auth = betterAuth({
   },
   plugins: [
     ...authPlugins,
+    // Lets the mobile app identify itself, since it cannot send a browser Origin.
+    expo() as unknown as BetterAuthPlugin,
     emailOTP({
       async sendVerificationOTP({ email, otp, type }) {
         await sendOtpEmail({ to: email, otp, type })
