@@ -124,7 +124,20 @@ export const bulkCreateHouseholdsSchema = z.object({
     .max(500, 'Cannot import more than 500 households at once'),
 })
 
+export const updateHouseholdDetailsSchema = baseHouseholdFields
+  .extend({ ...householdIdSchema.shape, primaryContactId: z.number().int().positive().optional() })
+  .strict()
+  .refine(
+    ({ email, phone, primaryContactId }) =>
+      (email === undefined && phone === undefined) || primaryContactId !== undefined,
+    {
+      message: 'Select a primary contact before editing contact details.',
+      path: ['primaryContactId'],
+    }
+  )
+
 // Export inferred types
+export type UpdateHouseholdDetailsInput = z.infer<typeof updateHouseholdDetailsSchema>
 export type GuestPartyInputSchemaInput = z.infer<typeof guestPartyInputSchema>
 export type GiftInputSchemaInput = z.infer<typeof giftInputSchema>
 export type CreateHouseholdSchemaInput = z.infer<typeof createHouseholdSchema>

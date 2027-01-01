@@ -57,6 +57,9 @@ describe('Shrek and Fiona seed fixture', () => {
     expect(fixture.wedding.groomFirstName).toBe('Shrek')
     expect(fixture.wedding.brideFirstName).toBe('Fiona')
 
+    expect(fixture.events).toContainEqual(
+      expect.objectContaining({ name: 'Swamp Ceremony', isWeddingEvent: true })
+    )
     expect(fixture.events.map((event) => event.name)).toEqual(
       expect.arrayContaining(['Swamp Ceremony', 'Welcome Feast', 'Morning-After Breakfast'])
     )

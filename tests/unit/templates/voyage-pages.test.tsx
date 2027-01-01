@@ -287,7 +287,7 @@ describe('Voyage multi-page guest journeys', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('uses the first event venue even when a later event is named Wedding Day', () => {
+  it('shows the Wedding Day venue when a welcome dinner was created first', () => {
     const data = {
       ...wedding,
       events: [
@@ -298,7 +298,7 @@ describe('Voyage multi-page guest journeys', () => {
 
     renderLocalized(<VoyageSaveTheDate weddingData={data} path='/w/couple' />)
 
-    expect(screen.getByText('The First Venue')).toBeInTheDocument()
-    expect(screen.queryByText('The Ceremony Hall')).not.toBeInTheDocument()
+    expect(screen.getByText('The Ceremony Hall')).toBeInTheDocument()
+    expect(screen.queryByText('The First Venue')).not.toBeInTheDocument()
   })
 })

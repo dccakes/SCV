@@ -147,6 +147,7 @@ export type WeddingPageData = {
     attire: string | null
     description: string | null
     weddingId: string
+    isWeddingEvent?: boolean
     collectRsvp: boolean
     questions: Question[]
   }>

@@ -257,6 +257,7 @@ async function seed() {
           id: event.id,
           weddingId: fixture.wedding.id,
           name: event.name,
+          isWeddingEvent: event.isWeddingEvent ?? false,
           date: new Date(event.date),
           startTime: event.startTime,
           endTime: event.endTime,

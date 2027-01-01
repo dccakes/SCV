@@ -422,6 +422,8 @@ model Event {
   description    String?
   collectRsvp    Boolean   @default(false)
   allowTagAlongs Boolean   @default(false)
+  // A partial unique index in the migration limits each wedding to one explicit choice.
+  isWeddingEvent Boolean   @default(false)
 
   // Relations
   invitations Invitation[] @relation(name: "Event_Invitations")

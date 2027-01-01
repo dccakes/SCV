@@ -21,6 +21,7 @@ import {
   updateWeddingSchema,
   weddingDetailsPatchSchema,
 } from '~/server/domains/wedding/wedding.validator'
+import { selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 export const weddingRouter = createTRPCRouter({
   /**
@@ -58,9 +59,8 @@ export const weddingRouter = createTRPCRouter({
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Wedding not found' })
     }
 
-    // TODO(review-quality): replace first-event fallback with explicit ceremony/primary-event lookup.
     const events = await eventService.getWeddingEvents(wedding.id)
-    const primaryEvent = events?.[0]
+    const primaryEvent = selectWeddingEvent(events ?? [])
     return {
       groomFirstName: wedding.groomFirstName,
       groomLastName: wedding.groomLastName,

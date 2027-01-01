@@ -4,13 +4,15 @@ import { buildSaveTheDateCalendarLinks } from '~/lib/website/calendar'
 
 type SaveTheDateCalendarProps = {
   coupleNames: string
-  events: ReadonlyArray<{ date: Date | null; venue: string | null }>
+  events: ReadonlyArray<{ date: Date | null }>
+  venue: string | null | undefined
   websiteUrl?: string
 }
 
 export function SaveTheDateCalendar({
   coupleNames,
   events,
+  venue,
   websiteUrl,
 }: Readonly<SaveTheDateCalendarProps>) {
   const t = useTranslations('invite')
@@ -18,7 +20,7 @@ export function SaveTheDateCalendar({
   const links = buildSaveTheDateCalendarLinks({
     title: t('calendarTitle', { coupleNames }),
     description: websiteUrl ? `${description} ${websiteUrl}` : description,
-    location: events[0]?.venue ?? undefined,
+    location: venue ?? undefined,
     events,
   })
 

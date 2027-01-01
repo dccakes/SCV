@@ -59,14 +59,25 @@ const renamedCeremony = {
       startTime: '15:00',
       venue: 'Old Oak Grove',
     },
-    { name: 'Wedding Day', date: new Date('2027-05-31'), venue: 'The Inn' },
+  ],
+}
+
+const weddingAfterCeremony = {
+  ...renamedCeremony,
+  date: { standardFormat: 'May 31, 2027', numberFormat: '05.31.2027' },
+  events: [
+    ...renamedCeremony.events,
+    { name: 'Wedding Day', date: new Date('2027-05-31'), startTime: '17:00', venue: 'The Inn' },
   ],
 }
 
 const datedWedding = {
   ...baseWedding,
   website: { ...baseWedding.website, url: 'https://example.com/w/x', isRsvpEnabled: true },
-  events: [{ date: new Date('2027-05-30T00:00:00Z'), venue: 'Garden' }],
+  events: [
+    { name: 'Welcome Dinner', date: new Date('2027-05-29'), venue: 'Terrace' },
+    { name: 'Ceremony', date: new Date('2027-05-30'), venue: 'Garden' },
+  ],
 }
 
 const saveTheDateComponents = [
@@ -76,9 +87,10 @@ const saveTheDateComponents = [
 ] as const
 
 describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component) => {
-  it('shows the renamed first event venue even if a later event is named Wedding Day', () => {
-    render(<Component path='/w/x' weddingData={renamedCeremony as never} />)
-    expect(screen.getByText('Old Oak Grove')).toBeInTheDocument()
+  it('should show the Wedding Day venue when a renamed ceremony was created first', () => {
+    render(<Component path='/w/x' weddingData={weddingAfterCeremony as never} />)
+    expect(screen.getByText('The Inn')).toBeInTheDocument()
+    expect(screen.queryByText('Old Oak Grove')).not.toBeInTheDocument()
   })
 
   it('renders couple names in the configured order', () => {
@@ -103,6 +115,8 @@ describe.each(saveTheDateComponents)('%s Save the Date copy', (_name, Component)
     const google = new URL(
       screen.getByRole<HTMLAnchorElement>('link', { name: 'Google Calendar' }).href
     )
+    expect(google.searchParams.get('location')).toBe('Garden')
+    expect(google.searchParams.get('dates')).toBe('20270529/20270531')
     expect(google.searchParams.get('text')).toBe('Boda de Jane & John')
     expect(google.searchParams.get('details')).toContain('https://example.com/w/x')
     expect(screen.getByRole('link', { name: 'Confirmar asistencia' })).toHaveAttribute(
@@ -198,11 +212,16 @@ describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => 
   })
 
   it('keeps the couple’s name and time preferences in Spanish', () => {
-    const weddingData = { ...renamedCeremony, nameOrder: 'GROOM_FIRST', timeFormat: 'TWELVE_HOUR' }
+    const weddingData = {
+      ...weddingAfterCeremony,
+      nameOrder: 'GROOM_FIRST',
+      timeFormat: 'TWELVE_HOUR',
+    }
     const { container } = render(<Component path='/w/x' weddingData={weddingData as never} />, 'es')
     expect(container).toHaveTextContent(/John Doe\s*y\s*Jane Smith/)
-    expect(container).toHaveTextContent('3:00 PM')
-    expect(container).toHaveTextContent('30 de mayo de 2027')
+    expect(container).toHaveTextContent('5:00 PM')
+    expect(container).toHaveTextContent('31 de mayo de 2027')
+    expect(container).toHaveTextContent('The Inn')
   })
 
   it('should translate the invitation while keeping the couple’s message', () => {
@@ -214,21 +233,21 @@ describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => 
     expect(screen.getByRole('link', { name: 'Confirmar asistencia' })).toBeInTheDocument()
   })
 
-  it('shows one date and the time and venue of the first-created event', () => {
+  it('shows one date and the time and venue of Wedding Day even after an earlier event', () => {
     const weddingData = {
       ...baseWedding,
       events: [
         {
-          name: 'Ceremony',
-          date: new Date('2027-05-30T12:00:00Z'),
-          startTime: '14:00',
-          venue: 'Garden',
+          name: 'Welcome Dinner',
+          date: new Date('2027-05-29'),
+          startTime: '17:00',
+          venue: 'Ballroom',
         },
         {
           name: 'Wedding Day',
-          date: new Date('2027-05-31T12:00:00Z'),
-          startTime: '17:00',
-          venue: 'Ballroom',
+          date: new Date('2027-05-30'),
+          startTime: '14:00',
+          venue: 'Garden',
         },
       ],
     }
@@ -238,7 +257,7 @@ describe.each(invitationComponents)('%s Invitation copy', (_name, Component) => 
     expect(screen.getByText('May 30, 2027')).toBeInTheDocument()
     expect(screen.getByText(/14:00/)).toBeInTheDocument()
     expect(screen.getByText('Garden')).toBeInTheDocument()
-    expect(screen.queryByText(/May 31|17:00|Ballroom/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/May 29|17:00|Ballroom/)).not.toBeInTheDocument()
   })
 
   it('renders the couple-provided wording when present', () => {
