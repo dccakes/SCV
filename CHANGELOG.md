@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.6.0](https://github.com/dccakes/SCV/compare/oswp-v0.5.0...oswp-v0.6.0) (2027-01-02)
+
+
+### Features
+
+* add save-the-date RSVP and consistent event details ([#339](https://github.com/dccakes/SCV/issues/339)) ([0202eaf](https://github.com/dccakes/SCV/commit/0202eafa568b65d60ba17c214172edef8f65f22b))
+* **authz:** make the viewer role a working read-only role ([#384](https://github.com/dccakes/SCV/issues/384)) ([def130f](https://github.com/dccakes/SCV/commit/def130fc540cd8d745b2c15c07c9bdb352a324ae))
+* **mobile:** add an Android app for couples built around Etta ([#381](https://github.com/dccakes/SCV/issues/381)) ([84f6b50](https://github.com/dccakes/SCV/commit/84f6b50434c0d565e66b6ed4da94c2e68ced4418))
+* **mood-board:** let couples collect and share wedding inspiration ([#379](https://github.com/dccakes/SCV/issues/379)) ([bb5b703](https://github.com/dccakes/SCV/commit/bb5b70333c1e884971de0e58bb398869c6514159))
+* **self-fill:** add household notes and refine event layouts ([#333](https://github.com/dccakes/SCV/issues/333)) ([641284b](https://github.com/dccakes/SCV/commit/641284b15a11ed7a239e5c865595a27e1bd92c37))
+* **wedding:** honor display preferences and Etta name ordering ([#337](https://github.com/dccakes/SCV/issues/337)) ([831dbba](https://github.com/dccakes/SCV/commit/831dbba7ba0c2d31364d3749d6caa14de55d1559))
+* **wedding:** persist couple name order and event time format ([#364](https://github.com/dccakes/SCV/issues/364)) ([5b78809](https://github.com/dccakes/SCV/commit/5b7880925daa961d4c02e1fe4db94c8686d7791b))
+* **workspaces:** support switching between wedding workspaces ([#328](https://github.com/dccakes/SCV/issues/328)) ([1458dc0](https://github.com/dccakes/SCV/commit/1458dc04a95b0d5f024d05886668ba0aa60b2317))
+
+
+### Bug Fixes
+
+* **auth:** preserve callback URLs through email verification ([#331](https://github.com/dccakes/SCV/issues/331)) ([845e0f5](https://github.com/dccakes/SCV/commit/845e0f59a7db6e39ac2feb531d29fe8cf580833f))
+* **auth:** trust local browser origins for auth requests ([#327](https://github.com/dccakes/SCV/issues/327)) ([f943d3c](https://github.com/dccakes/SCV/commit/f943d3ca58be8826e8e9e1df0cf383fa4ac8f8a5))
+* **communication-log:** hide stale RSVPs after invitation changes and refresh the log ([#322](https://github.com/dccakes/SCV/issues/322)) ([b0c1b4d](https://github.com/dccakes/SCV/commit/b0c1b4dca70cff5c61c53db8f88087575202b9bb))
+* **forms:** show errors on invalid forms instead of freezing ([#378](https://github.com/dccakes/SCV/issues/378)) ([ac6a1d1](https://github.com/dccakes/SCV/commit/ac6a1d141683782efd723294d544159976e9c38b))
+* **rsvp:** validate question and option ownership during submission ([#332](https://github.com/dccakes/SCV/issues/332)) ([da66723](https://github.com/dccakes/SCV/commit/da667236b1b2569b18e5c293df354b2550086c2b))
+* **vendors:** enforce image ownership checks ([#334](https://github.com/dccakes/SCV/issues/334)) ([4be428f](https://github.com/dccakes/SCV/commit/4be428fc1d9aa6c172b39463fdad80f11b839480))
+* **website:** show real previews for shared wedding links and pin Node 22 ([#375](https://github.com/dccakes/SCV/issues/375)) ([969e8a0](https://github.com/dccakes/SCV/commit/969e8a09e4ee96a9525bf64cc0d8bc3315625aba))
+
+
+### Documentation
+
+* **license:** align all license copy with AGPL-3.0 and add attribution terms ([#347](https://github.com/dccakes/SCV/issues/347)) ([bf0eee3](https://github.com/dccakes/SCV/commit/bf0eee37819ff788d53c7e0c7d3efe1b66edd1a5))
+* make AGENTS.md the single source of truth for agents ([#376](https://github.com/dccakes/SCV/issues/376)) ([6c7022e](https://github.com/dccakes/SCV/commit/6c7022ebd88a72e78f07a8e57e6d9027f59abf4b))
+
 ## [0.5.0](https://github.com/dccakes/SCV/compare/oswp-v0.4.0...oswp-v0.5.0) (2026-12-06)
 
 
