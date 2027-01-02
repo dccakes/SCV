@@ -19,6 +19,7 @@ const repo = new GuestRepository(null as never)
 const mockRepo = repo as unknown as {
   findById: jest.Mock
   updateTags: jest.Mock
+  tagsBelongToWedding: jest.Mock
   belongsToWedding: jest.Mock
 }
 
@@ -36,6 +37,10 @@ describe('GuestService', () => {
     const weddingId = 'wedding-123'
     const guestId = 1
     const tagIds = ['tag-1', 'tag-2']
+
+    beforeEach(() => {
+      mockRepo.tagsBelongToWedding.mockResolvedValue(true)
+    })
 
     it('checks guest update permission', async () => {
       mockRepo.findById.mockResolvedValue({ id: guestId, weddingId })

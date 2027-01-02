@@ -323,6 +323,23 @@ describe('CommunicationLogService', () => {
   })
 
   describe('addNote', () => {
+    beforeEach(() => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+    })
+
+    it('should reject a note for a household in another wedding', async () => {
+      mockHouseholdFindFirst.mockResolvedValue(null)
+
+      await expect(
+        service.addNote(actorContext, 'wedding-1', 'household-other', 'Hello')
+      ).rejects.toThrow('Household does not belong to your wedding')
+
+      expect(mockHouseholdFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'household-other', weddingId: 'wedding-1' } })
+      )
+      expect(mockCreate).not.toHaveBeenCalled()
+    })
+
     it('creates a note with couple actorType', async () => {
       const mockNote = {
         id: 'note-1',

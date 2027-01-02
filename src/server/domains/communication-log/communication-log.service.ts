@@ -37,17 +37,7 @@ export class CommunicationLogService {
   ): Promise<CommunicationLogEntry[]> {
     requirePermission(ctx, { guest: ['read'] })
 
-    // Verify household belongs to the active wedding
-    const household = await this.db.household.findFirst({
-      where: { id: householdId, weddingId },
-      select: { id: true },
-    })
-    if (!household) {
-      throw new TRPCError({
-        code: 'FORBIDDEN',
-        message: 'Household does not belong to your wedding',
-      })
-    }
+    await this.assertHouseholdInWedding(householdId, weddingId)
 
     const [notes, invitations, gifts] = await Promise.all([
       this.repository.findByHouseholdId(householdId),
@@ -137,8 +127,8 @@ export class CommunicationLogService {
   ): Promise<HouseholdNote> {
     requirePermission(ctx, { guest: ['update'] })
 
-    // weddingId is from the auth session; FK constraints on HouseholdNote ensure
-    // both householdId and weddingId are valid references
+    await this.assertHouseholdInWedding(householdId, weddingId)
+
     return this.repository.create({
       householdId,
       weddingId,
@@ -162,6 +152,19 @@ export class CommunicationLogService {
     }
 
     return this.repository.delete(noteId)
+  }
+
+  private async assertHouseholdInWedding(householdId: string, weddingId: string): Promise<void> {
+    const household = await this.db.household.findFirst({
+      where: { id: householdId, weddingId },
+      select: { id: true },
+    })
+    if (!household) {
+      throw new TRPCError({
+        code: 'FORBIDDEN',
+        message: 'Household does not belong to your wedding',
+      })
+    }
   }
 
   /**

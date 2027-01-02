@@ -8,6 +8,7 @@
 import { TRPCError } from '@trpc/server'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
+import { GuestTagsNotFoundError } from '~/server/domains/guest/guest.errors'
 import type { GuestRepository } from '~/server/domains/guest/guest.repository'
 import type { Guest, GuestWithInvitations } from '~/server/domains/guest/guest.types'
 
@@ -198,6 +199,9 @@ export class GuestService {
   ): Promise<void> {
     this.requireGuestPermission(ctx, 'update')
     await this.assertGuestInWedding(guestId, weddingId)
+    if (!(await this.guestRepository.tagsBelongToWedding(tagIds, weddingId))) {
+      throw new GuestTagsNotFoundError()
+    }
     await this.guestRepository.updateTags(guestId, tagIds)
   }
 

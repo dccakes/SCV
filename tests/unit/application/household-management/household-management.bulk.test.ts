@@ -22,6 +22,7 @@ import {
   mockBelongsToWedding as mockGuestBelongsToWedding,
   mockCreate as mockGuestCreate,
   mockFindByIdWithInvitations as mockGuestFindByIdWithInvitations,
+  mockTagsBelongToWedding,
   resetMocks as resetGuestMocks,
 } from '~/server/domains/guest/guest.repository'
 import {
@@ -135,6 +136,7 @@ describe('HouseholdManagementService.bulkCreateHouseholds()', () => {
     mockRequirePermission.mockReturnValue({ organizationId: 'org-1', role: 'admin' })
     mockGuestBelongsToWeddingFn.mockResolvedValue(true)
     mockEventBelongsToWeddingFn.mockResolvedValue(true)
+    ;(mockTagsBelongToWedding as jest.Mock).mockResolvedValue(true)
 
     mockCreateWithGifts.mockResolvedValue(mockCreatedHousehold)
     mockGuestCreate.mockResolvedValue(mockCreatedGuest)
@@ -245,6 +247,19 @@ describe('HouseholdManagementService.bulkCreateHouseholds()', () => {
       await expect(
         service.bulkCreateHouseholds(actorContext, 'wedding-123', [SINGLE_GUEST_HOUSEHOLD])
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    })
+
+    it('should skip a household whose tag is from another wedding and import the rest', async () => {
+      ;(mockTagsBelongToWedding as jest.Mock)
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true)
+
+      const result = await service.bulkCreateHouseholds(actorContext, 'wedding-123', [
+        SINGLE_GUEST_HOUSEHOLD,
+        SECOND_HOUSEHOLD,
+      ])
+
+      expect(result).toEqual({ created: 1, failed: 1 })
     })
 
     it('should count the second household as failed when household creation returns null', async () => {

@@ -22,7 +22,9 @@ import {
   mockFindByWeddingId,
   mockGuest,
   mockGuestWithInvitations,
+  mockTagsBelongToWedding,
   mockUpdate,
+  mockUpdateTags,
   mockUpsert,
   resetMocks,
 } from '~/server/domains/guest/guest.repository'
@@ -38,6 +40,8 @@ const mockUpsertFn = mockUpsert as jest.Mock
 const mockUpdateFn = mockUpdate as jest.Mock
 const mockDeleteFn = mockDelete as jest.Mock
 const mockDeleteManyFn = mockDeleteMany as jest.Mock
+const mockTagsBelongToWeddingFn = mockTagsBelongToWedding as jest.Mock
+const mockUpdateTagsFn = mockUpdateTags as jest.Mock
 const mockRequirePermission = requirePermission as jest.Mock
 
 describe('GuestService', () => {
@@ -249,6 +253,28 @@ describe('GuestService', () => {
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
       expect(mockUpdateFn).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('updateGuestTags', () => {
+    it("should save tags from the guest's wedding", async () => {
+      mockFindByIdFn.mockResolvedValue(mockGuest)
+      mockTagsBelongToWeddingFn.mockResolvedValue(true)
+
+      await guestService.updateGuestTags(actorContext, 'wedding-123', 1, ['tag-1'])
+
+      expect(mockUpdateTagsFn).toHaveBeenCalledWith(1, ['tag-1'])
+    })
+
+    it('should reject tags from another wedding and keep the current ones', async () => {
+      mockFindByIdFn.mockResolvedValue(mockGuest)
+      mockTagsBelongToWeddingFn.mockResolvedValue(false)
+
+      await expect(
+        guestService.updateGuestTags(actorContext, 'wedding-123', 1, ['other-tag'])
+      ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
+
+      expect(mockUpdateTagsFn).not.toHaveBeenCalled()
     })
   })
 

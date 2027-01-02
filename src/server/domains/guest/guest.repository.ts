@@ -210,6 +210,18 @@ export class GuestRepository {
   }
 
   /**
+   * Check that every tag exists in a wedding
+   */
+  async tagsBelongToWedding(tagIds: string[], weddingId: string): Promise<boolean> {
+    const uniqueTagIds = [...new Set(tagIds)]
+    if (uniqueTagIds.length === 0) return true
+    const count = await this.db.guestTag.count({
+      where: { weddingId, id: { in: uniqueTagIds } },
+    })
+    return count === uniqueTagIds.length
+  }
+
+  /**
    * Update guest tags
    * Replaces all existing tags with the provided list
    */
