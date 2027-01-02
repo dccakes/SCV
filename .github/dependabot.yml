@@ -3,12 +3,24 @@ version: 2
 updates:
   - package-ecosystem: uv
     directory: /
+    open-pull-requests-limit: 1
     schedule:
       interval: weekly
   - package-ecosystem: npm
     directory: /
+    # Security updates have a separate GitHub-managed limit.
+    open-pull-requests-limit: 2
     schedule:
       interval: weekly
+    ignore:
+      # Prisma 8 requires replacing prisma generate and migrating the client.
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+      # Keep the API, SDK and 0.x exporters on compatible lines until the SDK 3 migration.
+      - dependency-name: "@opentelemetry/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       react-family:
         patterns:
