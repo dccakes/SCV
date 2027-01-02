@@ -7,9 +7,8 @@ import { useInvitationLabels } from '~/templates/use-invitation-labels'
 const headingFont = 'font-[family-name:var(--tpl-heading-font)]'
 
 export function AureliaInvitation({ weddingData, path }: Readonly<TemplateSurfaceProps>) {
-  const { t, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
+  const { t, weddingEvent, dateLabel, rsvpLabel } = useInvitationLabels(weddingData)
   const { website } = weddingData
-  const weddingEvent = weddingData.events[0]
   const copy = weddingData.invitation
   const [firstName, secondName] = formatCoupleFullNames(weddingData)
 

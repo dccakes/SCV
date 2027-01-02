@@ -83,6 +83,47 @@ describe('EventManagementService', () => {
     service = new EventManagementService(repo, mockDb as never)
   })
 
+  it.each([
+    '2035-06-12',
+    '2035-06-12T00:00:00+12:00',
+  ])('should store the chosen calendar day at UTC midnight when creating an event with %s', async (date) => {
+    mockDb._tx.event.create.mockResolvedValue(mockEvent)
+    mockDb._tx.guest.findMany.mockResolvedValue([])
+
+    await service.createEvent(actorContext, 'wedding-123', {
+      eventName: 'Ceremony',
+      date,
+      collectRsvp: false,
+      allowTagAlongs: false,
+    })
+
+    expect(mockDb._tx.event.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ date: new Date('2035-06-12T00:00:00Z') }),
+      })
+    )
+  })
+
+  it.each([
+    '2035-06-12',
+    '2035-06-12T22:00:00-07:00',
+  ])('should store the chosen calendar day at UTC midnight when updating an event with %s', async (date) => {
+    mockDb._tx.event.findUnique.mockResolvedValue(mockEvent)
+    mockDb._tx.event.update.mockResolvedValue(mockEvent)
+
+    await service.updateEvent(actorContext, 'wedding-123', {
+      eventId: 'event-123',
+      eventName: 'Ceremony',
+      date,
+    })
+
+    expect(mockDb._tx.event.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ date: new Date('2035-06-12T00:00:00Z') }),
+      })
+    )
+  })
+
   it('requires event create permission before creating', async () => {
     mockDb._tx.event.create.mockResolvedValue(mockEvent)
     mockDb._tx.guest.findMany.mockResolvedValue([])

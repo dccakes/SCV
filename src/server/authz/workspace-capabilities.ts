@@ -6,6 +6,7 @@ export type WorkspaceCapabilities = {
   canManageMembers: boolean
   canSendInvites: boolean
   canViewPlanning: boolean
+  canEditPlanning: boolean
 }
 
 const EMPTY_CAPABILITIES: WorkspaceCapabilities = {
@@ -13,6 +14,7 @@ const EMPTY_CAPABILITIES: WorkspaceCapabilities = {
   canManageMembers: false,
   canSendInvites: false,
   canViewPlanning: false,
+  canEditPlanning: false,
 }
 
 export function readWorkspaceCapabilities(role: string | null | undefined): WorkspaceCapabilities {
@@ -32,6 +34,7 @@ export function readWorkspaceCapabilities(role: string | null | undefined): Work
     canManageMembers: can({ member: ['update'] }),
     canSendInvites: can({ guest_invitation: ['send'] }),
     canViewPlanning: can({ wedding: ['read'] }),
+    canEditPlanning: can({ wedding: ['update'] }),
   }
 }
 
@@ -43,7 +46,7 @@ export type HomeView = 'marketing' | 'app'
  * fresh self-signups that have no workspace yet.
  *
  * Marketing for everyone else:
- * - members whose role can't view planning (viewers);
+ * - members whose role can't view planning (unrecognised or legacy roles);
  * - users with no workspace who still have a wedding link (`UserWedding`), such
  *   as a co-planner removed from the workspace: removal deletes the membership
  *   but not the link, and wedding creation refuses users who already have one,

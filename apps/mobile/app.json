@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "OSWP",
+    "slug": "oswp",
+    "version": "0.1.1",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "oswp",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "ios"],
+    "android": {
+      "package": "io.carvallo.oswp",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#2E5B4F",
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-foreground.png"
+      },
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
+      "expo-web-browser",
+      "expo-status-bar",
+      [
+        "expo-font",
+        {
+          "fonts": ["./assets/fonts/InstrumentSerif-Regular.ttf"]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FAF8F5",
+          "image": "./assets/splash.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#141312",
+            "image": "./assets/splash.png"
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos to share with Etta.",
+          "cameraPermission": "Take a photo to share with Etta.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": ["text/plain", "image/*"],
+            "multipleShareMimeTypes": ["image/*"]
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

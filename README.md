@@ -197,6 +197,8 @@ components/           # React components
 tests/
 ├── db/               # Repository tests on a real Postgres
 └── unit/             # Jest unit tests
+
+apps/mobile/          # Android app (Expo), see apps/mobile/README.md
 ```
 
 See `AGENTS.md` for architecture guidelines and development rules.

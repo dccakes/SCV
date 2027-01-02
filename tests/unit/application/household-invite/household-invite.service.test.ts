@@ -62,7 +62,13 @@ const inviteHousehold = {
     brideFirstName: 'Hermione',
     brideLastName: 'Granger',
     nameOrder: 'BRIDE_FIRST',
-    events: [{ date: new Date('2027-05-30T12:00:00.000Z'), venue: 'Hogsmeade, Scotland' }],
+    events: [
+      {
+        name: 'Ceremony',
+        date: new Date('2027-05-30T12:00:00.000Z'),
+        venue: 'Hogsmeade, Scotland',
+      },
+    ],
   },
   guests: [
     {
@@ -129,8 +135,8 @@ describe('HouseholdInviteService', () => {
     })
   })
 
-  it('returns public couple names, date, and venue for a website slug without a code', async () => {
-    const weddingDate = new Date('2027-05-30T12:00:00.000Z')
+  it('uses Wedding Day for the public preview even when dinner was created first', async () => {
+    const weddingDate = new Date('2027-06-12')
     const db = createDb()
     db.website.findFirst.mockResolvedValue({
       wedding: {
@@ -138,8 +144,8 @@ describe('HouseholdInviteService', () => {
         brideFirstName: 'Laura',
         nameOrder: 'GROOM_FIRST',
         events: [
-          { date: weddingDate, venue: 'First-created event venue' },
-          { date: new Date('2027-05-29T12:00:00.000Z'), venue: 'Wedding Day venue' },
+          { name: 'Welcome Dinner', date: new Date('2027-06-11'), venue: 'Terrace' },
+          { name: 'Wedding Day', date: weddingDate, venue: 'Villa' },
         ],
       },
     })
@@ -150,38 +156,18 @@ describe('HouseholdInviteService', () => {
       brideFirstName: 'Laura',
       nameOrder: 'GROOM_FIRST',
       date: weddingDate,
-      venue: 'First-created event venue',
-    })
-    expect(db.website.findFirst).toHaveBeenCalledWith({
-      where: { subUrl: 'harry-and-hermione' },
-      select: {
-        wedding: {
-          select: {
-            groomFirstName: true,
-            brideFirstName: true,
-            nameOrder: true,
-            events: {
-              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-              take: 1,
-              select: { date: true, venue: true },
-            },
-          },
-        },
-      },
+      venue: 'Villa',
     })
   })
 
-  it('uses null date and venue when the first-created event has neither, even if a later Wedding Day event does', async () => {
+  it('keeps the name order and omits missing wedding details', async () => {
     const db = createDb()
     db.website.findFirst.mockResolvedValue({
       wedding: {
         groomFirstName: 'Diego',
         brideFirstName: 'Laura',
         nameOrder: 'BRIDE_FIRST',
-        events: [
-          { date: null, venue: null },
-          { date: new Date('2027-05-30T12:00:00.000Z'), venue: 'Wedding Day venue' },
-        ],
+        events: [],
       },
     })
     const service = new HouseholdInviteService(db as never)
@@ -201,51 +187,6 @@ describe('HouseholdInviteService', () => {
     const service = new HouseholdInviteService(db as never)
 
     await expect(service.getPublicWeddingSummary('unknown-slug')).resolves.toBeNull()
-  })
-
-  it('uses the first-created event for wedding details while retaining every event for the calendar', async () => {
-    const firstEvent = {
-      name: 'Welcome Dinner',
-      date: new Date('2027-06-14T12:00:00.000Z'),
-      venue: 'First-created venue',
-    }
-    const laterWeddingDay = {
-      name: 'Wedding Day',
-      date: new Date('2027-06-12T12:00:00.000Z'),
-      venue: 'Wedding Day venue',
-    }
-    const db = createDb()
-    db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123', templateId: null })
-    db.household.findFirst.mockResolvedValue({
-      ...inviteHousehold,
-      wedding: {
-        ...inviteHousehold.wedding,
-        events: [firstEvent, laterWeddingDay],
-      },
-    })
-    const service = new HouseholdInviteService(db as never)
-
-    const inviteData = await service.getInviteData('harry-and-hermione', INVITE_CODE)
-
-    expect(inviteData?.wedding).toMatchObject({
-      date: firstEvent.date,
-      venue: firstEvent.venue,
-    })
-    expect(inviteData?.events).toEqual([firstEvent, laterWeddingDay])
-    expect(db.household.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        select: expect.objectContaining({
-          wedding: expect.objectContaining({
-            select: expect.objectContaining({
-              events: {
-                orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-                select: { name: true, date: true, venue: true },
-              },
-            }),
-          }),
-        }),
-      })
-    )
   })
 
   it('keeps the full event list when the first-created event has no date or venue', async () => {
@@ -268,7 +209,10 @@ describe('HouseholdInviteService', () => {
 
     const inviteData = await service.getInviteData('harry-and-hermione', INVITE_CODE)
 
-    expect(inviteData?.wedding).toMatchObject({ date: null, venue: null })
+    expect(inviteData?.wedding).toMatchObject({
+      date: laterWeddingDay.date,
+      venue: laterWeddingDay.venue,
+    })
     expect(inviteData?.events).toEqual([firstEvent, laterWeddingDay])
   })
 
@@ -297,6 +241,26 @@ describe('HouseholdInviteService', () => {
       eyebrow: "You're Invited",
       message: 'Join us in Puebla.',
     })
+  })
+
+  it.each([
+    'Wedding Day',
+    'Ceremony',
+  ])('uses %s for household details and keeps every event for the calendar', async (name) => {
+    const dinner = { name: 'Welcome Dinner', date: new Date('2027-06-11'), venue: 'Terrace' }
+    const wedding = { name, date: new Date('2027-06-12'), venue: 'Villa' }
+    const db = createDb()
+    db.website.findFirst.mockResolvedValue({ weddingId: 'wedding-123', templateId: null })
+    db.household.findFirst.mockResolvedValue({
+      ...inviteHousehold,
+      wedding: { ...inviteHousehold.wedding, events: [dinner, wedding] },
+    })
+    const service = new HouseholdInviteService(db as never)
+
+    const inviteData = await service.getInviteData('harry-and-hermione', INVITE_CODE)
+
+    expect(inviteData?.wedding).toMatchObject({ date: wedding.date, venue: wedding.venue })
+    expect(inviteData?.events).toEqual([dinner, wedding])
   })
 
   it('ignores Save the Date copy that is present but disabled', async () => {

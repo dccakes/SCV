@@ -102,9 +102,23 @@ describe('websiteRouter', () => {
   })
 
   describe('getByUserId', () => {
-    it('should throw FORBIDDEN for viewer role', async () => {
-      const caller = makeAuthCaller('user-123', 'wedding-123', 'viewer')
-      await expect(caller.getByUserId()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    it.each([
+      'viewer',
+      'member',
+      'owner',
+    ])('returns the website to a %s without the password hash', async (role) => {
+      mockGetByWeddingId.mockResolvedValue({
+        id: 'website-123',
+        isPasswordEnabled: true,
+        password: 'scrypt-hash',
+      })
+
+      const caller = makeAuthCaller('user-123', 'wedding-123', role)
+      await expect(caller.getByUserId()).resolves.toEqual({
+        id: 'website-123',
+        isPasswordEnabled: true,
+        password: null,
+      })
     })
 
     it('returns the active wedding website for owner role', async () => {
@@ -115,6 +129,7 @@ describe('websiteRouter', () => {
       await expect(caller.getByUserId()).resolves.toEqual({
         id: 'website-123',
         weddingId: 'wedding-123',
+        password: null,
       })
       expect(mockGetByWeddingId).toHaveBeenCalledWith('wedding-123')
     })

@@ -51,7 +51,7 @@ beforeEach(() => {
   )
 })
 
-function submitSpanishRegistration(email = 'ana@example.test') {
+function submitSpanishRegistration(email = 'ana@example.test', notes = '') {
   mockTranslate.mockImplementation(
     createTranslator({ locale: 'es', messages: es, namespace: 'join' })
   )
@@ -65,8 +65,17 @@ function submitSpanishRegistration(email = 'ana@example.test') {
   fireEvent.change(screen.getByLabelText(/^Correo electrónico/), {
     target: { value: email },
   })
+  fireEvent.change(screen.getByLabelText(/^Otros miembros del hogar/), {
+    target: { value: notes },
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Agrégame a la lista' }))
 }
+
+it('should show a Spanish validation error for oversized household notes', async () => {
+  submitSpanishRegistration('ana@example.test', 'a'.repeat(1001))
+  expect(await screen.findByText(es.join.notesTooLong)).toBeInTheDocument()
+  expect(mockRegister).not.toHaveBeenCalled()
+})
 
 it('shows a translated field error for an incomplete email address', async () => {
   submitSpanishRegistration('ana@example')

@@ -1,5 +1,5 @@
 import * as dns from 'node:dns/promises'
-import { fetchWebsiteImages } from '~/server/infrastructure/scraper/website-images'
+import { fetchPageImages, fetchWebsiteImages } from '~/server/infrastructure/scraper/website-images'
 
 // Prevent real undici Agent instances from creating open handles in the jsdom environment.
 // The implementation creates Agents for SSRF-safe dispatching, but tests mock global.fetch
@@ -7,6 +7,7 @@ import { fetchWebsiteImages } from '~/server/infrastructure/scraper/website-imag
 jest.mock('undici', () => ({
   Agent: jest.fn().mockImplementation(() => ({
     close: jest.fn().mockResolvedValue(undefined),
+    destroy: jest.fn().mockResolvedValue(undefined),
   })),
 }))
 
@@ -702,5 +703,57 @@ describe('fetchWebsiteImages', () => {
     expect(result.indexOf('https://example.com/images/bodas.jpg')).toBeLessThan(
       result.indexOf('https://example.com/images/galeria.jpg')
     )
+  })
+})
+
+describe('fetchPageImages', () => {
+  beforeEach(() => {
+    mockFetch.mockReset()
+    mockLookup.mockReset()
+    mockLookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }])
+  })
+
+  it('should return the images on the page itself, share image first', async () => {
+    mockHtmlResponse(
+      `<meta property="og:image" content="https://cdn.example.com/share?id=9">
+       <img src="/table.jpg"><a href="/gallery">Gallery</a>`
+    )
+
+    expect(await fetchPageImages('https://example.com/post')).toEqual([
+      'https://cdn.example.com/share?id=9',
+      'https://example.com/table.jpg',
+    ])
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('should return a link to an image as is', async () => {
+    expect(await fetchPageImages('https://example.com/table.jpg?w=900')).toEqual([
+      'https://example.com/table.jpg?w=900',
+    ])
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('should return nothing for an unsafe or unreachable page', async () => {
+    mockFetch.mockRejectedValue(new Error('offline'))
+
+    expect(await fetchPageImages('http://localhost/post')).toEqual([])
+    expect(await fetchPageImages('https://example.com/post')).toEqual([])
+  })
+
+  it('should return each photo once, in its largest size', async () => {
+    mockHtmlResponse(
+      `<meta property="og:image" content="https://cdn.example.com/arch.jpg?resize=600">
+       <img src="https://cdn.example.com/arch.jpg"
+            srcset="https://cdn.example.com/arch.jpg?resize=400 400w, https://cdn.example.com/arch.jpg?resize=800 800w">
+       <img srcset="/table-300x200.jpg 300w, /table-1024x683.jpg 1024w">
+       <img src="/photo.jpg?id=1"><img src="/photo.jpg?id=2">`
+    )
+
+    expect(await fetchPageImages('https://example.com/post')).toEqual([
+      'https://cdn.example.com/arch.jpg',
+      'https://example.com/table-1024x683.jpg',
+      'https://example.com/photo.jpg?id=1',
+      'https://example.com/photo.jpg?id=2',
+    ])
   })
 })

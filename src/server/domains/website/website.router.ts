@@ -11,6 +11,7 @@ import { websiteManagementService } from '~/server/application/website-managemen
 import { requireActiveWeddingId } from '~/server/authz/active-wedding'
 import { requirePermission } from '~/server/authz/permission-checker'
 import { websiteService } from '~/server/domains/website'
+import type { WebsiteWithComputedUrl } from '~/server/domains/website/website.types'
 import {
   createWebsiteSchema,
   fetchWeddingDataSchema,
@@ -107,10 +108,13 @@ export const websiteRouter = createTRPCRouter({
   /**
    * Get website for current user's wedding
    */
-  getByUserId: protectedProcedure.query(async ({ ctx }) => {
+  getByUserId: protectedProcedure.query(async ({ ctx }): Promise<WebsiteWithComputedUrl | null> => {
     requirePermission(ctx.authz, { website: ['read'] })
     const weddingId = requireActiveWeddingId(ctx.auth.activeWeddingId)
-    return websiteService.getByWeddingId(weddingId)
+    const website = await websiteService.getByWeddingId(weddingId)
+
+    // Nobody needs the password hash in the browser: isPasswordEnabled is enough to show the state.
+    return website && { ...website, password: null }
   }),
 
   /**

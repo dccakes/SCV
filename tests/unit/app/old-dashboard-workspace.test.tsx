@@ -15,15 +15,30 @@ jest.mock('@aws-sdk/client-s3', () => ({
 jest.mock('next/headers', () => ({ headers: jest.fn() }))
 jest.mock('~/components/old_dashboard', () => jest.fn())
 const mockCaller = jest.fn()
+const mockGetWorkspace = jest.fn()
+jest.mock('next/navigation', () => ({
+  redirect: (path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`)
+  },
+}))
 jest.mock('~/trpc/server', () => ({
   api: {
     dashboard: { getForActiveWorkspace: async () => ({}) },
-    wedding: { getWorkspace: async () => ({ weddingId: 'a' }) },
+    wedding: { getWorkspace: () => mockGetWorkspace() },
   },
   createWorkspaceCaller: (id: string) => mockCaller(id),
 }))
 
 import DashboardPage from '~/app/old_dashboard/page'
+
+beforeEach(() => {
+  mockGetWorkspace.mockResolvedValue({ weddingId: 'a', capabilities: { canEditPlanning: true } })
+})
+
+it('sends view-only users to the current dashboard', async () => {
+  mockGetWorkspace.mockResolvedValue({ weddingId: 'a', capabilities: { canEditPlanning: false } })
+  await expect(DashboardPage()).rejects.toThrow('NEXT_REDIRECT:/dashboard')
+})
 
 it('rejects stale photo actions before writing to storage', async () => {
   mockCaller.mockResolvedValue(null)

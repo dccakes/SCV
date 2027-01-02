@@ -118,7 +118,7 @@ export class VendorService {
     weddingId: string,
     stars: number
   ): Promise<VendorRatingRecord> {
-    this.requireVendorPermission(ctx, 'read')
+    this.requireVendorPermission(ctx, 'update')
     await this.assertVendorOwnership(vendorId, weddingId)
     return this.vendorRepository.setRatingForUser(vendorId, ctx.userId, stars)
   }
@@ -467,7 +467,7 @@ export class VendorService {
     vendorId: string,
     weddingId: string
   ): Promise<string[]> {
-    this.requireVendorPermission(ctx, 'read')
+    this.requireVendorPermission(ctx, 'update')
     await this.assertVendorOwnership(vendorId, weddingId)
 
     const vendor = await this.vendorRepository.findByIdWithQuotes(vendorId)

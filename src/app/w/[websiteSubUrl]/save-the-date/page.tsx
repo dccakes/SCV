@@ -122,7 +122,7 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
   const lastEvent = datedEvents[datedEvents.length - 1]
   const formattedDate =
     firstEvent && lastEvent ? formatEventDateRange(firstEvent.date, lastEvent.date, locale) : null
-  const location = inviteData.events[0]?.venue ?? null
+  const location = inviteData.wedding.venue
 
   return (
     <TemplateThemeProvider template={template}>
@@ -191,7 +191,11 @@ export default async function SaveTheDatePage({ params, searchParams }: SaveTheD
                       {t('addToCalendar')}
                     </p>
                     <div className='flex justify-center sm:justify-start'>
-                      <SaveTheDateCalendar coupleNames={coupleNames} events={inviteData.events} />
+                      <SaveTheDateCalendar
+                        coupleNames={coupleNames}
+                        events={inviteData.events}
+                        venue={location}
+                      />
                     </div>
                   </div>
                 ) : null}

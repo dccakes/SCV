@@ -2,6 +2,8 @@
  * Tests for TelegramHandler — debounce, PDF ingest, pairing, Etta invocation.
  */
 
+jest.mock('~/lib/auth-permissions')
+
 import type { TelegramUpdate } from '~/lib/telegram/types'
 import { TelegramHandler } from '~/server/application/messaging/telegram-handler'
 
@@ -101,6 +103,37 @@ describe('TelegramHandler', () => {
       await handler.handle(makeUpdate(makeMessage({ text: undefined })))
       expect(messaging.appendMessage).not.toHaveBeenCalled()
       expect(runEtta).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('access', () => {
+    it.each([
+      ['a viewer', { organizationId: 'org-1', role: 'viewer' }],
+      ['a removed member', null],
+    ])('refuses %s without storing or running anything', async (_who, activeOrganization) => {
+      const { handler, messaging, tg, blob, runEtta, summarizer } = buildHandler()
+      messaging.findWeddingForChat.mockResolvedValue({
+        identity: baseIdentity,
+        weddingId: 'wedding-123',
+      })
+      messaging.resolveAuthzForIdentity.mockResolvedValue({ userId: 'user-1', activeOrganization })
+
+      await handler.handle(makeUpdate(makeMessage()))
+      await handler.handle(
+        makeUpdate(
+          makeMessage({
+            text: undefined,
+            document: { file_id: 'f1', file_name: 'q.pdf', mime_type: 'application/pdf' } as never,
+          })
+        )
+      )
+
+      expect(tg.sendMessage).toHaveBeenCalledWith(42, expect.stringContaining('edit access'))
+      expect(messaging.appendMessage).not.toHaveBeenCalled()
+      expect(tg.getFile).not.toHaveBeenCalled()
+      expect(blob).not.toHaveBeenCalled()
+      expect(runEtta).not.toHaveBeenCalled()
+      expect(summarizer.summarizeSession).not.toHaveBeenCalled()
     })
   })
 

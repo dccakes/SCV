@@ -7,7 +7,6 @@ import { ANALYTICS_ACTIONS, ANALYTICS_SCOPES, buildEventName } from '~/lib/analy
 import { createHouseholdInviteCode } from '~/server/application/household-invite/household-invite-code'
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
-import { eventCreationOrder } from '~/server/domains/event/event.repository'
 import { rsvpHouseholdSelect } from '~/server/domains/household/household.repository'
 import type { HouseholdSearchResult } from '~/server/domains/household/household.types'
 import {
@@ -17,6 +16,7 @@ import {
 import { saveTheDateSectionContentSchema } from '~/server/domains/website-section/website-section.validator'
 import { captureServerEvent } from '~/server/infrastructure/analytics/capture'
 import { sanitizePayload } from '~/server/infrastructure/analytics/payload'
+import { eventCreationOrder, selectWeddingEvent } from '~/server/shared/wedding-event.rules'
 
 type HouseholdInviteDb = Pick<PrismaClient, 'household' | 'website' | 'guest' | '$transaction'>
 
@@ -267,8 +267,7 @@ export class HouseholdInviteService {
             nameOrder: true,
             events: {
               orderBy: eventCreationOrder,
-              take: 1,
-              select: { date: true, venue: true },
+              select: { name: true, date: true, venue: true, isWeddingEvent: true },
             },
           },
         },
@@ -277,7 +276,7 @@ export class HouseholdInviteService {
 
     if (!website) return null
 
-    const weddingEvent = website.wedding.events[0]
+    const weddingEvent = selectWeddingEvent(website.wedding.events)
     return {
       groomFirstName: website.wedding.groomFirstName,
       brideFirstName: website.wedding.brideFirstName,
@@ -541,7 +540,7 @@ export class HouseholdInviteService {
               brideLastName: true,
               events: {
                 orderBy: eventCreationOrder,
-                select: { name: true, date: true, venue: true },
+                select: { name: true, date: true, venue: true, isWeddingEvent: true },
               },
             },
           },
@@ -577,9 +576,7 @@ export class HouseholdInviteService {
     if (!household) return null
 
     const { events, ...weddingNames } = household.wedding
-    // The first-created event supplies the wedding date and venue; all events
-    // remain available for the save-the-date calendar block.
-    const weddingEvent = events[0]
+    const weddingEvent = selectWeddingEvent(events)
 
     // Mirror the website surfaces: only enabled Save the Date copy overrides the
     // template defaults, and malformed stored content is ignored rather than thrown.

@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import { EventsPageClient } from '~/app/(authenicated)/events/_components/events-page-client'
+import { WorkspaceCapabilitiesProvider } from '~/components/contexts/workspace-capabilities-context'
 import type { EventWithStats } from '~/server/domains/event/event.types'
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }))
 
 const mockUseQuery = jest.fn()
 const mockCreateMutateAsync = jest.fn()
@@ -156,6 +159,48 @@ describe('EventsPageClient', () => {
       data: [baseEvent],
       isLoading: false,
     })
+  })
+
+  it('should direct ambiguous events to the wedding event setting', () => {
+    const events = [
+      { ...baseEvent, name: 'Friday' },
+      { ...baseEvent, name: 'Saturday', id: 'evt-2' },
+    ]
+    mockUseQuery.mockReturnValue({ data: events, isLoading: false })
+    render(<EventsPageClient initialEvents={events} />)
+    expect(screen.queryByRole('combobox', { name: 'Wedding event' })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Choose a wedding event in Settings' })
+    ).toHaveAttribute('href', '/settings#wedding-event')
+  })
+
+  it('should not ask viewers to choose the wedding event', () => {
+    const events = [
+      { ...baseEvent, name: 'Friday' },
+      { ...baseEvent, name: 'Saturday', id: 'evt-2' },
+    ]
+    mockUseQuery.mockReturnValue({ data: events, isLoading: false })
+    render(
+      <WorkspaceCapabilitiesProvider canEditPlanning={false}>
+        <EventsPageClient initialEvents={events} />
+      </WorkspaceCapabilitiesProvider>
+    )
+    expect(screen.getByText('Friday')).toBeVisible()
+    expect(screen.queryByText('Choose a wedding event in Settings')).not.toBeInTheDocument()
+  })
+
+  it.each([true, false])('should mark only the selected event (manual selection %s)', (manual) => {
+    const events = [
+      baseEvent,
+      { ...baseEvent, id: 'evt-2', name: 'Our vows', isWeddingEvent: manual },
+    ]
+    mockUseQuery.mockReturnValue({ data: events, isLoading: false })
+    render(<EventsPageClient initialEvents={events} />)
+    expect(screen.queryByRole('combobox', { name: 'Wedding event' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Choose a wedding event in Settings')).not.toBeInTheDocument()
+    const badge = screen.getByRole('link', { name: 'Wedding event' })
+    expect(badge).toHaveAttribute('href', '/settings#wedding-event')
+    expect(badge.closest('.ui-card')).toHaveTextContent(manual ? 'Our vows' : 'Ceremony')
   })
 
   it('seeds query with server-provided initialEvents', () => {

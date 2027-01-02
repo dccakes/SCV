@@ -583,7 +583,7 @@ describe('DashboardService', () => {
       const result = await getOverview()
 
       expect(result?.weddingData.date).toBeDefined()
-      expect(result?.weddingData.date.standardFormat).toContain('2025')
+      expect(result?.weddingData.date.standardFormat).toContain('Jun 15, 2025')
     })
 
     it('should calculate days remaining', async () => {
@@ -591,6 +591,13 @@ describe('DashboardService', () => {
 
       // Days remaining should be calculated (will vary based on current date)
       expect(result?.weddingData.daysRemaining).toBeDefined()
+    })
+
+    it('should not include the website password', async () => {
+      const result = await getOverview()
+
+      expect(result?.weddingData.website).toBeDefined()
+      expect(result?.weddingData.website).not.toHaveProperty('password')
     })
 
     it('should include website with general questions', async () => {
@@ -682,15 +689,18 @@ describe('DashboardService', () => {
       expect(result?.weddingData.location).toBeNull()
     })
 
-    it('should use first event for date and location', async () => {
-      // Verify that the service uses events[0] regardless of event name
-      const customEvents = [{ ...mockEvents[0], name: 'Ceremony', venue: 'Beach Resort' }]
+    it('should use the ceremony date and location even if dinner was created first', async () => {
+      const customEvents = [
+        { ...mockEvents[0], name: 'Dinner', date: new Date('2025-06-14') },
+        { ...mockEvents[0], name: 'Ceremony', venue: 'Beach Resort' },
+      ]
       mockEventFindByWeddingIdWithQuestionsFn.mockResolvedValue(customEvents)
 
       const result = await getOverview()
 
       expect(result?.weddingData.location).toBe('Beach Resort')
-      expect(result?.weddingData.date.standardFormat).toContain('2025')
+      expect(result?.weddingData.date.numberFormat).toBe('06.15.2025')
+      expect(result?.weddingData.date.standardFormat).toContain('Jun 15, 2025')
     })
 
     it('should handle empty households', async () => {

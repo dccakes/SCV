@@ -348,3 +348,15 @@ npm run test:unit -- --testPathPattern=domains/event
 - Put business logic in routers
 - Skip validation at boundaries
 - Mix infrastructure concerns with domain logic
+
+## Viewer Role
+
+Viewers are read-only. They can read every planning resource a member can, but cannot write, send
+invitations, or manage members or the organization.
+
+- `src/lib/auth-permissions.ts` holds the permissions. In the UI, `useCanEdit()` decides what to show.
+- Etta is hidden for viewers, and upload routes require edit access.
+- Planning payloads never include the website password hash, the self-registration token or household
+  invite codes, for any role.
+- Only roles that can invite (owner, admin) receive pending invitations, which contain invitee emails.
+  `tests/e2e/permissions-matrix.spec.ts` checks this.

@@ -61,10 +61,16 @@ The system SHALL show a recognized household a guest-facing save-the-date page w
 - **THEN** the page displays the couple's first names from the wedding record, in the order the couple chose
 - **AND** displays the names of the household's guests, excluding tag-alongs
 - **AND** displays the event date, or the range from the first to the last dated event when they differ
-- **AND** displays the venue of the event that was created first
+- **AND** displays the venue of the wedding event
+
+#### Scenario: Wedding event is selected
+- **WHEN** the system needs the wedding event
+- **THEN** it uses the event the couple marked as the wedding event
+- **AND** otherwise uses the only event, or the first event whose exact name identifies a wedding, such as "Wedding Day" or "Ceremony"
+- **AND** selects no event when there are several and none match
 
 #### Scenario: Missing date or location is shown as to be announced
-- **WHEN** the wedding has no dated events, or the event that was created first has no venue
+- **WHEN** the wedding has no dated events, or there is no wedding event with a venue
 - **THEN** the page displays a "to be announced" label in place of the missing detail
 
 #### Scenario: Couple's custom copy is shown when enabled
@@ -78,7 +84,7 @@ The system SHALL show a recognized household a guest-facing save-the-date page w
 
 #### Scenario: Link previews show public wedding details only
 - **WHEN** a link preview service without an invite cookie loads the save-the-date page for an existing website
-- **THEN** the page metadata includes the couple's first names, plus the date and venue of the event that was created first, when set
+- **THEN** the page metadata includes the couple's first names, plus the date and venue of the wedding event, when set
 - **AND** does not include household details
 - **AND** tells search engines not to index the page
 

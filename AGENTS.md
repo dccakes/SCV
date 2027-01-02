@@ -23,6 +23,10 @@ server/
 └── shared/               ← Shared kernel: domain errors used by every layer (imports nothing)
 ```
 
+**Mobile app:** `apps/mobile` (Expo, Android first) is a UI on top of this API with its own
+`package.json` and lockfile. It imports types from `src/server` and nothing else from there. Changing
+a tRPC output or the Etta stream can break it; see `apps/mobile/README.md`.
+
 **Architecture is linted.** `npm run lint` runs dependency-cruiser after Biome and fails on any new
 boundary violation. When it fails, read the rule's message: it says where the code belongs. Fix the
 code. Never add entries to `.dependency-cruiser-known-violations.json` to make it pass. After you fix

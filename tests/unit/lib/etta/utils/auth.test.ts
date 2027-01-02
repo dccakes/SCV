@@ -65,6 +65,24 @@ describe('validateCoupleSession', () => {
     await expect(validateCoupleSession(new Headers())).rejects.toThrow()
   })
 
+  it.each([
+    'viewer',
+    'legacy-editor',
+  ])('rejects %s: Etta is for people who can edit', async (role) => {
+    mockGetSession.mockResolvedValue({ user: { id: 'user-1' }, session: { id: 'session-1' } })
+    mockResolveWorkspaceScope.mockResolvedValue({
+      activeOrganization: { organizationId: 'org-1', role },
+      activeWeddingId: 'wedding-1',
+    })
+
+    await expect(validateCoupleSession(new Headers())).rejects.toEqual(
+      expect.objectContaining({
+        name: 'EttaAuthError',
+        status: 403,
+      } satisfies Partial<EttaAuthError>)
+    )
+  })
+
   it('throws when there is no active wedding in workspace scope', async () => {
     mockGetSession.mockResolvedValue({
       user: { id: 'user-1' },

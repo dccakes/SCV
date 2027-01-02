@@ -63,7 +63,14 @@ describe('Better Auth organization role permissions', () => {
     actions.map((action) => ({ resource, action }))
   )
 
-  it.each(workspacePermissions)('denies viewers $resource:$action', ({ resource, action }) => {
-    expect(organizationRoles.viewer.authorize({ [resource]: [action] }).success).toBe(false)
+  const viewerReads = new Set(['read', 'read_responses'])
+
+  it.each(workspacePermissions)('gives viewers read access only: $resource:$action', ({
+    resource,
+    action,
+  }) => {
+    expect(organizationRoles.viewer.authorize({ [resource]: [action] }).success).toBe(
+      viewerReads.has(action)
+    )
   })
 })

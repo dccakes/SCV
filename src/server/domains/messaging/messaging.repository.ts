@@ -148,6 +148,15 @@ export class MessagingRepository {
     })
   }
 
+  async findPairingToken(
+    token: string
+  ): Promise<Pick<MessagingPairingToken, 'createdByUserId' | 'weddingId'> | null> {
+    return this.db.messagingPairingToken.findUnique({
+      where: { token },
+      select: { createdByUserId: true, weddingId: true },
+    })
+  }
+
   async consumeAndUpsert(input: {
     token: string
     channel: string

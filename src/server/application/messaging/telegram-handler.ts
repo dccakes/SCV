@@ -16,6 +16,7 @@ import type { runEttaAgent } from '~/lib/etta/agent'
 import type { TelegramClient } from '~/lib/telegram/client'
 import type { TelegramDocument, TelegramMessage, TelegramUpdate } from '~/lib/telegram/types'
 import type { SessionSummarizer } from '~/server/application/messaging/session-summarizer'
+import { hasPermission } from '~/server/authz/permission-checker'
 import type { MessagingService } from '~/server/domains/messaging/messaging.service'
 import type { MessagingIdentity } from '~/server/domains/messaging/messaging.types'
 import type { PutServerBlobArgs, PutServerBlobResult } from '~/server/infrastructure/storage'
@@ -75,6 +76,17 @@ export class TelegramHandler {
       await this.tg.sendMessage(
         msg.chat.id,
         'This chat is not linked yet. Pair it from OSWP → Settings → Connect Telegram.'
+      )
+      return
+    }
+
+    // Same rule as Etta in the app. Checked before anything is stored, because the person may have
+    // become a viewer or left the wedding since they linked this chat.
+    const authz = await this.messaging.resolveAuthzForIdentity(found.identity)
+    if (!hasPermission(authz, { wedding: ['update'] })) {
+      await this.tg.sendMessage(
+        msg.chat.id,
+        'You need edit access to this wedding to chat with Etta. Ask a wedding owner or admin.'
       )
       return
     }

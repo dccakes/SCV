@@ -28,6 +28,10 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
   const { weddingId, capabilities } = await api.wedding.getWorkspace()
   if (!weddingId || !capabilities.canViewPlanning) redirect('/')
 
+  const { canEditPlanning } = capabilities
+  // Etta's tools are overwhelmingly write actions, so viewers don't get the panel.
+  const ettaPanelVisible = showEttaPanel && canEditPlanning
+
   let coupleName: string | undefined
   let weddingDate: string | undefined
   let weddingLocation: string | undefined
@@ -36,6 +40,7 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
     coupleName = details ? formatCoupleNames(details) || undefined : undefined
     weddingDate = details?.weddingDate
       ? new Date(details.weddingDate).toLocaleDateString('en-us', {
+          timeZone: 'UTC',
           weekday: 'long',
           year: 'numeric',
           month: 'short',
@@ -60,7 +65,8 @@ export async function AuthenticatedLayoutFrame(props: Readonly<AuthenticatedLayo
         currentUserInitials={currentUserInitials}
         weddingDate={weddingDate}
         weddingLocation={weddingLocation}
-        showEttaPanel={showEttaPanel}
+        showEttaPanel={ettaPanelVisible}
+        canEditPlanning={canEditPlanning}
         weddingId={weddingId}
         isEttaConfigured={isEttaConfigured}
       >

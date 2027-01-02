@@ -25,11 +25,12 @@ const createCaller = createCallerFactory(appRouter)
 export const api = createCaller(createContext)
 
 // Bind long-running server actions to one checked context, including any calls after external I/O.
+// Edit access is checked here because these actions change storage before their tRPC write.
 export async function createWorkspaceCaller(expectedWeddingId: string) {
   const ctx = await createContext()
   if (!ctx.auth.userId || !expectedWeddingId || ctx.auth.activeWeddingId !== expectedWeddingId)
     return null
   const caller = createCaller(ctx)
   const workspace = await caller.wedding.getWorkspace()
-  return workspace.capabilities.canViewPlanning ? caller : null
+  return workspace.capabilities.canEditPlanning ? caller : null
 }

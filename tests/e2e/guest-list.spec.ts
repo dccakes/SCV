@@ -38,7 +38,7 @@ test.describe('Guest List', () => {
   test('should show primary guest list controls', async ({ page }) => {
     await page.goto('/guest-list')
 
-    await expect(page.getByPlaceholder('Find guests')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Find guests' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'RSVP Status' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Guest Tag' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Country' })).toBeVisible()

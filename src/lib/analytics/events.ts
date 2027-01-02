@@ -27,6 +27,7 @@ export const ANALYTICS_SCOPES = {
   guestList: 'guest_list',
   rsvp: 'rsvp',
   vendor: 'vendor',
+  moodBoard: 'mood_board',
   checklist: 'checklist',
   milestone: 'milestone',
   gift: 'gift',
@@ -160,6 +161,13 @@ export const TRPC_EVENT_MAP: Record<string, string> = {
   'selfFill.registerGuest': 'self_fill.guest.registered',
   'selfFill.generateToken': 'self_fill.token.generated',
   'selfFill.revokeToken': 'self_fill.token.revoked',
+
+  // Mood board
+  'moodBoard.addImages': 'mood_board.image.uploaded',
+  'moodBoard.addLink': 'mood_board.link.added',
+  'moodBoard.addLinkedImages': 'mood_board.linked_image.added',
+  'moodBoard.setFeedback': 'mood_board.feedback.saved',
+  'moodBoard.deleteItem': 'mood_board.item.removed',
 
   // Vendors
   'vendor.create': 'vendor.added',

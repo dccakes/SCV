@@ -8,6 +8,7 @@ import LegalNotice from '~/components/legal-notice'
 import { OrganizationMembersSettingsCard } from '~/components/settings/organization-members-settings-card'
 import { OrganizationOutstandingInvitesCard } from '~/components/settings/organization-outstanding-invites-card'
 import { TelegramConnectCard } from '~/components/settings/telegram-connect-card'
+import { WeddingEventSettings } from '~/components/settings/wedding-event-settings'
 import { getRequiredWedding } from '~/server/application/authenticated-route/authenticated-route-data'
 import { api } from '~/trpc/server'
 
@@ -20,6 +21,13 @@ export const dynamic = 'force-dynamic'
 
 export default async function SettingsPage() {
   const wedding = await getRequiredWedding()
+
+  let canEdit = false
+  try {
+    canEdit = (await api.wedding.getWorkspace()).capabilities.canEditPlanning
+  } catch {
+    canEdit = false
+  }
 
   let details: Awaited<ReturnType<typeof api.wedding.getDetails>> | null = null
   let weddingDetailsLoadFailed = false
@@ -38,10 +46,13 @@ export default async function SettingsPage() {
           <div className='mb-6'>
             <h2 className='font-serif text-foreground text-xl'>Wedding Details</h2>
             <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
-              Update your names. Ceremony date and location are managed from Events.
+              {canEdit
+                ? 'Manage your wedding event, names and display preferences.'
+                : 'Wedding details for this workspace. You have view-only access.'}
             </p>
           </div>
           <div className='space-y-6'>
+            <WeddingEventSettings />
             {details ? (
               <WeddingSettingsForm
                 key={wedding.id}
@@ -52,9 +63,6 @@ export default async function SettingsPage() {
                   brideLastName: details.brideLastName,
                   nameOrder: details.nameOrder,
                   timeFormat: details.timeFormat,
-                  weddingDate: details.weddingDate,
-                  weddingLocation: details.weddingLocation,
-                  primaryEventId: details.primaryEventId,
                 }}
               />
             ) : weddingDetailsLoadFailed ? (
@@ -70,7 +78,9 @@ export default async function SettingsPage() {
               <div>
                 <h3 className='font-serif text-foreground text-lg'>Plugins</h3>
                 <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
-                  Turn optional workspace features on and off for your wedding.
+                  {canEdit
+                    ? 'Turn optional workspace features on and off for your wedding.'
+                    : 'Optional workspace features and whether they are enabled.'}
                 </p>
               </div>
               <PluginsSettingsCard enabledAddOns={wedding.enabledAddOns} />
@@ -79,7 +89,9 @@ export default async function SettingsPage() {
               <div>
                 <h3 className='font-serif text-foreground text-lg'>Organization Members</h3>
                 <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
-                  Invite collaborators and manage access to this workspace.
+                  {canEdit
+                    ? 'Invite collaborators and manage access to this workspace.'
+                    : 'People with access to this workspace and their roles.'}
                 </p>
               </div>
               {wedding.organizationId && (
@@ -92,15 +104,17 @@ export default async function SettingsPage() {
                 </>
               )}
             </div>
-            <div className='space-y-3'>
-              <div>
-                <h3 className='font-serif text-foreground text-lg'>Connected Apps</h3>
-                <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
-                  Chat with Etta from other apps.
-                </p>
+            {canEdit ? (
+              <div className='space-y-3'>
+                <div>
+                  <h3 className='font-serif text-foreground text-lg'>Connected Apps</h3>
+                  <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
+                    Chat with Etta from other apps.
+                  </p>
+                </div>
+                <TelegramConnectCard />
               </div>
-              <TelegramConnectCard />
-            </div>
+            ) : null}
             <LegalNotice className='border-border border-t pt-4' />
           </div>
         </div>

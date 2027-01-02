@@ -49,6 +49,7 @@ export const mockChatMessage: ChatMessage = {
 }
 
 export const mockCreatePairingToken = jest.fn()
+export const mockFindPairingToken = jest.fn()
 export const mockFindIdentityById = jest.fn()
 export const mockFindIdentityByChat = jest.fn()
 export const mockFindIdentitiesForWedding = jest.fn()
@@ -65,6 +66,7 @@ export const mockResolveOrgMembership = jest.fn()
 
 export const MessagingRepository = jest.fn().mockImplementation(() => ({
   createPairingToken: mockCreatePairingToken,
+  findPairingToken: mockFindPairingToken,
   findIdentityById: mockFindIdentityById,
   findIdentityByChat: mockFindIdentityByChat,
   findIdentitiesForWedding: mockFindIdentitiesForWedding,
@@ -82,6 +84,7 @@ export const MessagingRepository = jest.fn().mockImplementation(() => ({
 
 export const resetMocks = (): void => {
   mockCreatePairingToken.mockReset()
+  mockFindPairingToken.mockReset()
   mockFindIdentityById.mockReset()
   mockFindIdentityByChat.mockReset()
   mockFindIdentitiesForWedding.mockReset()

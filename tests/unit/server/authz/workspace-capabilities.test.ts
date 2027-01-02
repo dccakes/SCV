@@ -9,12 +9,14 @@ describe('readWorkspaceCapabilities', () => {
       canManageMembers: false,
       canSendInvites: false,
       canViewPlanning: false,
+      canEditPlanning: false,
     })
     expect(readWorkspaceCapabilities('nonexistent-role')).toEqual({
       canInviteMembers: false,
       canManageMembers: false,
       canSendInvites: false,
       canViewPlanning: false,
+      canEditPlanning: false,
     })
   })
 
@@ -24,12 +26,14 @@ describe('readWorkspaceCapabilities', () => {
       canManageMembers: true,
       canSendInvites: true,
       canViewPlanning: true,
+      canEditPlanning: true,
     })
     expect(readWorkspaceCapabilities('admin')).toEqual({
       canInviteMembers: true,
       canManageMembers: true,
       canSendInvites: true,
       canViewPlanning: true,
+      canEditPlanning: true,
     })
   })
 
@@ -39,15 +43,17 @@ describe('readWorkspaceCapabilities', () => {
       canManageMembers: false,
       canSendInvites: false,
       canViewPlanning: true,
+      canEditPlanning: true,
     })
   })
 
-  it('keeps viewer blocked from planning', () => {
+  it('gives viewer read access to planning but no edit, invite, or member capabilities', () => {
     expect(readWorkspaceCapabilities('viewer')).toEqual({
       canInviteMembers: false,
       canManageMembers: false,
       canSendInvites: false,
-      canViewPlanning: false,
+      canViewPlanning: true,
+      canEditPlanning: false,
     })
   })
 })
@@ -66,21 +72,21 @@ describe('resolveHomeView', () => {
     ).toBe('app')
   })
 
-  it('lets members who can view planning into the app', () => {
+  it.each(['owner', 'admin', 'member', 'viewer'])('lets %s into the app', (role) => {
     expect(
       resolveHomeView({
         signedIn: true,
-        activeOrganization: { organizationId: 'o', role: 'owner' },
+        activeOrganization: { organizationId: 'o', role },
         hasWeddingLink: true,
       })
     ).toBe('app')
   })
 
-  it('keeps members without planning access (viewers) on marketing', () => {
+  it('keeps members whose role cannot view planning on marketing', () => {
     expect(
       resolveHomeView({
         signedIn: true,
-        activeOrganization: { organizationId: 'o', role: 'viewer' },
+        activeOrganization: { organizationId: 'o', role: 'legacy-editor' },
         hasWeddingLink: false,
       })
     ).toBe('marketing')
