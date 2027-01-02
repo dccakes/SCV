@@ -32,17 +32,12 @@ export class GuestService {
   }
 
   /**
-   * Get a guest by ID
+   * Get a guest by ID. Guests of other weddings are reported as not found.
    */
-  async getById(guestId: number): Promise<Guest | null> {
-    return this.guestRepository.findById(guestId)
-  }
-
-  /**
-   * Get a guest by ID with invitations
-   */
-  async getByIdWithInvitations(guestId: number): Promise<GuestWithInvitations | null> {
-    return this.guestRepository.findByIdWithInvitations(guestId)
+  async getById(ctx: AuthzContext, weddingId: string, guestId: number): Promise<Guest | null> {
+    this.requireGuestPermission(ctx, 'read')
+    const guest = await this.guestRepository.findById(guestId)
+    return guest?.weddingId === weddingId ? guest : null
   }
 
   /**
@@ -203,7 +198,7 @@ export class GuestService {
 
   private requireGuestPermission(
     ctx: AuthzContext,
-    action: 'create' | 'update' | 'delete' | 'import'
+    action: 'read' | 'create' | 'update' | 'delete' | 'import'
   ): void {
     requirePermission(ctx, {
       guest: [action],

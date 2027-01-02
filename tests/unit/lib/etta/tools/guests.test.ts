@@ -144,7 +144,7 @@ describe('getGuestTools', () => {
       })
 
       expect(mockGuestService.updateGuest).not.toHaveBeenCalled()
-      expect(mockGuestService.getById).toHaveBeenCalledWith(1)
+      expect(mockGuestService.getById).toHaveBeenCalledWith(mockCtx.authz, 'wedding-123', 1)
       expect(mockHouseholdManagementService.updateHouseholdAddress).toHaveBeenCalledWith(
         mockCtx.authz,
         'wedding-123',
