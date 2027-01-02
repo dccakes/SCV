@@ -18,7 +18,6 @@ import {
   mockDeleteMany,
   mockFindByHouseholdIdWithInvitations,
   mockFindById,
-  mockFindByIdWithInvitations,
   mockFindByWeddingId,
   mockGuest,
   mockGuestWithInvitations,
@@ -32,7 +31,6 @@ import { GuestService } from '~/server/domains/guest/guest.service'
 const mockFindByWeddingIdFn = mockFindByWeddingId as jest.Mock
 const mockFindByHouseholdIdWithInvitationsFn = mockFindByHouseholdIdWithInvitations as jest.Mock
 const mockFindByIdFn = mockFindById as jest.Mock
-const mockFindByIdWithInvitationsFn = mockFindByIdWithInvitations as jest.Mock
 const mockCreateFn = mockCreate as jest.Mock
 const mockUpsertFn = mockUpsert as jest.Mock
 const mockUpdateFn = mockUpdate as jest.Mock
@@ -88,29 +86,37 @@ describe('GuestService', () => {
     it('should return a guest when found', async () => {
       mockFindByIdFn.mockResolvedValue(mockGuest)
 
-      const result = await guestService.getById(1)
+      const result = await guestService.getById(actorContext as never, 'wedding-123', 1)
 
       expect(result).toEqual(mockGuest)
       expect(mockFindByIdFn).toHaveBeenCalledWith(1)
     })
 
-    it('should return null when guest not found', async () => {
-      mockFindByIdFn.mockResolvedValue(null)
+    it('should not return a guest from another wedding', async () => {
+      mockFindByIdFn.mockResolvedValue({ ...mockGuest, weddingId: 'other-wedding' })
 
-      const result = await guestService.getById(999)
+      const result = await guestService.getById(actorContext as never, 'wedding-123', 1)
 
       expect(result).toBeNull()
     })
-  })
 
-  describe('getByIdWithInvitations', () => {
-    it('should return guest with invitations', async () => {
-      mockFindByIdWithInvitationsFn.mockResolvedValue(mockGuestWithInvitations)
+    it('should reject people who cannot read guests', async () => {
+      mockRequirePermission.mockImplementation(() => {
+        throw new Error('forbidden')
+      })
 
-      const result = await guestService.getByIdWithInvitations(1)
+      await expect(guestService.getById(actorContext as never, 'wedding-123', 1)).rejects.toThrow(
+        'forbidden'
+      )
+      expect(mockFindByIdFn).not.toHaveBeenCalled()
+    })
 
-      expect(result).toEqual(mockGuestWithInvitations)
-      expect(mockFindByIdWithInvitationsFn).toHaveBeenCalledWith(1)
+    it('should return null when guest not found', async () => {
+      mockFindByIdFn.mockResolvedValue(null)
+
+      const result = await guestService.getById(actorContext as never, 'wedding-123', 999)
+
+      expect(result).toBeNull()
     })
   })
 

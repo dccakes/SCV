@@ -62,7 +62,7 @@ export function getGuestTools(ctx: EttaContext) {
         const hasGuestUpdate = Object.values(guestData).some((v) => v !== undefined)
         const guest = hasGuestUpdate
           ? await guestService.updateGuest(authz, ctx.weddingId, guestId, guestData)
-          : await guestService.getById(guestId)
+          : await guestService.getById(authz, ctx.weddingId, guestId)
 
         if (!guest) {
           return { error: 'Guest not found' }
