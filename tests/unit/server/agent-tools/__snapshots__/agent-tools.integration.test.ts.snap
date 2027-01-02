@@ -1,0 +1,37 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`shared agent tools against Postgres offers Etta and MCP exactly the same tools and schemas 1`] = `
+[
+  "add_budget_category",
+  "add_budget_expense",
+  "add_guest_to_household",
+  "add_household",
+  "add_household_note",
+  "add_vendor",
+  "add_vendor_note",
+  "add_vendor_quote",
+  "create_event",
+  "create_task",
+  "find_guests",
+  "get_budget",
+  "get_household",
+  "get_rsvp_answers",
+  "get_vendor",
+  "get_wedding_overview",
+  "list_events",
+  "list_tasks",
+  "list_vendors",
+  "mark_invitations_sent",
+  "set_milestone_complete",
+  "set_rsvps",
+  "update_budget",
+  "update_budget_category",
+  "update_budget_expense",
+  "update_event",
+  "update_guest",
+  "update_household",
+  "update_task",
+  "update_vendor",
+  "update_vendor_quote",
+]
+`;

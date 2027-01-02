@@ -21,6 +21,7 @@ import type {
   QuestionWithOptions,
   UpsertQuestionInput,
   WebsiteQuestions,
+  WeddingAnswerGroup,
 } from '~/server/domains/question/question.types'
 
 const buildGuestName = (firstName: string | null, lastName: string | null): string | null => {
@@ -292,6 +293,37 @@ export class QuestionService {
     }
 
     return Array.from(groups.values()).filter((group) => group.responses.length > 0)
+  }
+
+  /** Every answer to a wedding's RSVP questions, grouped by question. */
+  async getAnswersByWedding(input: {
+    weddingId: string
+    eventId?: string
+  }): Promise<WeddingAnswerGroup[]> {
+    const { weddingId, eventId } = input
+    if (eventId && !(await this.questionRepository.eventBelongsToWedding(eventId, weddingId))) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Event not found' })
+    }
+
+    const questions = await this.questionRepository.findAnswersByWeddingId(weddingId, eventId)
+
+    return questions.map((question) => ({
+      question: question.text,
+      eventId: question.event?.id ?? null,
+      eventName: question.event?.name ?? null,
+      answers: [
+        ...question.answers.map(({ response, ...guest }) => ({ ...guest, answer: response })),
+        ...question.options.flatMap((option) =>
+          option.optionResponses.map((guest) => ({ ...guest, answer: option.text }))
+        ),
+      ]
+        .filter(({ answer }) => answer.trim().length > 0)
+        .map(({ guestId, guestFirstName, guestLastName, answer }) => ({
+          guestId,
+          guestName: buildGuestName(guestFirstName, guestLastName),
+          answer,
+        })),
+    }))
   }
 
   private requireQuestionPermission(ctx: AuthzContext, scope: 'event' | 'website'): void {

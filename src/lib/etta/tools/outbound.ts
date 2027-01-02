@@ -5,10 +5,13 @@ import type { EttaContext } from '~/lib/etta/types'
 import { requireEttaPermission } from '~/lib/etta/utils/authorization'
 import { db } from '~/server/db'
 
+const DRAFT_NOTICE = 'Draft saved. Nothing was sent. Show the full text so it can be copied.'
+
 export function getOutboundTools(ctx: EttaContext) {
   return {
-    send_whatsapp_blast: tool({
-      description: 'T2: Creates a WhatsApp blast draft requiring approval',
+    draft_whatsapp_message: tool({
+      description:
+        'Save a draft WhatsApp message for guests. It is never sent: show the couple the full text so they can send it themselves',
       inputSchema: zodSchema(
         z.object({
           message: z.string(),
@@ -21,23 +24,24 @@ export function getOutboundTools(ctx: EttaContext) {
           data: {
             weddingId: ctx.weddingId,
             actorId: ctx.ettaActorId,
-            actionType: 'send_whatsapp_blast',
+            actionType: 'draft_whatsapp_message',
             tier: 'T2',
-            summary: 'Send WhatsApp blast to guests',
+            summary: 'Draft WhatsApp message to guests',
             payload: { message, recipientFilter },
             status: 'pending',
           },
         })
         return {
           suggestionId: suggestion.id,
-          status: 'pending_approval',
-          message: 'WhatsApp blast draft created. Requires your approval before sending.',
+          status: 'draft_not_sent',
+          message: DRAFT_NOTICE,
         }
       },
     }),
 
     draft_vendor_email: tool({
-      description: 'T2: Creates a vendor email draft requiring approval',
+      description:
+        'Save a draft email to a vendor. It is never sent: show the couple the full text so they can send it themselves',
       inputSchema: zodSchema(
         z.object({
           vendorId: z.string(),
@@ -60,8 +64,8 @@ export function getOutboundTools(ctx: EttaContext) {
         })
         return {
           suggestionId: suggestion.id,
-          status: 'pending_approval',
-          message: 'Vendor email draft created. Requires your approval before sending.',
+          status: 'draft_not_sent',
+          message: DRAFT_NOTICE,
         }
       },
     }),

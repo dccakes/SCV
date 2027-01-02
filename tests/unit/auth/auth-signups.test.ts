@@ -22,6 +22,9 @@ jest.mock('better-auth/plugins', () => ({
   emailOTP: jest.fn((options: unknown) => ({ id: 'email-otp', options })),
   organization: jest.fn(() => ({ id: 'organization' })),
 }))
+jest.mock('~/lib/mcp/auth-plugins', () => ({ mcpAuthPlugins: [{ id: 'mcp' }] }))
+jest.mock('~/lib/mcp/oauth-list-fields', () => ({ withOauthListFields: (db: unknown) => db }))
+
 jest.mock('~/env', () => ({
   env: {
     BETTER_AUTH_SECRET: 'test-secret',

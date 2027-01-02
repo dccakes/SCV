@@ -10,9 +10,13 @@ import { nextCookies } from 'better-auth/next-js'
 import { emailOTP, organization } from 'better-auth/plugins'
 
 import { env } from '~/env'
+import { appBaseUrl } from '~/lib/app-base-url'
 import { authOrganizationSchema } from '~/lib/auth-organization-schema'
 import { ac, organizationRoles } from '~/lib/auth-permissions'
 import { sendOrganizationInvitationEmail, sendOtpEmail, sendResetPasswordEmail } from '~/lib/email'
+import { mcpAuthPlugins } from '~/lib/mcp/auth-plugins'
+import { isMcpAvailable } from '~/lib/mcp/config'
+import { withOauthListFields } from '~/lib/mcp/oauth-list-fields'
 import { logger } from '~/lib/observability/logger'
 import { areSignupsAllowed, SIGNUPS_DISABLED_MESSAGE } from '~/lib/signups'
 import { db } from '~/server/db'
@@ -37,7 +41,6 @@ type EmailOtpApi = {
   }) => Promise<unknown>
 }
 
-const appBaseUrl = env.NEXT_PUBLIC_APP_URL ?? `http://localhost:${env.PORT ?? '3000'}`
 // URL.hostname retains the brackets around IPv6 addresses.
 const localTrustedHostnames = new Set(['127.0.0.1', '[::1]', 'localhost'])
 // URL scheme of the mobile app (`scheme` in apps/mobile/app.json).
@@ -146,7 +149,7 @@ export const auth = betterAuth({
   baseURL: appBaseUrl,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: resolveTrustedOrigins,
-  database: prismaAdapter(db, {
+  database: prismaAdapter(withOauthListFields(db), {
     provider: 'postgresql',
   }),
   // ALLOW_SIGNUPS=false: the per-method flags below stop the known entry points early (email
@@ -226,6 +229,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    ...(isMcpAvailable(appBaseUrl) ? mcpAuthPlugins : []),
     ...authPlugins,
     // Lets the mobile app identify itself, since it cannot send a browser Origin.
     expo() as unknown as BetterAuthPlugin,

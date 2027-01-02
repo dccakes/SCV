@@ -73,6 +73,9 @@ jest.mock('better-auth/react', () => ({
   })),
 }))
 
+jest.mock('~/lib/mcp/auth-plugins', () => ({ mcpAuthPlugins: [{ id: 'mcp' }] }))
+jest.mock('~/lib/mcp/oauth-list-fields', () => ({ withOauthListFields: (db: unknown) => db }))
+
 jest.mock('~/env', () => ({
   env: {
     BETTER_AUTH_SECRET: 'test-secret',

@@ -78,6 +78,23 @@ describe('proxy', () => {
     })
   })
 
+  it.each([
+    '/api/mcp',
+    '/api/auth/oauth2/token',
+    '/.well-known/oauth-protected-resource/api/mcp',
+  ])('lets assistants reach %s without a session or a cookie', async (path) => {
+    await proxy(createRequest(path))
+
+    expect(mockRedirect).not.toHaveBeenCalled()
+    expect(mockSetCookie).not.toHaveBeenCalled()
+  })
+
+  it.each(['/api/mcp-admin', '/api/well-known'])('still protects %s', async (path) => {
+    await proxy(createRequest(path))
+
+    expect(mockRedirect).toHaveBeenCalled()
+  })
+
   it('prefers a valid language override over the geo-detected locale', async () => {
     mockGetSessionCookie.mockReturnValue('session-token')
     await proxy(createRequest('/events', 'session-token', '', 'MX', 'en'))

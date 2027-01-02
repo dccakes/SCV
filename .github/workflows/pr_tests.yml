@@ -92,8 +92,25 @@ jobs:
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
+    # The shared agent tools are tested against a real Postgres, to prove wedding isolation. It
+    # runs here rather than with Playwright so those tests count towards coverage.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: unit_user
+          POSTGRES_PASSWORD: unit_password
+          POSTGRES_DB: unit_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U unit_user -d unit_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       SKIP_ENV_VALIDATION: "1"
+      AGENT_TOOLS_TEST_DATABASE_URL: "postgresql://unit_user:unit_password@localhost:5432/unit_db"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -108,6 +125,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run Prisma migrations
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.AGENT_TOOLS_TEST_DATABASE_URL }}
 
       - name: Run unit tests with coverage
         timeout-minutes: 10

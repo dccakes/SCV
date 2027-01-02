@@ -53,9 +53,10 @@ export default async () => {
     'jose',
     // Better Auth and the ESM dependencies used by its request handler.
     'better-auth',
-    '@better-auth',
-    '@noble',
     'rou3',
+    '@noble',
+    '@better-auth',
+    '@modelcontextprotocol',
     'react-phone-number-input',
     'libphonenumber-js',
     'posthog-node',

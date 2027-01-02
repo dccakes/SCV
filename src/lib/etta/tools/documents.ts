@@ -10,7 +10,7 @@ export function getDocumentTools(ctx: EttaContext) {
     read_pdf: tool({
       description:
         'Extract and read the text content from a PDF file at a given URL. ' +
-        'Use get_vendor_quote first to get file URLs from quote attachments, then pass the URL here. ' +
+        'Use get_vendor first to get file URLs from quote attachments, then pass the URL here. ' +
         'If the document is long, only the first portion is returned — ' +
         'inform the user and offer to focus on a specific section if needed.',
       inputSchema: zodSchema(

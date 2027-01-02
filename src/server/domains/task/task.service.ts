@@ -35,7 +35,12 @@ export class TaskService {
     })
   }
 
-  async updateTask(ctx: AuthzContext, weddingId: string, input: UpdateTaskInput): Promise<Task> {
+  /** Pass completed to change details and completion together in one write. */
+  async updateTask(
+    ctx: AuthzContext,
+    weddingId: string,
+    input: UpdateTaskInput & { completed?: boolean }
+  ): Promise<Task> {
     requirePermission(ctx, { wedding: ['update'] })
     await this.assertTaskOwnership(input.taskId, weddingId)
 
@@ -56,6 +61,9 @@ export class TaskService {
       ...(hasInputField(input, 'description') ? { description: input.description } : {}),
       ...(hasInputField(input, 'notes') ? { notes: input.notes } : {}),
       ...(hasInputField(input, 'position') ? { position: input.position } : {}),
+      ...(input.completed === undefined
+        ? {}
+        : await this.completionChange(input.taskId, input.completed)),
     }
 
     return this.taskRepository.update(input.taskId, updateData)
@@ -114,6 +122,16 @@ export class TaskService {
 
     const activeTasks = await this.taskRepository.findPriorityQueueCandidates(weddingId)
     return buildTaskPriorityQueue(activeTasks)
+  }
+
+  /** Empty when the task is already in that state, so its completion date is kept. */
+  private async completionChange(
+    taskId: string,
+    completed: boolean
+  ): Promise<{ completed?: boolean; completedAt?: Date | null }> {
+    const task = await this.taskRepository.findById(taskId)
+    if (task?.completed === completed) return {}
+    return { completed, completedAt: completed ? new Date() : null }
   }
 
   private async resolveEventId(weddingId: string, eventId?: string): Promise<string> {

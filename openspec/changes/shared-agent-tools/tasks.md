@@ -1,0 +1,9 @@
+- [x] Plan the tools and have two reviewers challenge them
+- [x] Shared runner, registry and both adapters
+- [x] The 24 agreed tools, tested against Postgres through a real MCP client
+- [x] Etta loads the shared list
+- [x] Vendor creation, budget and RSVP answer tools
+- [x] MCP login, wedding picker and the `/api/mcp` address
+- [ ] Run the `add_mcp_login` migration in production, before deploying this code
+- [ ] Connect from hosted Claude and Claude Code after deploying
+- [ ] A settings screen to see and disconnect apps
