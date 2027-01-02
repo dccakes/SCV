@@ -74,6 +74,7 @@ npm run lint:arch:report # Every architecture violation, including baselined deb
 npm run lint:fix        # Fix auto-fixable issues
 npm run build           # Production build
 npm run test:unit       # run unit tests
+npm run test:db         # repository tests on a real Postgres (see tests/db/README.md)
 ```
 
 ---
@@ -520,7 +521,7 @@ Now write `wedding.service.ts`, `wedding.repository.ts`, etc. to make the tests 
 
 ### Testing with Jest
 
-**Test Framework:** We use **Jest** for all unit and integration tests.
+**Test Framework:** We use **Jest** for unit and database tests, and Playwright for `tests/e2e`.
 
 **Test File Location:**
 ```
@@ -530,7 +531,7 @@ tests/
 │       └── event/
 │           ├── event.service.test.ts
 │           └── event.repository.test.ts
-└── integration/
+└── db/                       ← Repository tests on a real Postgres (`npm run test:db`)
 ```
 
 ---

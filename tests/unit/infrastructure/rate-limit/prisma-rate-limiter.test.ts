@@ -2,7 +2,7 @@
  * Unit tests for PrismaRateLimiter's mapping from the SQL row to a decision.
  *
  * The SQL (atomic upsert, window reset, concurrency) cannot be proven with a mock; that is
- * covered by prisma-rate-limiter.integration.test.ts against a real Postgres.
+ * covered by tests/db/infrastructure/prisma-rate-limiter.test.ts against a real Postgres.
  */
 
 import { PrismaRateLimiter } from '~/server/infrastructure/rate-limit/prisma-rate-limiter'
