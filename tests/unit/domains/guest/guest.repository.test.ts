@@ -22,3 +22,17 @@ describe('GuestRepository.tagsBelongToWedding', () => {
     await expect(repository.tagsBelongToWedding(tagIds, 'wedding-1')).resolves.toBe(expected)
   })
 })
+
+describe('GuestRepository.updateTags', () => {
+  it('should keep the current tags when the new ones cannot be saved', async () => {
+    const deleteMany = jest.fn()
+    const createMany = jest.fn().mockRejectedValue(new Error('Tag was deleted'))
+    const repository = new GuestRepository({
+      guestTagAssignment: { deleteMany, createMany },
+    } as never)
+
+    await expect(repository.updateTags(1, ['tag-1'])).rejects.toThrow('Tag was deleted')
+
+    expect(deleteMany).not.toHaveBeenCalled()
+  })
+})

@@ -263,6 +263,7 @@ describe('GuestService', () => {
 
       await guestService.updateGuestTags(actorContext, 'wedding-123', 1, ['tag-1'])
 
+      expect(mockTagsBelongToWeddingFn).toHaveBeenCalledWith(['tag-1'], 'wedding-123')
       expect(mockUpdateTagsFn).toHaveBeenCalledWith(1, ['tag-1'])
     })
 

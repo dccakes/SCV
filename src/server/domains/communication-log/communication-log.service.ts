@@ -40,7 +40,7 @@ export class CommunicationLogService {
     await this.assertHouseholdInWedding(householdId, weddingId)
 
     const [notes, invitations, gifts] = await Promise.all([
-      this.repository.findByHouseholdId(householdId),
+      this.repository.findByHouseholdId(householdId, weddingId),
       this.getInvitationsForHousehold(householdId),
       this.getThankYouGiftsForHousehold(householdId),
     ])

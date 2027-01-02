@@ -59,6 +59,12 @@ export function getGuestTools(ctx: EttaContext) {
       }) => {
         const authz = requirePlannerAuthz(ctx)
 
+        // Tags go first: they are the only part that can be rejected for a valid guest, so a
+        // bad tag must stop the call before anything else is saved.
+        if (tagIds !== undefined) {
+          await guestService.updateGuestTags(authz, ctx.weddingId, guestId, tagIds)
+        }
+
         const hasGuestUpdate = Object.values(guestData).some((v) => v !== undefined)
         const guest = hasGuestUpdate
           ? await guestService.updateGuest(authz, ctx.weddingId, guestId, guestData)
@@ -78,10 +84,6 @@ export function getGuestTools(ctx: EttaContext) {
               addressData
             )
           : undefined
-
-        if (tagIds !== undefined) {
-          await guestService.updateGuestTags(authz, ctx.weddingId, guestId, tagIds)
-        }
 
         return { guest, household }
       },

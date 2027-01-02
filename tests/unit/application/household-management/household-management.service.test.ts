@@ -194,6 +194,10 @@ describe('HouseholdManagementService', () => {
       })
     ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
 
+    expect(mockTagsBelongToWeddingFn.mock.calls).toEqual([
+      [['tag-1', 'other-tag'], 'wedding-123'],
+      [['tag-1', 'other-tag'], 'wedding-123'],
+    ])
     expect(mockDb.$transaction).not.toHaveBeenCalled()
   })
 
