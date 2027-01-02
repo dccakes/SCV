@@ -15,6 +15,15 @@ import {
 } from '~/server/authz/wedding-organization'
 import type { UpdateWeddingInput, Wedding } from '~/server/domains/wedding/wedding.types'
 
+/**
+ * Anyone holding the self-registration token can add guests, so it never travels with the wedding.
+ * The self-fill domain reads it behind its own permission.
+ */
+const WITHOUT_SELF_FILL_TOKEN = {
+  selfFillToken: true,
+  selfFillTokenGeneratedAt: true,
+} as const satisfies Prisma.WeddingOmit
+
 export class WeddingRepository {
   constructor(private db: PrismaClient | Prisma.TransactionClient) {}
 
@@ -24,6 +33,7 @@ export class WeddingRepository {
   async findById(id: string): Promise<Wedding | null> {
     return this.db.wedding.findUnique({
       where: { id },
+      omit: WITHOUT_SELF_FILL_TOKEN,
     })
   }
 
@@ -33,6 +43,7 @@ export class WeddingRepository {
   async findByOrganizationId(organizationId: string): Promise<Wedding | null> {
     return this.db.wedding.findFirst({
       where: { organizationId },
+      omit: WITHOUT_SELF_FILL_TOKEN,
     })
   }
 
@@ -42,7 +53,7 @@ export class WeddingRepository {
   async findByUserId(userId: string): Promise<Wedding | null> {
     const userWedding = await this.db.userWedding.findFirst({
       where: { userId },
-      include: { wedding: true },
+      include: { wedding: { omit: WITHOUT_SELF_FILL_TOKEN } },
       orderBy: { isPrimary: 'desc' }, // Prioritize primary wedding
     })
 
@@ -65,6 +76,7 @@ export class WeddingRepository {
     // the workspace the creator has no access to their own wedding.
     const weddingId = randomUUID()
     return this.db.wedding.create({
+      omit: WITHOUT_SELF_FILL_TOKEN,
       data: {
         id: weddingId,
         groomFirstName: data.groomFirstName,
@@ -108,6 +120,7 @@ export class WeddingRepository {
         timeFormat: data.timeFormat,
         enabledAddOns: data.enabledAddOns,
       },
+      omit: WITHOUT_SELF_FILL_TOKEN,
     })
   }
 

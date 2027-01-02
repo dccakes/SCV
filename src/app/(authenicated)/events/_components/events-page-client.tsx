@@ -17,6 +17,7 @@ import { ManageEventGuestsDialog } from '~/app/(authenicated)/events/_components
 import { ManageEventQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-event-questions-dialog'
 import { ManageGeneralQuestionsDialog } from '~/app/(authenicated)/events/_components/manage-general-questions-dialog'
 import type { WeddingTimeFormat } from '~/app/utils/helpers'
+import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
 import {
   type EventFormData,
   transformToServerInput,
@@ -48,6 +49,7 @@ export function EventsPageClient({
   timeFormat = 'TWENTY_FOUR_HOUR',
   initialRsvpEventId,
 }: EventsPageClientProps) {
+  const canEdit = useCanEdit()
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<EventWithStats | undefined>(undefined)
   const [deletingEvent, setDeletingEvent] = useState<EventWithStats | undefined>(undefined)
@@ -211,13 +213,14 @@ export function EventsPageClient({
 
   const handleToggleCollectRsvp = useCallback(
     (eventId: string, collectRsvp: boolean) => {
+      if (!canEdit) return
       setTogglingRsvpEventId(eventId)
       updateCollectRsvp.mutate({
         eventId,
         collectRsvp,
       })
     },
-    [updateCollectRsvp]
+    [canEdit, updateCollectRsvp]
   )
 
   const generalQuestionsButton = (
@@ -228,7 +231,7 @@ export function EventsPageClient({
       onClick={() => setManagingGeneralQuestions(true)}
       disabled={websiteQuestions === null}
     >
-      General RSVP questions
+      {canEdit ? 'General RSVP questions' : 'View general RSVP questions'}
     </Button>
   )
 
@@ -264,23 +267,26 @@ export function EventsPageClient({
           <div className='max-w-sm'>
             <p className='font-serif text-xl text-foreground'>No events yet</p>
             <p className='mt-2 font-mono text-[0.65rem] text-foreground/55 leading-relaxed tracking-wider'>
-              Get started by creating your first wedding event. Add ceremonies, receptions,
-              rehearsal dinners, and more.
+              {canEdit
+                ? 'Get started by creating your first wedding event. Add ceremonies, receptions, rehearsal dinners, and more.'
+                : 'No events have been created for this wedding yet.'}
             </p>
           </div>
           <div className='flex flex-wrap items-center justify-center gap-2'>
-            <Button
-              type='button'
-              onClick={() => setIsCreateDialogOpen(true)}
-              className='font-mono text-[0.65rem] uppercase tracking-widest'
-            >
-              Create your first event
-            </Button>
+            {canEdit ? (
+              <Button
+                type='button'
+                onClick={() => setIsCreateDialogOpen(true)}
+                className='font-mono text-[0.65rem] uppercase tracking-widest'
+              >
+                Create your first event
+              </Button>
+            ) : null}
             {generalQuestionsButton}
           </div>
         </div>
 
-        {isCreateDialogOpen ? (
+        {canEdit && isCreateDialogOpen ? (
           <ModernEventForm
             mode='create'
             open={isCreateDialogOpen}
@@ -313,8 +319,8 @@ export function EventsPageClient({
       {initialRsvpEventId !== undefined ? (
         <div className='mb-4 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm md:mb-6'>
           {rsvpFocusEvent
-            ? `Managing RSVPs for "${rsvpFocusEvent.name}" — find the event card below.`
-            : 'Select an event below to manage RSVPs.'}
+            ? `${canEdit ? 'Managing' : 'Viewing'} RSVPs for "${rsvpFocusEvent.name}" — find the event card below.`
+            : `Select an event below to ${canEdit ? 'manage' : 'view'} RSVPs.`}
         </div>
       ) : null}
       <div className='mb-4 flex flex-wrap items-center justify-between gap-2 md:mb-6'>
@@ -323,14 +329,16 @@ export function EventsPageClient({
         </p>
         <div className='flex flex-wrap items-center gap-2'>
           {generalQuestionsButton}
-          <Button onClick={() => setIsCreateDialogOpen(true)} size='sm'>
-            <Plus className='mr-2 h-4 w-4' />
-            Create Event
-          </Button>
+          {canEdit ? (
+            <Button onClick={() => setIsCreateDialogOpen(true)} size='sm'>
+              <Plus className='mr-2 h-4 w-4' />
+              Create Event
+            </Button>
+          ) : null}
         </div>
       </div>
 
-      {!weddingEvent && (
+      {!weddingEvent && canEdit && (
         <p className='mb-4 rounded-lg border bg-card p-4 text-muted-foreground text-sm md:mb-6'>
           <Link
             href='/settings#wedding-event'
@@ -359,7 +367,7 @@ export function EventsPageClient({
         ))}
       </div>
 
-      {isCreateDialogOpen ? (
+      {canEdit && isCreateDialogOpen ? (
         <ModernEventForm
           mode='create'
           open={isCreateDialogOpen}
@@ -369,7 +377,7 @@ export function EventsPageClient({
         />
       ) : null}
 
-      {editingEvent ? (
+      {canEdit && editingEvent ? (
         <ModernEventForm
           mode='edit'
           open
@@ -381,7 +389,7 @@ export function EventsPageClient({
       ) : null}
 
       <AlertDialog
-        open={!!deletingEvent}
+        open={canEdit && !!deletingEvent}
         onOpenChange={(open) => !open && setDeletingEvent(undefined)}
       >
         <AlertDialogContent>

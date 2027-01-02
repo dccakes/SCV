@@ -20,8 +20,6 @@ export type Wedding = {
   nameOrder: WeddingNameOrder
   timeFormat: WeddingTimeFormat
   enabledAddOns: string[] // e.g., ["website", "tasks", "gifts"]
-  selfFillToken: string | null
-  selfFillTokenGeneratedAt: Date | null
   createdAt: Date
   updatedAt: Date
 }

@@ -72,7 +72,7 @@ export default async function WebsitePage() {
           <div className='mb-2'>
             <h2 className='font-serif text-foreground text-xl'>Wedding Website</h2>
             <p className='mt-1 font-mono text-[0.62rem] text-foreground/55 tracking-wider'>
-              Publish your public wedding page and share it with guests.
+              The public wedding page your guests will see.
             </p>
           </div>
           <WebsiteManager

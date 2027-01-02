@@ -16,8 +16,6 @@ export const mockWedding: Wedding = {
   nameOrder: 'BRIDE_FIRST',
   timeFormat: 'TWENTY_FOUR_HOUR',
   enabledAddOns: [],
-  selfFillToken: null,
-  selfFillTokenGeneratedAt: null,
   createdAt: new Date('2024-01-01'),
   updatedAt: new Date('2024-01-01'),
 }

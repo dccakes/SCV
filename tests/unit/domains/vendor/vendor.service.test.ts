@@ -1120,6 +1120,40 @@ describe('VendorService', () => {
     })
   })
 
+  describe('actions that need edit access, not just read', () => {
+    const viewer = {
+      userId: 'viewer-1',
+      activeOrganization: { organizationId: 'org-1', role: 'viewer' },
+    }
+
+    beforeEach(() => {
+      // Behave like a view-only role: read is allowed, anything else is refused.
+      ;(requirePermission as jest.Mock).mockImplementation((_ctx, permissions) => {
+        if (permissions.vendor?.some((action: string) => action !== 'read')) {
+          throw new TRPCError({ code: 'FORBIDDEN' })
+        }
+      })
+      mockBelongsToWeddingFn.mockResolvedValue(true)
+    })
+
+    afterEach(() => {
+      ;(requirePermission as jest.Mock).mockReset()
+    })
+
+    it('stops viewers from rating a vendor', async () => {
+      await expect(
+        vendorService.setVendorRating(viewer, 'vendor-123', 'wedding-123', 1)
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(mockSetRatingForUserFn).not.toHaveBeenCalled()
+    })
+
+    it('stops viewers from importing images from the vendor website', async () => {
+      await expect(
+        vendorService.fetchVendorWebsiteImages(viewer, 'vendor-123', 'wedding-123')
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    })
+  })
+
   describe('setVendorRating', () => {
     it('upserts rating for vendor in wedding scope', async () => {
       mockBelongsToWeddingFn.mockResolvedValue(true)

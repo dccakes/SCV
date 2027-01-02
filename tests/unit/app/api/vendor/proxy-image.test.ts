@@ -3,9 +3,13 @@ import * as dns from 'node:dns/promises'
 
 const mockGetSession = jest.fn()
 const mockPutServerBlob = jest.fn()
+const mockCanEdit = jest.fn()
 
 jest.mock('~/lib/auth', () => ({
   auth: { api: { getSession: (...args: unknown[]) => mockGetSession(...args) } },
+}))
+jest.mock('~/server/authz/editor-access', () => ({
+  canEditActiveWorkspace: (...args: unknown[]) => mockCanEdit(...args),
 }))
 jest.mock('~/server/infrastructure/storage/blob-server', () => ({
   putServerBlob: (...args: unknown[]) => mockPutServerBlob(...args),
@@ -28,6 +32,7 @@ const post = (url: string) =>
 describe('POST /api/vendor/proxy-image', () => {
   beforeEach(() => {
     mockGetSession.mockReset().mockResolvedValue({ user: { id: 'user-1' } })
+    mockCanEdit.mockReset().mockResolvedValue(true)
     mockPutServerBlob.mockReset().mockImplementation(async ({ pathname }) => ({
       url: `https://store.public.blob.vercel-storage.com/${pathname}`,
       pathname,
@@ -56,6 +61,14 @@ describe('POST /api/vendor/proxy-image', () => {
     mockGetSession.mockResolvedValue(null)
 
     expect((await post('https://example.com/venue.jpg')).status).toBe(401)
+  })
+
+  it('should refuse viewers without requesting the image', async () => {
+    mockCanEdit.mockResolvedValue(false)
+
+    expect((await post('https://example.com/venue.jpg')).status).toBe(403)
+    expect(mockFetch).not.toHaveBeenCalled()
+    expect(mockPutServerBlob).not.toHaveBeenCalled()
   })
 
   it('should refuse internal addresses without requesting them', async () => {

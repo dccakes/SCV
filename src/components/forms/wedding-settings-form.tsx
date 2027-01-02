@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-
 import { getDirtyValues } from '~/app/utils/form-helpers'
+import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
 import { LoadingSpinner } from '~/components/loaders'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -22,6 +22,7 @@ type WeddingSettingsFormProps = {
 
 export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSettingsFormProps>) {
   const router = useRouter()
+  const canEdit = useCanEdit()
   const utils = api.useUtils()
 
   const form = useForm<UpdateWeddingDetailsInput>({
@@ -57,6 +58,7 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
   return (
     <form
       onSubmit={handleSubmit((data) => {
+        if (!canEdit) return
         if (isDirty) updateDetails.mutate(getDirtyValues(dirtyFields, data))
       })}
       className='flex flex-col gap-6'
@@ -72,9 +74,9 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
             <Label htmlFor='groomFirstName'>First Name</Label>
             <Input
               id='groomFirstName'
-              placeholder='Enter first name'
+              placeholder={canEdit ? 'Enter first name' : undefined}
               {...register('groomFirstName')}
-              disabled={isSubmitting || updateDetails.isPending}
+              disabled={isSubmitting || updateDetails.isPending || !canEdit}
             />
             {errors.groomFirstName && (
               <p className='text-destructive text-sm'>{errors.groomFirstName.message}</p>
@@ -84,9 +86,9 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
             <Label htmlFor='groomLastName'>Last Name</Label>
             <Input
               id='groomLastName'
-              placeholder='Enter last name'
+              placeholder={canEdit ? 'Enter last name' : undefined}
               {...register('groomLastName')}
-              disabled={isSubmitting || updateDetails.isPending}
+              disabled={isSubmitting || updateDetails.isPending || !canEdit}
             />
             {errors.groomLastName && (
               <p className='text-destructive text-sm'>{errors.groomLastName.message}</p>
@@ -103,9 +105,9 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
             <Label htmlFor='brideFirstName'>First Name</Label>
             <Input
               id='brideFirstName'
-              placeholder='Enter first name'
+              placeholder={canEdit ? 'Enter first name' : undefined}
               {...register('brideFirstName')}
-              disabled={isSubmitting || updateDetails.isPending}
+              disabled={isSubmitting || updateDetails.isPending || !canEdit}
             />
             {errors.brideFirstName && (
               <p className='text-destructive text-sm'>{errors.brideFirstName.message}</p>
@@ -115,9 +117,9 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
             <Label htmlFor='brideLastName'>Last Name</Label>
             <Input
               id='brideLastName'
-              placeholder='Enter last name'
+              placeholder={canEdit ? 'Enter last name' : undefined}
               {...register('brideLastName')}
-              disabled={isSubmitting || updateDetails.isPending}
+              disabled={isSubmitting || updateDetails.isPending || !canEdit}
             />
             {errors.brideLastName && (
               <p className='text-destructive text-sm'>{errors.brideLastName.message}</p>
@@ -133,7 +135,9 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
             Display Preferences
           </h3>
           <p className='mt-2 text-foreground/65 text-sm'>
-            Choose the name order on your dashboard and the time format on event cards.
+            {canEdit
+              ? 'Choose the name order on your dashboard and the time format on event cards.'
+              : 'The name order on your dashboard and the time format on event cards.'}
           </p>
         </div>
         <div className='grid gap-4 sm:grid-cols-2'>
@@ -142,7 +146,7 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
             <select
               id='nameOrder'
               {...register('nameOrder')}
-              disabled={isSubmitting || updateDetails.isPending}
+              disabled={isSubmitting || updateDetails.isPending || !canEdit}
               className='flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
             >
               <option value='BRIDE_FIRST'>Bride first</option>
@@ -154,7 +158,7 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
             <select
               id='timeFormat'
               {...register('timeFormat')}
-              disabled={isSubmitting || updateDetails.isPending}
+              disabled={isSubmitting || updateDetails.isPending || !canEdit}
               className='flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
             >
               <option value='TWENTY_FOUR_HOUR'>24-hour (14:30)</option>
@@ -164,19 +168,21 @@ export default function WeddingSettingsForm({ initialData }: Readonly<WeddingSet
         </div>
       </div>
 
-      <Button
-        type='submit'
-        disabled={!isDirty || isSubmitting || updateDetails.isPending}
-        className='w-full'
-      >
-        {updateDetails.isPending ? (
-          <span className='flex items-center gap-2'>
-            <LoadingSpinner size={16} /> Saving...
-          </span>
-        ) : (
-          'Save Changes'
-        )}
-      </Button>
+      {canEdit ? (
+        <Button
+          type='submit'
+          disabled={!isDirty || isSubmitting || updateDetails.isPending}
+          className='w-full'
+        >
+          {updateDetails.isPending ? (
+            <span className='flex items-center gap-2'>
+              <LoadingSpinner size={16} /> Saving...
+            </span>
+          ) : (
+            'Save Changes'
+          )}
+        </Button>
+      ) : null}
     </form>
   )
 }

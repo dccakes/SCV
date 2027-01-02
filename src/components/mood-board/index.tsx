@@ -102,7 +102,7 @@ export function MoodBoard({ weddingId, initialBoard }: Readonly<MoodBoardProps>)
         isDragActive ? 'ring-2 ring-primary ring-offset-4' : ''
       }`}
     >
-      <input {...getInputProps()} aria-label='Upload images' />
+      {canEdit && <input {...getInputProps()} aria-label='Upload images' />}
       {canEdit && <AddBar isUploading={isUploading} onUpload={openFilePicker} />}
 
       {items.length === 0 && (

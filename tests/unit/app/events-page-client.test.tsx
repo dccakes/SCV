@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import { EventsPageClient } from '~/app/(authenicated)/events/_components/events-page-client'
+import { WorkspaceCapabilitiesProvider } from '~/components/contexts/workspace-capabilities-context'
 import type { EventWithStats } from '~/server/domains/event/event.types'
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }))
@@ -171,6 +172,21 @@ describe('EventsPageClient', () => {
     expect(
       screen.getByRole('link', { name: 'Choose a wedding event in Settings' })
     ).toHaveAttribute('href', '/settings#wedding-event')
+  })
+
+  it('should not ask viewers to choose the wedding event', () => {
+    const events = [
+      { ...baseEvent, name: 'Friday' },
+      { ...baseEvent, name: 'Saturday', id: 'evt-2' },
+    ]
+    mockUseQuery.mockReturnValue({ data: events, isLoading: false })
+    render(
+      <WorkspaceCapabilitiesProvider canEditPlanning={false}>
+        <EventsPageClient initialEvents={events} />
+      </WorkspaceCapabilitiesProvider>
+    )
+    expect(screen.getByText('Friday')).toBeVisible()
+    expect(screen.queryByText('Choose a wedding event in Settings')).not.toBeInTheDocument()
   })
 
   it.each([true, false])('should mark only the selected event (manual selection %s)', (manual) => {

@@ -73,8 +73,10 @@ const deleteImage = async (weddingId: string, imageKey: string): Promise<{ ok: b
 }
 
 export default async function DashboardPage() {
-  const { weddingId } = await api.wedding.getWorkspace()
+  const { weddingId, capabilities } = await api.wedding.getWorkspace()
   if (!weddingId) redirect('/')
+  // Legacy page with many inline write controls. View-only users use the current dashboard.
+  if (!capabilities.canEditPlanning) redirect('/dashboard')
   const dashboardData = await api.dashboard.getForActiveWorkspace()
   if (dashboardData === null) redirect('/')
   return (

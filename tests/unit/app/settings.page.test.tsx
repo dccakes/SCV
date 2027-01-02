@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import SettingsPage from '~/app/(authenicated)/settings/page'
+import { WorkspaceCapabilitiesProvider } from '~/components/contexts/workspace-capabilities-context'
 import { WorkspaceBoundary } from '~/components/layout/workspace-boundary'
 
 const mockEvents = jest.fn()
@@ -21,6 +22,7 @@ jest.mock('~/trpc/react', () => ({
 }))
 
 const mockGetDetails = jest.fn()
+const mockGetWorkspace = jest.fn()
 const mockGetRequiredWedding = jest.fn()
 let mockWeddingSettingsFormMountId = 0
 const mockDashboardTopbar = jest.fn(
@@ -53,6 +55,7 @@ jest.mock('~/trpc/server', () => ({
   api: {
     wedding: {
       getDetails: () => mockGetDetails(),
+      getWorkspace: () => mockGetWorkspace(),
       getActive: jest.fn().mockResolvedValue({
         id: 'wedding-123',
         organizationId: 'org-123',
@@ -100,6 +103,8 @@ jest.mock('~/components/settings/telegram-connect-card', () => ({
 describe('SettingsPage', () => {
   beforeEach(() => {
     mockGetDetails.mockReset()
+    mockGetWorkspace.mockReset()
+    mockGetWorkspace.mockResolvedValue({ capabilities: { canEditPlanning: true } })
     mockEvents.mockReset().mockReturnValue({ data: [] })
     mockChooseWeddingEvent.mockReset()
     mockGetRequiredWedding.mockReset()
@@ -180,6 +185,35 @@ describe('SettingsPage', () => {
     expect(mockChooseWeddingEvent).toHaveBeenCalledWith({ eventId: 'vows' })
   })
 
+  it('should show viewers the wedding event without a picker', async () => {
+    mockGetDetails.mockResolvedValue({})
+    mockGetWorkspace.mockResolvedValue({ capabilities: { canEditPlanning: false } })
+    const renderAsViewer = async () =>
+      render(
+        <WorkspaceCapabilitiesProvider canEditPlanning={false}>
+          {await SettingsPage()}
+        </WorkspaceCapabilitiesProvider>
+      )
+
+    mockEvents.mockReturnValue({
+      data: [
+        { id: 'dinner', name: 'Welcome Dinner', date: null },
+        { id: 'vows', name: 'Garden Vows', venue: 'Rose Garden', date: null, isWeddingEvent: true },
+      ],
+    })
+    const chosen = await renderAsViewer()
+    expect(screen.getByText('Garden Vows')).toBeVisible()
+    expect(screen.getByText('Rose Garden')).toBeVisible()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByText(/changes save/i)).not.toBeInTheDocument()
+    chosen.unmount()
+
+    mockEvents.mockReturnValue({ data: [] })
+    await renderAsViewer()
+    expect(screen.getByText('No events yet.')).toBeVisible()
+    expect(screen.queryByText(/create an event/i)).not.toBeInTheDocument()
+  })
+
   it('should show the saved event details and allow a return to automatic selection', async () => {
     mockGetDetails.mockResolvedValue({})
     mockEvents.mockReturnValue({
@@ -255,6 +289,35 @@ describe('SettingsPage', () => {
     expect(mockOrganizationMembersSettingsCard).toHaveBeenCalledTimes(1)
     expect(mockOrganizationOutstandingInvitesCard).toHaveBeenCalledTimes(1)
     expect(mockTelegramConnectCard).toHaveBeenCalledTimes(1)
+  })
+
+  it('hides the Connected Apps section and uses view-only copy for viewers', async () => {
+    mockGetWorkspace.mockResolvedValue({ capabilities: { canEditPlanning: false } })
+    mockGetDetails.mockResolvedValue({
+      groomFirstName: 'John',
+      groomLastName: 'Doe',
+      brideFirstName: 'Jane',
+      brideLastName: 'Smith',
+      weddingDate: null,
+      weddingLocation: null,
+      primaryEventId: null,
+    })
+
+    render(await SettingsPage())
+
+    expect(screen.queryByTestId('telegram-connect-card')).not.toBeInTheDocument()
+    expect(screen.queryByText('Connected Apps')).not.toBeInTheDocument()
+    expect(screen.getByText(/view-only access/i)).toBeInTheDocument()
+    expect(screen.getByTestId('organization-members-settings-card')).toBeInTheDocument()
+  })
+
+  it('fails closed (hides Connected Apps) when the workspace lookup errors', async () => {
+    mockGetWorkspace.mockRejectedValue(new Error('boom'))
+    mockGetDetails.mockRejectedValue(new Error('No wedding'))
+
+    render(await SettingsPage())
+
+    expect(mockTelegramConnectCard).not.toHaveBeenCalled()
   })
 
   it('refreshes wedding settings when the active workspace changes', async () => {

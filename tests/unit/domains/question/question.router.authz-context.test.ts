@@ -4,11 +4,15 @@ jest.mock('lib/auth', () => ({
   auth: { api: { getSession: jest.fn().mockResolvedValue(null) } },
 }))
 
+jest.mock('~/lib/auth-permissions')
+
 jest.mock('server/db', () => ({ db: {} }))
 
 jest.mock('~/server/domains/question', () => ({
   questionService: {
     deleteQuestion: jest.fn(),
+    getAnswersByHousehold: jest.fn(),
+    getWebsiteQuestions: jest.fn(),
     upsertQuestion: jest.fn(),
   },
 }))
@@ -83,6 +87,33 @@ describe('questionRouter authz context plumbing', () => {
         questionId: 'question-1',
       },
     })
+  })
+
+  it('lets viewers read questions and answers, but not an unknown role', async () => {
+    const callerAs = (role: string) =>
+      questionRouter.createCaller({
+        auth: {
+          session: { user: { id: 'user-123' } },
+          activeOrganization: { organizationId: 'org-123', role },
+          activeWeddingId: 'wedding-123',
+          userId: 'user-123',
+        },
+        db: {} as never,
+        headers: new Headers(),
+      })
+    ;(questionService.getAnswersByHousehold as jest.Mock).mockResolvedValue([])
+    ;(questionService.getWebsiteQuestions as jest.Mock).mockResolvedValue(null)
+
+    await expect(callerAs('viewer').getWebsiteQuestions()).resolves.toBeNull()
+    await expect(
+      callerAs('viewer').getAnswersByHousehold({ householdId: 'household-1' })
+    ).resolves.toEqual([])
+    await expect(callerAs('stranger').getWebsiteQuestions()).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await expect(
+      callerAs('stranger').getAnswersByHousehold({ householdId: 'household-1' })
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 
   it('throws PRECONDITION_FAILED when active wedding is missing for upsert', async () => {

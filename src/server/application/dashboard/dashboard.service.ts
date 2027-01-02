@@ -23,7 +23,6 @@ import type {
   GuestResponses,
   HouseholdWithGuests,
   QuestionWithRecentAnswer,
-  WebsiteWithQuestions,
   WeddingData,
 } from '~/server/application/dashboard/dashboard.types'
 import type { EventRepository } from '~/server/domains/event/event.repository'
@@ -208,9 +207,11 @@ export class DashboardService {
     weddingDate: Date | null | undefined,
     weddingLocation: string | null | undefined
   ): Promise<WeddingData> {
-    let websiteWithQuestions: WebsiteWithQuestions | undefined
+    let websiteWithQuestions: WeddingData['website']
 
     if (website) {
+      const { password: _password, ...websiteWithoutPassword } = website
+
       // Add recent answers to general questions
       const questionsWithRecentAnswers: QuestionWithRecentAnswer[] = await Promise.all(
         website.generalQuestions.map(async (question) => {
@@ -226,7 +227,7 @@ export class DashboardService {
       )
 
       websiteWithQuestions = {
-        ...website,
+        ...websiteWithoutPassword,
         url: computeWebsiteUrl(website.subUrl),
         generalQuestions: questionsWithRecentAnswers,
       }

@@ -60,14 +60,47 @@ describe('MoodBoardService', () => {
       })
     })
 
-    it('should not let a role without access read or change the board', async () => {
-      const viewer = contextFor('viewer')
+    it('should show the board to a viewer as read-only', async () => {
+      mockFindItems.mockResolvedValue([mockMoodBoardItem])
 
-      await expect(service.getBoard(viewer, WEDDING)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      expect(await service.getBoard(contextFor('viewer'), WEDDING)).toEqual({
+        items: [mockMoodBoardItem],
+        currentUserId: 'user-1',
+        canEdit: false,
+      })
+    })
+
+    it('should not let a viewer change the board', async () => {
+      const viewer = contextFor('viewer')
+      const url = `${BLOB}/mood-boards/${WEDDING}/a.jpg`
+      const forbidden = { code: 'FORBIDDEN' }
+
+      await expect(
+        service.addImages(viewer, WEDDING, { images: [{ url, name: 'a.jpg' }] })
+      ).rejects.toMatchObject(forbidden)
       await expect(
         service.addLink(viewer, WEDDING, 'https://www.pinterest.com/pin/1/')
-      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-      await expect(service.deleteItem(viewer, WEDDING, 'item-1')).rejects.toMatchObject({
+      ).rejects.toMatchObject(forbidden)
+      await expect(
+        service.addLinkedImages(viewer, WEDDING, {
+          sourceUrl: 'https://blog.example/post',
+          imageUrls: ['https://blog.example/a.jpg'],
+        })
+      ).rejects.toMatchObject(forbidden)
+      await expect(
+        service.setFeedback(viewer, WEDDING, { itemId: 'item-1', reaction: 'LOVE', note: '' })
+      ).rejects.toMatchObject(forbidden)
+      await expect(service.deleteItem(viewer, WEDDING, 'item-1')).rejects.toMatchObject(forbidden)
+
+      expect(mockAddItems).not.toHaveBeenCalled()
+      expect(mockSaveFeedback).not.toHaveBeenCalled()
+      expect(mockDeleteItem).not.toHaveBeenCalled()
+      expect(media.findImages).not.toHaveBeenCalled()
+      expect(media.saveImage).not.toHaveBeenCalled()
+    })
+
+    it('should not show the board to an unknown role', async () => {
+      await expect(service.getBoard(contextFor('stranger'), WEDDING)).rejects.toMatchObject({
         code: 'FORBIDDEN',
       })
     })

@@ -593,6 +593,13 @@ describe('DashboardService', () => {
       expect(result?.weddingData.daysRemaining).toBeDefined()
     })
 
+    it('should not include the website password', async () => {
+      const result = await getOverview()
+
+      expect(result?.weddingData.website).toBeDefined()
+      expect(result?.weddingData.website).not.toHaveProperty('password')
+    })
+
     it('should include website with general questions', async () => {
       const result = await getOverview()
 

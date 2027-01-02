@@ -245,18 +245,68 @@ describe('WorkspaceScopeService', () => {
       activeWeddingId: 'wedding-1',
     })
   })
-  it('prefers an accessible wedding over a viewer session and saved choice', async () => {
-    const repository = makeRepository()
-    const viewer = {
+  describe('with a view-only wedding alongside an editable one', () => {
+    const viewerScope = {
       ...ownerScope,
       role: 'viewer',
+      isPrimaryWedding: false,
+      organizationId: 'org-view',
+      weddingId: 'wedding-view',
+    }
+    const editableScope = { ...ownerScope, isPrimaryWedding: false }
+
+    const setup = (
+      lastActiveOrganizationId: string | null,
+      candidates: WorkspaceScopeRow[] = [viewerScope, editableScope]
+    ) => {
+      const repository = makeRepository()
+      repository.findScopeForOrganization.mockResolvedValue(viewerScope)
+      repository.getLastActiveOrganizationId.mockResolvedValue(lastActiveOrganizationId)
+      // Oldest membership first, as the repository returns them.
+      repository.findCandidateScopes.mockResolvedValue(candidates)
+      repository.findWorkspaceChoices.mockResolvedValue([viewerScope, editableScope])
+      return new WorkspaceScopeService(repository)
+    }
+    const resolve = (service: WorkspaceScopeService, sessionActiveOrganizationId: string | null) =>
+      service.resolve({ userId: 'user-1', sessionToken: 'tok', sessionActiveOrganizationId })
+
+    it('lists both weddings in the switcher', async () => {
+      expect(await setup(null).listMyWorkspaces('user-1')).toEqual([viewerScope, editableScope])
+    })
+
+    it('keeps the view-only wedding when the user chose it', async () => {
+      expect((await resolve(setup(null), 'org-view')).activeWeddingId).toBe('wedding-view')
+      expect((await resolve(setup('org-view'), null)).activeWeddingId).toBe('wedding-view')
+    })
+
+    it('defaults to the editable wedding even when the view-only one is marked primary', async () => {
+      const candidates = [{ ...viewerScope, isPrimaryWedding: true }, editableScope]
+
+      expect((await resolve(setup(null, candidates), null)).activeWeddingId).toBe(
+        editableScope.weddingId
+      )
+      expect((await resolve(setup('org-view', candidates), null)).activeWeddingId).toBe(
+        'wedding-view'
+      )
+    })
+
+    it('defaults to the editable wedding when the user has made no choice', async () => {
+      expect((await resolve(setup(null), null)).activeWeddingId).toBe(editableScope.weddingId)
+    })
+  })
+
+  it('never lands on or lists a wedding whose role cannot view planning', async () => {
+    const repository = makeRepository()
+    const unknown = {
+      ...ownerScope,
+      role: 'legacy-editor',
       organizationId: 'restricted',
       weddingId: 'other',
     }
-    repository.findScopeForOrganization.mockResolvedValue(viewer)
+    repository.findScopeForOrganization.mockResolvedValue(unknown)
     repository.getLastActiveOrganizationId.mockResolvedValue('restricted')
-    repository.findCandidateScopes.mockResolvedValue([viewer, ownerScope])
-    repository.findWorkspaceChoices.mockResolvedValue([viewer, ownerScope])
+    repository.findCandidateScopes.mockResolvedValue([unknown, ownerScope])
+    repository.findWorkspaceChoices.mockResolvedValue([unknown, ownerScope])
     const service = new WorkspaceScopeService(repository)
     expect(await service.listMyWorkspaces('user-1')).toEqual([ownerScope])
     for (const sessionActiveOrganizationId of ['restricted', null]) {
@@ -271,7 +321,7 @@ describe('WorkspaceScopeService', () => {
 
   describe('switchWorkspace', () => {
     it.each([
-      ['viewer', 'tok'],
+      ['legacy-editor', 'tok'],
       ['owner', null],
     ])('rejects role %s with token %s', async (role, sessionToken) => {
       const repo = makeRepository()
@@ -323,6 +373,21 @@ describe('WorkspaceScopeService', () => {
         activeOrganization: { organizationId: 'org-2', role: 'admin' },
         activeWeddingId: 'wedding-2',
       })
+    })
+
+    it('lets a viewer switch to a wedding shared with them', async () => {
+      const repository = makeRepository()
+      repository.findScopeForOrganization.mockResolvedValue({ ...ownerScope, role: 'viewer' })
+
+      const result = await new WorkspaceScopeService(repository).switchWorkspace({
+        expectedOrganizationId: 'org-1',
+        userId: 'user-1',
+        sessionToken: 'tok-1',
+        organizationId: ownerScope.organizationId,
+      })
+
+      expect(result?.activeWeddingId).toBe(ownerScope.weddingId)
+      expect(result?.activeOrganization?.role).toBe('viewer')
     })
 
     it('rejects a workspace the user does not belong to', async () => {

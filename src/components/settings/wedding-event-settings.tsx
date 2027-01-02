@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarIcon, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { useCanEdit } from '~/components/contexts/workspace-capabilities-context'
 import { WeddingEventSkeleton } from '~/components/settings/wedding-event-skeleton'
 import {
   selectAutomaticWeddingEvent,
@@ -20,6 +21,7 @@ const formatDate = (date: Date) =>
   })
 
 export function WeddingEventSettings() {
+  const canEdit = useCanEdit()
   const router = useRouter()
   const utils = api.useUtils()
   const {
@@ -68,7 +70,7 @@ export function WeddingEventSettings() {
         >
           Wedding event
         </h3>
-        {!isLoadingError && (
+        {!isLoadingError && (hasEvents || canEdit) && (
           <Link
             href={selected ? `/events#event-${selected.id}` : '/events'}
             className='inline-flex items-center gap-1 font-medium text-primary text-sm hover:underline'
@@ -97,36 +99,46 @@ export function WeddingEventSettings() {
         </p>
       ) : !hasEvents ? (
         <p className='text-muted-foreground text-sm'>
-          Create an event to set the date and venue on your dashboard and invitations.
+          {canEdit
+            ? 'Create an event to set the date and venue on your dashboard and invitations.'
+            : 'No events yet.'}
         </p>
       ) : (
         <>
-          <p id='wedding-event-help' className='text-muted-foreground text-sm'>
-            This event sets the date and venue on your dashboard and invitations. Changes save
-            automatically.
-          </p>
-          <select
-            aria-labelledby='wedding-event-title'
-            aria-describedby='wedding-event-help'
-            className='ui-field h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm'
-            value={selected?.isWeddingEvent ? selected.id : ''}
-            disabled={chooseWeddingEvent.isPending}
-            onChange={(event) => chooseWeddingEvent.mutate({ eventId: event.target.value || null })}
-          >
-            <option value=''>
-              {automatic
-                ? `Automatic · ${automatic.name}`
-                : selected
-                  ? 'Automatic · No match'
-                  : 'Choose a wedding event'}
-            </option>
-            {events.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.name}
-                {event.date ? ` · ${formatDate(event.date)}` : ''}
-              </option>
-            ))}
-          </select>
+          {canEdit ? (
+            <>
+              <p id='wedding-event-help' className='text-muted-foreground text-sm'>
+                This event sets the date and venue on your dashboard and invitations. Changes save
+                automatically.
+              </p>
+              <select
+                aria-labelledby='wedding-event-title'
+                aria-describedby='wedding-event-help'
+                className='ui-field h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm'
+                value={selected?.isWeddingEvent ? selected.id : ''}
+                disabled={chooseWeddingEvent.isPending}
+                onChange={(event) =>
+                  chooseWeddingEvent.mutate({ eventId: event.target.value || null })
+                }
+              >
+                <option value=''>
+                  {automatic
+                    ? `Automatic · ${automatic.name}`
+                    : selected
+                      ? 'Automatic · No match'
+                      : 'Choose a wedding event'}
+                </option>
+                {events.map((event) => (
+                  <option key={event.id} value={event.id}>
+                    {event.name}
+                    {event.date ? ` · ${formatDate(event.date)}` : ''}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <p className='text-sm'>{selected?.name ?? 'No wedding event chosen yet.'}</p>
+          )}
           {selected && (
             <dl className='grid gap-3 sm:grid-cols-2'>
               <div className='rounded-md border border-border/70 bg-muted/20 p-3'>

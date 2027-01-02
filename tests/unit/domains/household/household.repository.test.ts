@@ -29,6 +29,7 @@ describe('HouseholdRepository.updateDetails', () => {
     const repo = new HouseholdRepository({ household: { update } } as never)
     await repo.updateDetails('wed', { householdId: 'hh', notes: null })
     expect(update).toHaveBeenCalledWith({
+      omit: { inviteCode: true, inviteCodeExpiresAt: true },
       where: { id: 'hh', weddingId: 'wed' },
       data: { notes: null },
     })
@@ -43,6 +44,7 @@ describe('HouseholdRepository.updateDetails', () => {
       email: 'alex@example.com',
     })
     expect(update).toHaveBeenCalledWith({
+      omit: { inviteCode: true, inviteCodeExpiresAt: true },
       where: { id: 'hh', weddingId: 'wed' },
       data: {
         guests: {
@@ -220,5 +222,31 @@ describe('HouseholdRepository.searchPublicByName', () => {
 
   it('returns nothing when no single guest matches every term', async () => {
     expect(await idsFor('Sarah Nonexistent')).toEqual([])
+  })
+})
+
+describe('HouseholdRepository reads', () => {
+  it('leaves invite codes out of the households it returns', async () => {
+    // Whoever holds the code can edit the household from the public save-the-date page.
+    const omit = { inviteCode: true, inviteCodeExpiresAt: true }
+    const findUnique = jest.fn()
+    const findFirst = jest.fn()
+    const findMany = jest.fn()
+    const update = jest.fn()
+    const repository = new HouseholdRepository({
+      household: { findUnique, findFirst, findMany, update },
+    } as never)
+
+    await repository.findById('household-1')
+    await repository.findByIdWithGuestsAndGifts('household-1')
+    await repository.findByWeddingId('wedding-1')
+    await repository.findByWeddingIdWithGuestsAndGifts('wedding-1')
+
+    await repository.updateDetails('wedding-1', { householdId: 'household-1', notes: 'x' })
+
+    for (const query of [findUnique, findFirst, findMany, update]) {
+      expect(query).toHaveBeenCalled()
+      for (const [args] of query.mock.calls) expect(args).toMatchObject({ omit })
+    }
   })
 })

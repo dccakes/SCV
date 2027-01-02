@@ -175,6 +175,7 @@ describe('MoodBoard', () => {
     renderBoard({ items: [image], canEdit: false })
 
     expect(screen.queryByLabelText(/Paste a link/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Upload images')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View details' }))
     expect(screen.queryByLabelText('Your note')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
