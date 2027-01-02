@@ -2,8 +2,8 @@ import { withPostHogConfig } from '@posthog/nextjs-config'
 import createNextIntlPlugin from 'next-intl/plugin'
 
 /**
- * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially useful
- * for Docker builds.
+ * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
+ * useful for Docker builds.
  */
 // biome-ignore lint/style/noRestrictedImports: Next.js config requires relative import
 await import('./src/env.js')
