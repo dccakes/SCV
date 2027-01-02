@@ -50,6 +50,7 @@ export const mockFindByEmailAndWeddingId = jest.fn()
 export const mockCreate = jest.fn()
 export const mockUpdate = jest.fn()
 export const mockUpdateTags = jest.fn()
+export const mockTagsBelongToWedding = jest.fn()
 export const mockUpsert = jest.fn()
 export const mockDelete = jest.fn()
 export const mockDeleteMany = jest.fn()
@@ -69,6 +70,7 @@ export const GuestRepository = jest.fn().mockImplementation(() => ({
   create: mockCreate,
   update: mockUpdate,
   updateTags: mockUpdateTags,
+  tagsBelongToWedding: mockTagsBelongToWedding,
   upsert: mockUpsert,
   delete: mockDelete,
   deleteMany: mockDeleteMany,
@@ -82,6 +84,7 @@ export const GuestRepository = jest.fn().mockImplementation(() => ({
 // Helper to reset all mocks
 export const resetMocks = (): void => {
   mockFindById.mockReset()
+  mockTagsBelongToWedding.mockReset()
   mockFindByIdWithInvitations.mockReset()
   mockFindByWeddingId.mockReset()
   mockFindByHouseholdId.mockReset()

@@ -13,11 +13,11 @@ export class CommunicationLogRepository {
   constructor(private db: PrismaClient) {}
 
   /**
-   * Find all notes for a household, newest first
+   * Find a wedding's notes for a household, newest first
    */
-  async findByHouseholdId(householdId: string): Promise<HouseholdNote[]> {
+  async findByHouseholdId(householdId: string, weddingId: string): Promise<HouseholdNote[]> {
     const rows = await this.db.householdNote.findMany({
-      where: { householdId },
+      where: { householdId, weddingId },
       orderBy: { createdAt: 'desc' },
     })
     return rows as HouseholdNote[]

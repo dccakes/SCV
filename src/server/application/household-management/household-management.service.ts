@@ -20,6 +20,7 @@ import type {
 import type { AuthzContext } from '~/server/authz/authorization.types'
 import { requirePermission } from '~/server/authz/permission-checker'
 import { GiftRepository } from '~/server/domains/gift/gift.repository'
+import { GuestTagsNotFoundError } from '~/server/domains/guest/guest.errors'
 import { GuestRepository } from '~/server/domains/guest/guest.repository'
 import { HouseholdRepository } from '~/server/domains/household/household.repository'
 import type { Household, HouseholdSearchResult } from '~/server/domains/household/household.types'
@@ -47,6 +48,7 @@ export class HouseholdManagementService {
       data.guestParty.flatMap((guest) => Object.keys(guest.invites)),
       weddingId
     )
+    await this.assertTagIdsInWeddingScope(data.guestParty, weddingId)
 
     return this.db.$transaction(async (tx) => {
       const txHouseholdRepo = new HouseholdRepository(tx)
@@ -175,6 +177,7 @@ export class HouseholdManagementService {
       ],
       weddingId
     )
+    await this.assertTagIdsInWeddingScope(data.guestParty, weddingId)
 
     return this.db.$transaction(async (tx) => {
       const txHouseholdRepo = new HouseholdRepository(tx)
@@ -412,6 +415,16 @@ export class HouseholdManagementService {
           message: `Guest ${guestId} is outside the requested wedding scope`,
         })
       }
+    }
+  }
+
+  private async assertTagIdsInWeddingScope(
+    guests: ReadonlyArray<{ tagIds?: string[] }>,
+    weddingId: string
+  ): Promise<void> {
+    const tagIds = guests.flatMap((guest) => guest.tagIds ?? [])
+    if (!(await this.guestRepo.tagsBelongToWedding(tagIds, weddingId))) {
+      throw new GuestTagsNotFoundError()
     }
   }
 

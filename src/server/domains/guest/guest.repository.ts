@@ -210,24 +210,36 @@ export class GuestRepository {
   }
 
   /**
+   * Check that every tag exists in a wedding
+   */
+  async tagsBelongToWedding(tagIds: string[], weddingId: string): Promise<boolean> {
+    const uniqueTagIds = [...new Set(tagIds)]
+    if (uniqueTagIds.length === 0) return true
+    const count = await this.db.guestTag.count({
+      where: { weddingId, id: { in: uniqueTagIds } },
+    })
+    return count === uniqueTagIds.length
+  }
+
+  /**
    * Update guest tags
    * Replaces all existing tags with the provided list
    */
   async updateTags(guestId: number, tagIds: string[]): Promise<void> {
-    // Delete existing tag assignments
-    await this.db.guestTagAssignment.deleteMany({
-      where: { guestId },
-    })
-
-    // Create new tag assignments if provided
+    // Add before removing, so a failed insert never costs the guest their current tags
     if (tagIds.length > 0) {
       await this.db.guestTagAssignment.createMany({
         data: tagIds.map((tagId) => ({
           guestId,
           guestTagId: tagId,
         })),
+        skipDuplicates: true,
       })
     }
+
+    await this.db.guestTagAssignment.deleteMany({
+      where: { guestId, guestTagId: { notIn: tagIds } },
+    })
   }
 
   /**

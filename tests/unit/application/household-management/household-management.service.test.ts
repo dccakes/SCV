@@ -30,6 +30,7 @@ import {
   mockFindByIdWithInvitations as mockGuestFindByIdWithInvitations,
   mockUpdateTags as mockGuestUpdateTags,
   mockUpsert as mockGuestUpsert,
+  mockTagsBelongToWedding,
   resetMocks as resetGuestMocks,
 } from '~/server/domains/guest/guest.repository'
 import {
@@ -56,6 +57,8 @@ const mockRequirePermission = requirePermission as jest.Mock
 const mockBelongsToWeddingFn = mockBelongsToWedding as jest.Mock
 const mockGuestBelongsToWeddingFn = mockGuestBelongsToWedding as jest.Mock
 const mockEventBelongsToWeddingFn = mockEventBelongsToWedding as jest.Mock
+
+const mockTagsBelongToWeddingFn = mockTagsBelongToWedding as jest.Mock
 
 const mockGuestWithInvitations = {
   id: 1,
@@ -112,6 +115,7 @@ describe('HouseholdManagementService', () => {
     mockBelongsToWeddingFn.mockResolvedValue(true)
     mockGuestBelongsToWeddingFn.mockResolvedValue(true)
     mockEventBelongsToWeddingFn.mockResolvedValue(true)
+    mockTagsBelongToWeddingFn.mockResolvedValue(true)
 
     mockCreateWithGifts.mockResolvedValue({ ...mockHousehold, guests: [], gifts: [] })
     mockUpdate.mockResolvedValue(mockHousehold)
@@ -167,6 +171,33 @@ describe('HouseholdManagementService', () => {
       })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('should save nothing when a guest is given a tag from another wedding', async () => {
+    mockTagsBelongToWeddingFn.mockImplementation(
+      async (tagIds: string[]) => !tagIds.includes('other-tag')
+    )
+    const guestParty = [
+      { firstName: 'John', lastName: 'Doe', invites: {}, tagIds: ['tag-1'] },
+      { firstName: 'Jane', lastName: 'Doe', invites: {}, tagIds: ['other-tag'] },
+    ]
+
+    await expect(
+      service.createHouseholdWithGuests(actorContext, 'wedding-123', { guestParty })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
+    await expect(
+      service.updateHouseholdWithGuests(actorContext, 'wedding-123', {
+        householdId: 'household-123',
+        guestParty,
+        gifts: [],
+      })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
+
+    expect(mockTagsBelongToWeddingFn.mock.calls).toEqual([
+      [['tag-1', 'other-tag'], 'wedding-123'],
+      [['tag-1', 'other-tag'], 'wedding-123'],
+    ])
     expect(mockDb.$transaction).not.toHaveBeenCalled()
   })
 

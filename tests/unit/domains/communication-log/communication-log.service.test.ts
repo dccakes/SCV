@@ -15,6 +15,7 @@ jest.mock('~/server/authz/permission-checker', () => ({
 }))
 
 import { requirePermission } from '~/server/authz/permission-checker'
+import { CommunicationLogRepository } from '~/server/domains/communication-log/communication-log.repository'
 import { CommunicationLogService } from '~/server/domains/communication-log/communication-log.service'
 
 const mockRequirePermission = requirePermission as jest.Mock
@@ -322,7 +323,50 @@ describe('CommunicationLogService', () => {
     })
   })
 
+  it('should leave out notes another wedding saved on the household', async () => {
+    const note = { householdId: 'household-1', actorType: 'couple', createdAt: new Date() }
+    const notes = [
+      { ...note, id: 'ours', weddingId: 'wedding-1', message: 'Ours' },
+      { ...note, id: 'theirs', weddingId: 'wedding-2', message: 'Theirs' },
+    ]
+    const findMany = jest.fn(async ({ where }: { where: Record<string, string> }) =>
+      notes.filter((row) =>
+        Object.entries(where).every(([key, value]) => row[key as keyof typeof row] === value)
+      )
+    )
+    mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+    mockInvitationFindMany.mockResolvedValue([])
+    mockGiftFindMany.mockResolvedValue([])
+    const realRepository = new CommunicationLogRepository({ householdNote: { findMany } } as never)
+    const scopedService = new CommunicationLogService(realRepository, mockDb as never)
+
+    const timeline = await scopedService.getTimelineForHousehold(
+      actorContext,
+      'wedding-1',
+      'household-1'
+    )
+
+    expect(timeline.map((entry) => entry.message)).toEqual(['Ours'])
+  })
+
   describe('addNote', () => {
+    beforeEach(() => {
+      mockHouseholdFindFirst.mockResolvedValue({ id: 'household-1' })
+    })
+
+    it('should reject a note for a household in another wedding', async () => {
+      mockHouseholdFindFirst.mockResolvedValue(null)
+
+      await expect(
+        service.addNote(actorContext, 'wedding-1', 'household-other', 'Hello')
+      ).rejects.toThrow('Household does not belong to your wedding')
+
+      expect(mockHouseholdFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'household-other', weddingId: 'wedding-1' } })
+      )
+      expect(mockCreate).not.toHaveBeenCalled()
+    })
+
     it('creates a note with couple actorType', async () => {
       const mockNote = {
         id: 'note-1',

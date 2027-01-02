@@ -29,6 +29,7 @@ import {
   ETTA_TELEMETRY_CONTEXT,
 } from '~/server/infrastructure/observability/ai-telemetry'
 import { captureServerException } from '~/server/infrastructure/observability/capture-exception'
+import { DomainError } from '~/server/shared/domain-error'
 
 const DEFAULT_MODEL = 'anthropic/claude-haiku-4.5'
 
@@ -167,6 +168,7 @@ export async function runEttaAgent(req: EttaRequest) {
     onToolExecutionEnd: async ({ toolCall, toolOutput }) => {
       if (toolOutput.type !== 'tool-error') return
       const { error } = toolOutput
+      if (error instanceof DomainError) return
       if (error instanceof TRPCError && getHTTPStatusCodeFromError(error) < 500) return
       await captureServerException(error, {
         userId: authz?.userId,

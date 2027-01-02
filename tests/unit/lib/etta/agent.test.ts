@@ -47,8 +47,8 @@ jest.mock('~/server/infrastructure/observability/capture-exception', () => ({
 }))
 
 import { TRPCError } from '@trpc/server'
-
 import { runEttaAgent } from '~/lib/etta/agent'
+import { NotFoundError } from '~/server/shared/domain-error'
 
 type StreamTextArgs = {
   onToolExecutionEnd: (event: {
@@ -360,6 +360,10 @@ describe('runEttaAgent', () => {
       await onToolExecutionEnd({
         toolCall: { toolName: 'budget_write' },
         toolOutput: { type: 'tool-error', error: new TRPCError({ code: 'FORBIDDEN' }) },
+      })
+      await onToolExecutionEnd({
+        toolCall: { toolName: 'update_guest' },
+        toolOutput: { type: 'tool-error', error: new NotFoundError('No such tag') },
       })
       await onToolExecutionEnd({
         toolCall: { toolName: 'guest_list' },

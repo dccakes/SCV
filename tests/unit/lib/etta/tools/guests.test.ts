@@ -222,6 +222,20 @@ describe('getGuestTools', () => {
       })
     })
 
+    it('saves nothing else when the tags are rejected', async () => {
+      mockGuestService.updateGuestTags.mockRejectedValueOnce(new Error('Unknown tag'))
+
+      await expect(
+        tools.update_guest.execute(
+          { guestId: 1, lastName: 'Updated', address1: '123 Main St', tagIds: ['other-tag'] },
+          { toolCallId: 'tc-rejected', messages: [], abortSignal: undefined as never }
+        )
+      ).rejects.toThrow('Unknown tag')
+
+      expect(mockGuestService.updateGuest).not.toHaveBeenCalled()
+      expect(mockHouseholdManagementService.updateHouseholdAddress).not.toHaveBeenCalled()
+    })
+
     it('returns error when guest not found', async () => {
       mockGuestService.getById.mockResolvedValue(null)
 
